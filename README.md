@@ -2,9 +2,11 @@
 
 Explore 15 business questions in one gallery, from a missed finance target to a delayed shipment. Each experience has its own visual style, interactive scenario and presenter guide. All data is synthetic.
 
-| [Global Logistics](docs/experiences/05-logistics.md) | [Building Digital Twin](docs/experiences/09-building.md) | [ML Model Fleet](docs/experiences/07-ml.md) |
-|---|---|---|
-| ![Logistics cover illustration](src/photos/05.webp) | ![Building cover illustration](src/photos/09.webp) | ![ML fleet cover illustration](src/photos/07.webp) |
+![ML Model Fleet Manager in the local gallery, comparing monthly error rates for three deployments against a ceiling](docs/screenshots/07-ml-report.png)
+
+| Executive Briefing: regional variance | Plant Live: weekly equipment effectiveness |
+|---|---|
+| [![Waterfall chart showing how four regions move the financial close from plan to actual](docs/screenshots/01-executive-report.png)](docs/screenshots/01-executive-report.png) | [![Four production lines compared across four weeks in a heatmap and ranked table](docs/screenshots/04-plant-report.png)](docs/screenshots/04-plant-report.png) |
 
 ## Try it locally
 
