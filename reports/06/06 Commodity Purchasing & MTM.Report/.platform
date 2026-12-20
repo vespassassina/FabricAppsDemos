@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "06 Commodity Purchasing & MTM"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2b377881-7630-550d-95ee-1eba30a1afc7"
+  }
+}

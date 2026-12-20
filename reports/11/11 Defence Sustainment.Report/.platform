@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "11 Defence Sustainment"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c30fac45-92ae-5cf6-af93-ede8a34f44b4"
+  }
+}

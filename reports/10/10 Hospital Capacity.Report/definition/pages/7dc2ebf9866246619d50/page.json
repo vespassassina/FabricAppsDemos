@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "7dc2ebf9866246619d50",
+  "displayName": "Hospital Capacity",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F0F7FC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "ed88fa3c6f6a4571a9b6",
+      "target": "6bb2ba69e0af5c28e474",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f7508b32abc40aac564a",
+      "target": "ed88fa3c6f6a4571a9b6",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f7508b32abc40aac564a",
+      "target": "6bb2ba69e0af5c28e474",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6bb2ba69e0af5c28e474",
+      "target": "ed88fa3c6f6a4571a9b6",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6bb2ba69e0af5c28e474",
+      "target": "f7508b32abc40aac564a",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6bb2ba69e0af5c28e474",
+      "target": "10d7c56021ea794b34b1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "10d7c56021ea794b34b1",
+      "target": "ed88fa3c6f6a4571a9b6",
+      "type": "NoFilter"
+    },
+    {
+      "source": "10d7c56021ea794b34b1",
+      "target": "f7508b32abc40aac564a",
+      "type": "NoFilter"
+    },
+    {
+      "source": "10d7c56021ea794b34b1",
+      "target": "6bb2ba69e0af5c28e474",
+      "type": "NoFilter"
+    }
+  ]
+}

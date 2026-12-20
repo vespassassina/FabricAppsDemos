@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "10 Hospital Capacity"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "60bb7a1a-f965-5982-8015-737b101a106c"
+  }
+}

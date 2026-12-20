@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "03 Root Cause Investigator"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3392c435-d234-5401-8a9a-d8e7f0d66411"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "bebc8dd8efa147c8bac5",
+  "displayName": "Global Logistics",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EFF5FC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "410070a0aef6011cd5e8",
+      "target": "2c3cac2d01722dc7f0c2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3cf4dd324925ec5a7a8c",
+      "target": "410070a0aef6011cd5e8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3cf4dd324925ec5a7a8c",
+      "target": "2c3cac2d01722dc7f0c2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "2c3cac2d01722dc7f0c2",
+      "target": "410070a0aef6011cd5e8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "2c3cac2d01722dc7f0c2",
+      "target": "3cf4dd324925ec5a7a8c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "2c3cac2d01722dc7f0c2",
+      "target": "f386ff77b663f711a6e6",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f386ff77b663f711a6e6",
+      "target": "410070a0aef6011cd5e8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f386ff77b663f711a6e6",
+      "target": "3cf4dd324925ec5a7a8c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f386ff77b663f711a6e6",
+      "target": "2c3cac2d01722dc7f0c2",
+      "type": "NoFilter"
+    }
+  ]
+}

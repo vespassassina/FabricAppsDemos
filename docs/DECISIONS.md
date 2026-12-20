@@ -6,6 +6,7 @@ Confirmed records reflect interview choices only. Proposed records need a decisi
 
 | ID | State | Decision, alternative and reason |
 |---|---|---|
+| D40 | Approved | Install Microsoft's Power BI report authoring CLI and Modeling MCP in the ignored `.vscode/report-tools` folder, not globally or in the gallery runtime. Inspect the 15 existing models read-only and author local reports, starting with Logistics. Keep tenant bindings out of Git. No publication or model changes. |
 | D39 | Approved 2026-12-20 | Publish a sanitized MIT snapshot as FabricAppsDemos with independent public history. Keep the original repository and its history private. Public source access does not change hosted app permissions. |
 | D38 | Approved 2026-12-20 | For Demo 05 Explore, Accuracy and Delays only, supersede D28's read path with delegated, read-only SQL analytics over F05_Facts. The hosted semantic connector returns HTTP 500 even for a constant query. Keep the model and Analyst. No identity changes, grants, snapshots or fallback. Check viewer access and row parity before deployment. Allow MIT @microsoft/rayfin-connector-fabric-graphql 2.1.0 for schema generation. |
 | D37 | Approved 2026-12-19 | Add two industry pages per demo in one V1 batch and update the existing protected gallery. Astra owns design and review here, Haiku tests, Sonnet implements. Use existing models, no additional services or grants. D32 batch checks apply. |

@@ -1,5 +1,13 @@
 # Lessons
 
+## 2026-12-20 | Public commit metadata
+
+The screenshot update matched the approved file tree but Git inferred a work
+email for both identities. The repository was made private and a replacement
+commit prepared locally. Before every public push, verify the author and
+committer of every outgoing commit against the approved no-reply identity,
+as well as checking the files, trailers and ancestry.
+
 ## 2026-12-20 | Hosted connector routing
 
 We changed Logistics to SQL before isolating the shared browser route.

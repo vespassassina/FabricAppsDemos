@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "9266df7eb49748028bda",
+  "displayName": "Manufacturing Kanban",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EDF5F3'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "5e15b8db1e6c377e951a",
+      "target": "f38ef229e8ee438d7110",
+      "type": "NoFilter"
+    },
+    {
+      "source": "44a7d791e3f4ab8f40e5",
+      "target": "5e15b8db1e6c377e951a",
+      "type": "NoFilter"
+    },
+    {
+      "source": "44a7d791e3f4ab8f40e5",
+      "target": "f38ef229e8ee438d7110",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f38ef229e8ee438d7110",
+      "target": "5e15b8db1e6c377e951a",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f38ef229e8ee438d7110",
+      "target": "44a7d791e3f4ab8f40e5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f38ef229e8ee438d7110",
+      "target": "65ec2fad50a280eeded2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "65ec2fad50a280eeded2",
+      "target": "5e15b8db1e6c377e951a",
+      "type": "NoFilter"
+    },
+    {
+      "source": "65ec2fad50a280eeded2",
+      "target": "44a7d791e3f4ab8f40e5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "65ec2fad50a280eeded2",
+      "target": "f38ef229e8ee438d7110",
+      "type": "NoFilter"
+    }
+  ]
+}

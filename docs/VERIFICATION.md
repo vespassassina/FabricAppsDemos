@@ -1,5 +1,16 @@
 # Verification and release evidence
 
+## D40 | Report templates | 2026-12-20
+
+The release candidate contains 15 local PBIP templates with 76 visuals.
+Microsoft's report CLI validated all 15 sanitized definitions. The local
+gate includes checks for relative model paths, template-only logical IDs,
+page references, visual roles and disabled ledger totals.
+
+The source models exposed the requested fields. Rendered review, filter
+behaviour and reconciliation of the Logistics totals remain open. The
+preview process could not launch the Azure CLI. No reports were published.
+
 ## Gallery connector routing | 2026-12-20
 
 Edge recorded HTTP 200 for runtime configuration and HTTP 500 for the

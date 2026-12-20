@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "1e4f3f67166a44e6b36a",
+  "displayName": "Connected Car Fleet",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F1F6EC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "cc260456e0843cc6c3ef",
+      "target": "0a365ff4f36180c88d6d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "7790f976c8d1183d440c",
+      "target": "cc260456e0843cc6c3ef",
+      "type": "NoFilter"
+    },
+    {
+      "source": "7790f976c8d1183d440c",
+      "target": "0a365ff4f36180c88d6d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "0a365ff4f36180c88d6d",
+      "target": "cc260456e0843cc6c3ef",
+      "type": "NoFilter"
+    },
+    {
+      "source": "0a365ff4f36180c88d6d",
+      "target": "7790f976c8d1183d440c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "0a365ff4f36180c88d6d",
+      "target": "5d7bfa434c5f373f5249",
+      "type": "NoFilter"
+    },
+    {
+      "source": "5d7bfa434c5f373f5249",
+      "target": "cc260456e0843cc6c3ef",
+      "type": "NoFilter"
+    },
+    {
+      "source": "5d7bfa434c5f373f5249",
+      "target": "7790f976c8d1183d440c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "5d7bfa434c5f373f5249",
+      "target": "0a365ff4f36180c88d6d",
+      "type": "NoFilter"
+    }
+  ]
+}

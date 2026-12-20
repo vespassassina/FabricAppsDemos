@@ -31,7 +31,19 @@ Open the printed `http://127.0.0.1:<port>/` address in your browser. Keep the te
 | AI and events | No live agents or emitters | Require separate agent, Functions and event infrastructure with appropriate access |
 | Installation | Run the preview above | [Build, configure and verify the deployment](docs/DEPLOYMENT.md) |
 
-This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources, credentials or ready-made Power BI reports. Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
+This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources, credentials or ready-made connected Power BI reports (sanitized [report templates](#report-templates) are provided). Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
+
+## Report templates
+
+[`reports/01` to `reports/15`](reports) hold one Power BI report template per experience, in the PBIP/PBIR preview format. They contain no data or live workspace, tenant or item identifiers. Each `.platform` logical ID identifies a template, not a deployed report.
+
+To use one, work in a copy of the folder:
+
+1. Obtain or build the matching semantic model for the same number from your own external source, for example a Direct Lake model named `NN Measures Direct Lake` with the measures the report uses. This repository does not supply it.
+2. Place that model's `.SemanticModel` folder next to the report folder in your copy, so the relative path `../NN Measures Direct Lake.SemanticModel` in `definition.pbir` resolves. Rename it, or edit the path in your copy, if yours differs.
+3. Open the `.pbip` in Power BI Desktop with the PBIR preview features enabled, then point the model at your own synthetic data.
+
+**Release candidate:** the templates passed schema validation, but [rendered review is pending](docs/VERIFICATION.md). They need a matching model to open. The inline styles are included, not Microsoft's bundled base theme. The screenshots above show the gallery, not these Power BI reports.
 
 ## Develop and test
 

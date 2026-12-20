@@ -1,0 +1,71 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "9b7305c176e441d4b944",
+  "displayName": "HR Reporting",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FBF4F7'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "a82ad4216c38712b572d",
+      "target": "3292bfcaa0c9d9c8d0b4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a82ad4216c38712b572d",
+      "target": "e3c937ceb3285a37627d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a82ad4216c38712b572d",
+      "target": "93d102530ba9f14dda3f",
+      "type": "NoFilter"
+    },
+    {
+      "source": "e3c937ceb3285a37627d",
+      "target": "3292bfcaa0c9d9c8d0b4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "93d102530ba9f14dda3f",
+      "target": "3292bfcaa0c9d9c8d0b4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "93d102530ba9f14dda3f",
+      "target": "a82ad4216c38712b572d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "93d102530ba9f14dda3f",
+      "target": "e3c937ceb3285a37627d",
+      "type": "NoFilter"
+    }
+  ]
+}

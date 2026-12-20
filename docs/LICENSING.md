@@ -1,5 +1,9 @@
 # Rights and service readiness
 
+**D40: local report tooling.** The npm manifests for `@microsoft/powerbi-report-authoring-cli` 0.5.0 and `@microsoft/powerbi-modeling-mcp` 1.0.1 declare MIT. Neither tool is distributed with the gallery.
+
+Running the modeling server also requires acceptance of the [Power BI Authoring MCP EULA](https://go.microsoft.com/fwlink/?LinkId=2381247). Installing the npm package does not grant that acceptance.
+
 **2026-12-20: public source distribution.** The owner approved the [MIT License](../LICENSE) for this project and cleared the original cover illustrations and Palafabric name for public distribution. This supersedes earlier pending checks for those items. Dependency licences, trademarks, tenant permissions and paid service terms remain separate.
 
 **2026-12-20: D38.** Microsoft `@microsoft/rayfin-connector-fabric-graphql` 2.1.0 declares MIT. The isolated SQL schema build uses the registry-integrity-verified package with existing Rayfin 2.1.0 dependencies. The marker is for TypeScript only, not browser redistribution.

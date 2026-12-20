@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "07 ML Model Fleet Manager"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ea6252ca-7819-5293-adc1-a44e5ef95955"
+  }
+}
