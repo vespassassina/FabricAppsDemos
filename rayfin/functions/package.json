@@ -1,0 +1,10 @@
+{
+  "name": "gallery-functions",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "dist/src/function_app.js",
+  "scripts": { "build": "tsc --build" },
+  "dependencies": { "@microsoft/fabric-user-data-functions": "2.1.0" },
+  "devDependencies": { "typescript": "5.9.3" }
+}

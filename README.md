@@ -1,0 +1,86 @@
+# Fabric App Demos
+
+Explore 15 business questions in one gallery, from a missed finance target to a delayed shipment. Each experience has its own visual style, interactive scenario and presenter guide. All data is synthetic.
+
+| [Global Logistics](docs/experiences/05-logistics.md) | [Building Digital Twin](docs/experiences/09-building.md) | [ML Model Fleet](docs/experiences/07-ml.md) |
+|---|---|---|
+| ![Logistics cover illustration](src/photos/05.webp) | ![Building cover illustration](src/photos/09.webp) | ![ML fleet cover illustration](src/photos/07.webp) |
+
+## Try it locally
+
+Install [Git](https://git-scm.com/downloads) and [Node.js 24](https://nodejs.org/). The local preview uses Node built-ins. It needs neither an npm install nor a Fabric account.
+
+```powershell
+git clone https://github.com/vespassassina/FabricAppsDemos.git
+cd FabricAppsDemos
+node .\scripts\preview.mjs
+```
+
+Open the printed `http://127.0.0.1:<port>/` address in your browser. Keep the terminal open. Stop with **Ctrl+C** and restart after edits. The port changes on each start. Do not open `index.html` directly.
+
+**First walkthrough:** choose **Global Logistics**, open **Explore**, and compare the promised arrival with the latest forecast. Find the shipment without an estimate. Is it on time, or is the answer unknown? Open **Guide** for the scenario and definitions. Return Home, search for `fleet`, then filter by Mobility to see how vehicle readiness differs from model drift. Use **Settings** to change theme or reduce motion.
+
+## Local versus connected
+
+| | Local edition | Connected Fabric edition |
+|---|---|---|
+| Data | Bundled fictional examples and replay data | Synthetic data in your own Fabric workspace |
+| Reads | No sign-in or remote queries | Delegated semantic-model queries; Logistics uses a read-only Lakehouse SQL analytics connector |
+| AI and events | No live agents or emitters | Require separate agent, Functions and event infrastructure with appropriate access |
+| Installation | Run the preview above | [Build, configure and verify the deployment](docs/DEPLOYMENT.md) |
+
+This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources, credentials or ready-made Power BI reports. Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
+
+## Develop and test
+
+For the full local check, use Windows PowerShell, Git, Node 24 with npm, and Python 3.10+ available as `python`. Run from the repository root:
+
+```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+if ($LASTEXITCODE) { throw 'Dependency installation failed.' }
+powershell.exe -NoProfile -File .\scripts\check.ps1
+if ($LASTEXITCODE) { throw 'Local checks failed.' }
+node .\scripts\package.mjs
+```
+
+The last command creates a new unbound package under `dist` and prints its location. The checks cover local syntax and deterministic tests, not hosted permissions or live data. For the hosted version, open the app through Fabric in the intended workspace. If the static URL asks for sign-in, use the Fabric item link. For a data failure, compare the browser request with the configured backend URL before changing data sources.
+
+## How it fits together
+
+- `src/`: `catalogue.mjs` defines the cards and guides, `app.mjs` selects local or connected routes, and `finance-client.mjs` handles shared authenticated reads.
+- `fabric/`: synthetic generators and streaming examples. `rayfin/`: hosting manifest, connector schemas and Functions source.
+- `scripts/`: preview, checks, packaging and operator tools. Cloud scripts are **not** part of local installation. Some submit jobs or change capacity; review their prerequisites before use.
+- `tests/`: local contracts and fixtures. `docs/`: [experience map](docs/DEVELOPMENT-MAP.md), designs, implementation notes and remaining verification work. Proposed features in the briefs are not promises of shipped functionality.
+
+## Read by decision
+
+- What are we promising? [Product specification](docs/SPEC.md) and [decision register](docs/DECISIONS.md).
+- Why would these decisions matter? [Domain research and counterexamples](docs/RESEARCH.md). The proposed briefs take precedence over illustrative research samples.
+- How would it work? [Architecture, evidence and feasibility gates](docs/ARCHITECTURE.md).
+- What would a visitor see? [Home and shared interaction design](docs/DESIGN.md) and the fifteen briefs below.
+- What comes first? [Roadmap](docs/ROADMAP.md) and [sprint and task plan](docs/PLAN.md).
+- What would count as proof? [Verification](docs/VERIFICATION.md), [licensing](docs/LICENSING.md) and [lessons](docs/LESSONS.md).
+
+## Pick a demo
+
+| Experience | Opening question |
+|---|---|
+| [01 Executive Briefing](docs/experiences/01-executive.md) | Where did we miss plan? |
+| [02 HR Reporting](docs/experiences/02-hr.md) | Which teams grew despite high turnover? |
+| [03 Root Cause Investigator](docs/experiences/03-investigator.md) | What happened just before the stop? |
+| [04 Plant Live](docs/experiences/04-plant.md) | Which line needs attention now? |
+| [05 Global Logistics](docs/experiences/05-logistics.md) | Which shipments will arrive late? |
+| [06 Commodity Purchasing & MTM](docs/experiences/06-mtm.md) | How much of today's revaluation came from prices versus FX? |
+| [07 ML Model Fleet Manager](docs/experiences/07-ml.md) | Which deployed model versions are drifting? |
+| [08 Connected Car Fleet](docs/experiences/08-cars.md) | Which cars are available and sufficiently charged? |
+| [09 Building Digital Twin](docs/experiences/09-building.md) | Where is energy being used in empty rooms? |
+| [10 Hospital Capacity](docs/experiences/10-hospital.md) | Which wards have usable spare capacity? |
+| [11 Defence Sustainment](docs/experiences/11-sustainment.md) | Which support depots lack everyday supplies? |
+| [12 Retail Profitability](docs/experiences/12-retail.md) | Which channels lose margin after fulfilment? |
+| [13 Palafabric](docs/experiences/13-palafabric.md) | Which reported service closures still need clarification? |
+| [14 Spare Parts Assistant](docs/experiences/14-spare-parts.md) | Which bearing fits, and how many should we buy? |
+| [15 Manufacturing Kanban](docs/experiences/15-kanban.md) | Who will follow up on the 28 missing units? |
+
+## Licence
+
+Original project materials are available under the [MIT License](LICENSE). Third-party dependencies retain their own terms. Keep the generated `NOTICE.txt` with connected browser bundles. See [licensing and service requirements](docs/LICENSING.md). This independent sample does not grant rights to Microsoft services or trademarks.

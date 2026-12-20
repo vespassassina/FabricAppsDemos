@@ -1,0 +1,420 @@
+// Finance briefing: a render-agnostic loader (startBriefing) and the DOM view
+// (mountBriefing). The loader is tested without a DOM.
+export { mountConnected } from './connected.mjs';
+export async function readLake(id, options) {
+  const sdk = await import('./finance-client.mjs');
+  return sdk.readLake(id, options);
+}
+
+// Models for the Report and Detail pages. Everything comes from the existing Fabric models.
+// 01 keeps its signed session open so each month read reuses it; the caller disposes the model.
+export async function readIndustry(id, view) {
+  const sdk = await import('./finance-client.mjs');
+  if (id === '01') {
+    const client = await sdk.createFinanceClient();
+    return {
+      source: 'Fabric finance close · signed in',
+      dispose: () => client.dispose(),
+      async month(month, withCells) {
+        const close = await client.readClose(month);
+        if (!withCells) return { close };
+        const cells = [];
+        for (const step of close.steps) {
+          const ledger = await client.readClose(month, { runId: close.runId, step });
+          cells.push(...ledger.map(cell => ({ ...cell, family: step.family })));
+        }
+        return { close, cells };
+      },
+    };
+  }
+  // Reports read history; details read the scenario rows. 02 has no history and 07 Detail uses both.
+  const rows = view === 'detail' || id === '02' ? await sdk.readLake(id, { logisticsSql: id === '05' }) : undefined;
+  const hist = id !== '02' && (view === 'report' || id === '07') ? await sdk.readHistory(id, { logisticsSql: id === '05' }) : undefined;
+  return { source: id === '05' ? 'Fabric SQL' : 'Fabric model', rows, hist };
+}
+
+export async function mountHistory(host, id) {
+  const { readHistory } = await import('./finance-client.mjs');
+  const { historyLabel } = await import('./history-schema.mjs');
+  const rows = await readHistory(id, { logisticsSql: id === '05' });
+  const label = historyLabel(id);
+  if (!host.isConnected) return;
+  const filter = el('select');
+  filter.setAttribute('aria-label', 'History category');
+  for (const name of new Set(rows.map(r => r.category))) filter.append(new Option(name, name));
+  const chart = el('div', 'periods');
+  const detail = el('output', 'period-detail');
+  const formatter = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+  const fmt = n => formatter.format(n);
+  const draw = () => {
+    const series = rows.filter(r => r.category === filter.value).sort((a,b) => a.period.localeCompare(b.period));
+    const floor = Math.min(0, ...series.flatMap(r => [r.value,r.target]));
+    const ceiling = Math.max(0, ...series.flatMap(r => [r.value,r.target]));
+    const y = n => `${100 * (n - floor) / (ceiling - floor || 1)}%`;
+    const buttons = series.map(r => {
+      const mark = el('button');
+      const bar = el('span');
+      const target = el('i');
+      bar.style.bottom = y(Math.min(r.value,0));
+      bar.style.height = `${100 * Math.abs(r.value) / (ceiling - floor || 1)}%`;
+      target.style.bottom = y(r.target);
+      mark.append(bar, target);
+      mark.title = `${r.period}: ${fmt(r.value)} / target ${fmt(r.target)}`;
+      mark.setAttribute('aria-label', mark.title);
+      mark.onclick = () => {
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b === mark));
+        detail.textContent = `${r.period} · ${filter.value} · ${fmt(r.value)} vs ${fmt(r.target)} target · Gap ${fmt(r.value-r.target)}`;
+      };
+      return mark;
+    });
+    chart.replaceChildren(...buttons);
+    buttons.at(-1).click();
+    chart.scrollLeft = chart.scrollWidth;
+  };
+  filter.onchange = draw;
+  host.replaceChildren(el('h3','',label), filter, chart, detail);
+  draw();
+}
+
+// Fixed text: SDK errors can carry tokens or tenant data and must not reach the view.
+const FAILURE = 'The close could not be loaded. Check the Fabric sign-in, then retry.';
+const OPEN_MONTH = 'This month is not closed yet, so there is no signed close to show. Choose an earlier month.';
+
+export function startBriefing(createClient, render) {
+  let latest = 0;
+  let latestDetail = 0;
+  let disposed = false;
+  let client;
+  let pending;
+
+  const release = target => {
+    try {
+      target.dispose();
+    } catch {
+      // Cleanup must not mask the load outcome.
+    }
+  };
+
+  const acquire = () => {
+    if (client) return Promise.resolve(client);
+    pending ??= Promise.resolve().then(createClient).then(
+      created => {
+        pending = undefined;
+        if (disposed) {
+          release(created);
+          throw new Error('disposed');
+        }
+        client = created;
+        return created;
+      },
+      error => {
+        pending = undefined;
+        throw error;
+      },
+    );
+    return pending;
+  };
+
+  return {
+    async load(month) {
+      if (disposed) return;
+      const mine = ++latest;
+      latestDetail++;
+      render({ state: 'loading', month });
+      try {
+        const close = await (await acquire()).readClose(month);
+        if (!disposed && mine === latest) render({ state: 'ready', month, close });
+      } catch (error) {
+        if (disposed || mine !== latest) return;
+        // The reader's fixed text is the only error text that is matched; it is never shown.
+        if (/the month is not closed/.test(String(error?.message))) {
+          render({ state: 'error', month, message: OPEN_MONTH });
+          return;
+        }
+        // A failed session is not reusable: drop it so retry signs in again.
+        if (client) {
+          release(client);
+          client = undefined;
+        }
+        render({ state: 'error', month, message: FAILURE });
+      }
+    },
+    async detail(month, runId, step) {
+      const mine = ++latestDetail;
+      // Only the session that loaded the close is used; a detail never signs in on its own.
+      const target = client;
+      if (disposed || !target) return { state: 'error' };
+      try {
+        const cells = await target.readClose(month, { runId, step });
+        return disposed || mine !== latestDetail ? undefined : { state: 'ready', cells };
+      } catch {
+        return disposed || mine !== latestDetail ? undefined : { state: 'error' };
+      }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (client) {
+        release(client);
+        client = undefined;
+      }
+    },
+  };
+}
+
+const MONTHS = Array.from({ length: 24 }, (_, i) => `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+const DEFAULT_MONTH = '2026-11';
+const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
+const money = cents => euro.format(cents / 100);
+const signed = cents => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${euro.format(Math.abs(cents) / 100)}`;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+export function mountBriefing(panel) {
+  panel.textContent = '';
+  panel.classList.add('fb');
+  const head = el('div', 'fb-head');
+  const label = el('label', '', 'Month');
+  const select = el('select');
+  select.id = 'fb-month';
+  label.htmlFor = select.id;
+  for (const month of MONTHS) select.append(new Option(month, month));
+  select.value = DEFAULT_MONTH;
+  const refresh = el('button', 'fb-refresh', 'Refresh');
+  refresh.type = 'button';
+  head.append(label, select, refresh);
+  const status = el('p', 'fb-status');
+  status.setAttribute('role', 'status');
+  const body = el('div', 'fb-body');
+  panel.append(head, status, body);
+
+  let choice;
+  let disposed = false;
+  // Bumped whenever the explorer's context changes, so a late ledger read cannot draw.
+  let exploreId = 0;
+
+  const adverse = (a, b) => a.gapCents - b.gapCents || (a.name < b.name ? -1 : 1);
+  const totalsOf = (cells, key) => {
+    const groups = new Map();
+    for (const cell of cells) {
+      const name = key(cell);
+      const g = groups.get(name) ?? { name, actualCents: 0, planCents: 0, gapCents: 0 };
+      g.actualCents += cell.actualCents;
+      g.planCents += cell.planCents;
+      g.gapCents += cell.gapCents;
+      groups.set(name, g);
+    }
+    return [...groups.values()].sort(adverse);
+  };
+
+  const pickers = (kind, label, items, selected, onPick) => {
+    const wrap = el('div', 'fb-field');
+    const caption = el('span', 'fb-cap', kind);
+    caption.id = `fb-pick-${kind.toLowerCase()}`;
+    const group = el('div', 'fb-pick');
+    group.dataset.kind = kind;
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-labelledby', caption.id);
+    group.title = label;
+    for (const item of items) {
+      const button = el('button', `fb-chip ${item.gapCents < 0 ? 'fb-neg' : 'fb-pos'}`);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(item.name === selected));
+      button.append(el('span', '', item.label ?? item.name), el('strong', '', signed(item.gapCents)));
+      button.onclick = () => onPick(item.name);
+      group.append(button);
+    }
+    wrap.append(caption, group);
+    return wrap;
+  };
+
+  const figure = (name, value, cls = '') => {
+    const cell = el('span', `fb-amount ${cls}`.trim());
+    cell.append(el('span', 'fb-cap', name), el('span', '', value));
+    return cell;
+  };
+
+  const drawExplorer = (host, cells) => {
+    let region;
+    let unit;
+    const regions = totalsOf(cells, c => c.region);
+    const paint = refocus => {
+      const inRegion = cells.filter(c => c.region === region);
+      const units = totalsOf(inRegion, c => c.unit).map(u => {
+        const cell = inRegion.find(c => c.unit === u.name);
+        return { ...u, label: `${u.name} · ${cell.channel}` };
+      });
+      if (!units.some(u => u.name === unit)) unit = units[0].name;
+      const rows = inRegion.filter(c => c.unit === unit).sort((a, b) => (a.account < b.account ? -1 : 1));
+      const list = el('ul', 'fb-ledger');
+      for (const row of rows) {
+        const item = el('li');
+        const more = el('details');
+        const summary = el('summary', 'fb-cell');
+        summary.append(el('span', 'fb-name', `${row.account} ${row.label}`),
+          figure('Actual', money(row.actualCents)), figure('Plan', money(row.planCents)),
+          figure('Gap', signed(row.gapCents), row.gapCents < 0 ? 'fb-neg' : 'fb-pos'));
+        const facts = el('dl', 'fb-facts');
+        for (const [name, value] of [['Actual ref', row.actualRef], ['Plan ref', row.planRef], ['Budget', row.budget]]) {
+          facts.append(el('dt', '', name), el('dd', '', value));
+        }
+        more.append(summary, facts);
+        item.append(more);
+        list.append(item);
+      }
+      host.replaceChildren(
+        pickers('Region', 'Regions, most adverse first', regions, region, name => { region = name; unit = undefined; paint('Region'); }),
+        pickers('Unit', 'Units in region, most adverse first', units, unit, name => { unit = name; paint('Unit'); }),
+        list,
+      );
+      // Rebuilding the buttons drops focus, so return it to the pressed button of the group used.
+      if (refocus) host.querySelector(`[data-kind="${refocus}"] [aria-pressed="true"]`)?.focus();
+    };
+    region = regions[0].name;
+    paint();
+  };
+
+  const showDetail = (host, step, close) => {
+    exploreId++;
+    host.textContent = '';
+    host.append(el('h3', '', step.family));
+    const list = el('dl', 'fb-facts');
+    for (const [name, value] of [['Actual', money(step.actualCents)], ['Plan', money(step.planCents)],
+      ['Gap', signed(step.gapCents)], ['Run', close.runId], ['Month', `${close.month} · closed`]]) {
+      list.append(el('dt', '', name), el('dd', '', value));
+    }
+    const explore = el('button', 'fb-explore', 'Explore units');
+    explore.type = 'button';
+    const out = el('div', 'fb-explorer');
+    const note = el('p', 'fb-status');
+    note.setAttribute('role', 'status');
+    host.append(list, explore, note, out);
+    explore.onclick = async () => {
+      const mine = ++exploreId;
+      explore.disabled = true;
+      note.textContent = `Loading ${step.family} units…`;
+      out.replaceChildren();
+      const result = await briefing.detail(close.month, close.runId, step);
+      if (disposed || mine !== exploreId || !result) return;
+      explore.disabled = false;
+      if (result.state === 'error') {
+        note.textContent = 'The unit detail could not be loaded. The close above is unaffected. Retry.';
+        return;
+      }
+      note.textContent = `${step.family} by region and unit. Synthetic data, EUR.`;
+      drawExplorer(out, result.cells);
+    };
+  };
+
+  const ready = close => {
+    const totals = el('div', 'fb-totals');
+    for (const [name, value, cls] of [['Actual', money(close.actualCents)], ['Plan', money(close.planCents)],
+      ['Gap', signed(close.gapCents), close.gapCents < 0 ? 'fb-neg' : 'fb-pos']]) {
+      const cell = el('div', cls);
+      cell.append(el('span', '', name), el('strong', '', value));
+      totals.append(cell);
+    }
+    const peak = Math.max(1, ...close.steps.map(step => Math.abs(step.gapCents)));
+    const chart = el('div', 'fb-bars');
+    chart.setAttribute('role', 'group');
+    chart.setAttribute('aria-label', 'Variance by account family, EUR');
+    const detail = el('div', 'fb-detail');
+    if (!close.steps.some(step => step.family === choice)) choice = close.steps[0].family;
+    const rows = close.steps.map(step => {
+      const row = el('button', 'fb-row');
+      row.type = 'button';
+      row.setAttribute('aria-pressed', String(step.family === choice));
+      const bar = el('span', `fb-bar ${step.gapCents < 0 ? 'fb-neg' : 'fb-pos'}`);
+      bar.style.setProperty('--span', String(Math.abs(step.gapCents) / peak * 50));
+      const track = el('span', 'fb-track');
+      track.append(bar);
+      row.append(el('span', 'fb-name', step.family), track, el('span', 'fb-amount', signed(step.gapCents)));
+      row.onclick = () => {
+        choice = step.family;
+        for (const other of rows) other.setAttribute('aria-pressed', String(other === row));
+        showDetail(detail, step, close);
+      };
+      return row;
+    });
+    chart.append(...rows);
+    showDetail(detail, close.steps.find(step => step.family === choice), close);
+    const bridge = el('div', 'close-bridge');
+    let cumulative = 0;
+    const legs = close.steps.map(step => {
+      const start = cumulative;
+      cumulative += step.gapCents;
+      return [start, cumulative];
+    });
+    const low = Math.min(...legs.flat());
+    const range = Math.max(...legs.flat()) - low || 1;
+    const summary = el('output', 'period-detail');
+    const slider = el('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.value = '0';
+    const recovery = el('label', 'row', 'What if we recovered part of the adverse variance?');
+    recovery.append(slider);
+    const simulate = () => {
+      const adverse = close.steps.reduce((sum, s) => sum + Math.max(0, -s.gapCents), 0);
+      const gain = Math.round(adverse * Number(slider.value) / 100);
+      summary.textContent = `${slider.value}% recovery · ${money(gain)} uplift · Scenario gap ${signed(close.gapCents + gain)}`;
+    };
+    slider.oninput = simulate;
+    simulate();
+    legs.forEach(([start,end],i) => {
+      const step = close.steps[i];
+      const mark = el('button');
+      const bar = el('span');
+      bar.style.bottom = `${100 * (Math.min(start,end)-low)/range}%`;
+      bar.style.height = `${100 * Math.abs(end-start)/range}%`;
+      if (end < start) bar.style.background = 'var(--comparison)';
+      mark.title = `${step.family}: ${signed(step.gapCents)}. Cumulative ${signed(end)}`;
+      mark.append(bar,el('b','',step.family));
+      mark.onclick = () => { rows[i].click(); rows[i].focus(); };
+      bridge.append(mark);
+    });
+    body.replaceChildren(totals, el('h3','','From plan to actual · cumulative gap'), bridge,
+      recovery, summary, chart, detail);
+    // Grow bars from the zero line on the next frame.
+    requestAnimationFrame(() => panel.classList.add('fb-grown'));
+  };
+
+  const draw = view => {
+    exploreId++;
+    panel.classList.remove('fb-grown');
+    if (view.state === 'loading') {
+      status.textContent = `Loading ${view.month}…`;
+      body.replaceChildren();
+    } else if (view.state === 'error') {
+      status.textContent = view.message;
+      body.replaceChildren();
+    } else {
+      status.textContent = `${view.month} close loaded. Synthetic data, EUR.`;
+      ready(view.close);
+    }
+  };
+
+  const briefing = startBriefing(async () => {
+    const { createFinanceClient } = await import('./finance-client.mjs');
+    return createFinanceClient();
+  }, draw);
+  const load = () => briefing.load(select.value);
+  select.onchange = load;
+  refresh.onclick = load;
+  load();
+  return {
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      exploreId++;
+      select.onchange = refresh.onclick = null;
+      briefing.dispose();
+    },
+  };
+}

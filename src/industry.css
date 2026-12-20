@@ -1,0 +1,58 @@
+/* Industry Report and Detail pages. Marks use the experience tokens; hatching and signed text carry meaning too. */
+.industry { display: grid; gap: var(--lg); padding: var(--lg); background: var(--surface); color: var(--ink); border-radius: var(--card); }
+.industry header { display: grid; gap: var(--xs); }
+.industry h1 { font: var(--title); font-weight: 900; letter-spacing: -.03em; text-wrap: balance; }
+.ip-view { font: var(--section); color: var(--secondary); }
+.ip-ask { font: var(--section); text-wrap: balance; }
+.ip-ctls { display: flex; flex-wrap: wrap; gap: var(--md) var(--xl); }
+.ip-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.ip-ctl span { font: var(--label); color: var(--secondary); }
+.ip-out { display: grid; gap: var(--lg); align-content: start; min-width: 0; }
+.ip-finding { display: grid; gap: var(--xs); padding-left: var(--md); border-left: var(--ring) solid var(--action); }
+.ip-finding strong { font: var(--section); text-wrap: balance; }
+.ip-fig { margin: 0; min-width: 0; }
+.ip-sub { font: var(--label); color: var(--secondary); margin-top: var(--md); }
+.ip-hold { padding: var(--lg); border: 1px dashed var(--border); border-radius: var(--card); font: var(--label); }
+.ip-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--card); min-width: 0; }
+.ip-scroll table { border-collapse: collapse; width: 100%; font: var(--label); font-variant-numeric: tabular-nums; }
+.ip-scroll caption { text-align: left; padding: var(--sm) var(--md); font: var(--label); color: var(--secondary); }
+.ip-scroll :is(th, td) { padding: var(--sm) var(--md); text-align: left; border-top: 1px solid var(--border); font-weight: 400; vertical-align: top; }
+.ip-scroll :is(thead th, tbody th) { font-weight: 600; white-space: nowrap; }
+.ip-scroll td { white-space: nowrap; }
+.ip-scroll td:last-child { white-space: normal; min-width: 12ch; }
+
+.ip-svg { display: block; width: 100%; max-width: 760px; height: auto; }
+.ip-svg text { fill: var(--ink); font: var(--caption); }
+.ip-svg .ip-v { font: var(--label); font-weight: 600; }
+.ip-svg .hv { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; font-weight: 600; }
+.ip-svg .bar-a { fill: var(--action); }
+.ip-svg .bar-c { fill: var(--comparison); }
+.ip-svg .bar-n { fill: color-mix(in srgb, var(--secondary) 40%, var(--surface)); }
+.ip-svg .bar-t { fill: var(--ink); }
+.ip-svg .ip-un { fill: color-mix(in srgb, var(--secondary) 14%, var(--surface)); }
+.ip-svg .ip-hl { stroke: var(--secondary); stroke-width: 2; }
+.ip-svg .ip-ax { stroke: var(--secondary); stroke-width: 1; }
+.ip-svg .ip-gd { stroke: color-mix(in srgb, var(--border) 45%, transparent); stroke-width: 1; }
+.ip-svg .ip-mk { stroke: var(--ink); stroke-width: 2; }
+.ip-svg .ip-tg { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; }
+.ip-svg .ln-sel { stroke: var(--action); stroke-width: 3; fill: none; }
+.ip-svg .ln-oth { stroke: var(--comparison); stroke-width: 2; fill: none; }
+.ip-svg .ip-hollow { fill: var(--surface); stroke: var(--action); stroke-width: 2; }
+.ip-svg .ip-box { fill: none; stroke: var(--ink); stroke-width: 2; }
+.ip-svg .hl1 { fill: color-mix(in srgb, var(--action) 10%, var(--surface)); }
+.ip-svg .hl2 { fill: color-mix(in srgb, var(--action) 28%, var(--surface)); }
+.ip-svg .hl3 { fill: color-mix(in srgb, var(--action) 48%, var(--surface)); }
+.ip-svg .hl4 { fill: color-mix(in srgb, var(--action) 68%, var(--surface)); }
+.ip-svg .tile { fill: var(--canvas); stroke: var(--border); stroke-width: 1; }
+.ip-svg .tile.ok { stroke: var(--action); stroke-width: 2; }
+.ip-svg .tile.warn { stroke: var(--comparison); stroke-width: 2; }
+.ip-svg .ip-track { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
+
+@media (width >= 1100px) {
+  .ip-out { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .ip-finding { grid-column: 1 / -1; }
+}
+@media (width < 720px) {
+  .industry { padding: var(--md); }
+  .industry h1 { font: var(--section); font-weight: 900; }
+}

@@ -1,0 +1,114 @@
+.rehearsal {
+  color: var(--ink);
+  background: var(--canvas);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+main[data-id="15"] .rehearsal {
+  font-size: 18px;
+  --target: 48px;
+}
+.rehearsal :is(.rh-body, .rh-panel, .rh-field, .rh-sheet[open]) {
+  display: grid;
+  gap: var(--lg);
+  align-content: start;
+  min-width: 0;
+}
+.rehearsal .rh-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sm) var(--lg);
+}
+.rehearsal .rh-row > :first-child { margin-inline-end: auto; }
+.rehearsal .rh-status {
+  font: var(--section);
+  color: var(--action);
+  margin-block: var(--lg);
+}
+.rehearsal .rh-warning { color: var(--comparison); }
+.rehearsal :is(button, input, select, label, summary) {
+  font: inherit;
+  min-width: 0;
+  border-radius: var(--sm);
+  white-space: normal;
+}
+.rehearsal label { flex-wrap: wrap; color: var(--ink); }
+.rehearsal :is(button, input, select) { padding: var(--sm) var(--lg); }
+.rehearsal input {
+  width: 100%;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  background: var(--canvas);
+  cursor: text;
+}
+.rehearsal :is(.rh-primary, [aria-pressed="true"]) {
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--action);
+  border-color: var(--action);
+}
+.rehearsal button:hover:not(:disabled) { text-decoration: underline; }
+.rehearsal button:disabled {
+  background: var(--canvas);
+  color: var(--secondary);
+  border: 1px dashed var(--border);
+  cursor: not-allowed;
+}
+.rehearsal :is(.rh-split, .rh-lanes, .rh-hours, .rh-metrics) {
+  display: grid;
+  gap: var(--sm);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rehearsal .rh-split {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--lg);
+  align-items: start;
+}
+.rehearsal :is(.rh-panel, .rh-sheet, .rh-metrics > div) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 24%, var(--surface));
+  padding: var(--lg);
+  border-radius: var(--sm);
+}
+.rehearsal .rh-sheet {
+  margin: 0 0 0 auto;
+  height: 100%;
+  max-height: 100%;
+  width: 420px;
+  max-width: 100%;
+  overflow: auto;
+  padding: var(--xl);
+}
+.rehearsal .rh-sheet::backdrop {
+  background: color-mix(in srgb, var(--canvas) 75%, transparent);
+}
+.rehearsal .rh-hours { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.rehearsal .rh-hours button { padding: var(--sm) var(--xs); }
+.rehearsal .rh-hours button:has(.rh-warning) {
+  border: 2px solid var(--comparison);
+  background: color-mix(in srgb, var(--comparison) 10%, var(--surface));
+}
+.rehearsal .rh-hours strong, .rehearsal .rh-metrics strong {
+  display: block;
+  font: var(--title);
+  font-weight: 700;
+}
+.rehearsal .rh-hours strong.rh-warning { font: inherit; font-weight: 700; }
+.rehearsal .rh-metrics strong { font-size: 40px; line-height: 48px; }
+.rehearsal .rh-tabs { display: none; }
+.rehearsal .rh-lanes button { text-align: start; font-weight: 600; }
+.rehearsal .rh-lanes button p { font: var(--body); color: var(--ink); }
+@media (width < 900px) {
+  .rehearsal .rh-split, .rehearsal .rh-lanes { grid-template-columns: minmax(0, 1fr); }
+  .rehearsal .rh-sheet { width: 100%; }
+  .rehearsal .rh-tabs { display: flex; flex-wrap: wrap; gap: var(--sm); }
+  .rehearsal .rh-lanes > :not(.rh-active) { display: none; }
+  .rehearsal .rh-hours { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (width < 720px) {
+  .rehearsal .rh-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rehearsal .rh-hours button { font: var(--label); }
+  .rehearsal .rh-hours strong { font: var(--section); }
+}

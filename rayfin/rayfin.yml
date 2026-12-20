@@ -1,0 +1,19 @@
+id: fabric-app-demos-gallery
+name: Fabric App Demos Gallery
+version: 0.1.0
+services:
+  auth:
+    enabled: true
+    fabric:
+      enabled: true
+      externalEntraExchange: true
+    password:
+      enabled: false
+  data:
+    enabled: false
+  staticHosting:
+    enabled: true
+    path: .
+    folder: site
+    indexDocument: index.html
+    assetAccess: protected

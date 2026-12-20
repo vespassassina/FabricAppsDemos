@@ -1,0 +1,623 @@
+﻿// The 30 industry pages (Report and Detail for each of the 15 demos). Each run() reads only the model
+// it is given and returns the finding, a visual and the evidence rows from the same selection.
+import { compact, columns, dumbbell, fmt, heat, hbars, hstack, lines, pareto, sgn, strips, tiles, timeline, waterfall } from './industry-visuals.mjs';
+
+const sum = a => a.reduce((x, y) => x + y, 0);
+const mean = a => sum(a) / (a.length || 1);
+const count = s => parseInt(s, 10);
+const pc = bp => `${fmt(bp / 100)}%`;
+const money = c => Math.abs(c / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = c => `${c < 0 ? '−' : ''}€${money(c)}`;
+const seur = c => `${c < 0 ? '−' : c > 0 ? '+' : ''}€${money(c)}`;
+const ceur = c => `€${compact.format(c / 100)}`;
+const share = (n, d) => d ? `${fmt(100 * n / d)}%` : 'Unknown';
+const sortBy = (a, f) => [...a].sort((x, y) => f(x) - f(y));
+const worst = (a, f) => sortBy(a, f)[0];
+
+// History helpers: rows are { period, category, value, target } at one grain.
+const periodsOf = h => [...new Set(h.map(r => r.period))].sort();
+const catsOf = h => [...new Set(h.map(r => r.category))];
+const pick = (h, category, period) => h.find(r => r.category === category && r.period === period);
+const lastPeriods = (h, n) => periodsOf(h).slice(-n);
+function windowed(h, n) {
+  const periods = lastPeriods(h, n);
+  return catsOf(h).map(category => {
+    const rows = periods.map(p => pick(h, category, p));
+    return { category, rows, value: mean(rows.map(r => r.value)), target: mean(rows.map(r => r.target)) };
+  });
+}
+const seriesOf = (h, periods, selected, map = v => v) =>
+  catsOf(h).map(category => ({ name: category, sel: category === selected,
+    values: periods.map(p => { const r = pick(h, category, p); return r ? map(r.value) : null; }) }));
+// A window control used by most Report pages. The last option is the default.
+const windowControl = (unit, options) => ({ label: 'Window', options: options.map(n => `${n} ${unit}`) });
+
+// Shared Report page: mean by category over a window against a target, as bars with a target mark.
+function barReport({ name, ask, unit, unitLabel, lowerIsBetter, windows, noun, digits = 1, fmtValue = v => fmt(v, digits) }) {
+  return {
+    name, ask, controls: [windowControl(noun, windows)],
+    run: (d, [w]) => {
+      const n = count(w);
+      const stats = windowed(d.hist, n)
+        .map(s => ({ ...s, miss: lowerIsBetter ? s.value > s.target : s.value < s.target }));
+      const adverse = s => lowerIsBetter ? s.value - s.target : s.target - s.value;
+      const top = [...stats].sort((a, b) => adverse(b) - adverse(a))[0];
+      const periods = lastPeriods(d.hist, n);
+      const claim = adverse(top) > 0 ? `${top.category} is furthest from target` : `All categories meet target; ${top.category} has the least margin`;
+      return {
+        period: `${periods[0]} to ${periods.at(-1)}`,
+        finding: `${claim}: ${fmtValue(top.value)} ${unit} against ${fmtValue(top.target)} (average, last ${w}).`,
+        svg: hbars(stats.map(s => ({ label: s.category, value: s.value, mark: s.target, cls: s.miss ? 'bar-c' : 'bar-a',
+          text: `${fmtValue(s.value)} ${s.miss ? '▲ off target' : '✓'}` })), `${name}: ${unitLabel} by category with target marks`),
+        head: ['Category', unitLabel, 'Target', 'Gap', 'Status'],
+        rows: stats.map(s => [s.category, fmtValue(s.value), fmtValue(s.target), sgn(s.value - s.target, digits), s.miss ? 'Off target' : 'On target']),
+      };
+    },
+  };
+}
+
+// Shared Report page: lines per category with one highlighted, last six periods in the table.
+function lineReport({ name, ask, control, unit, map = v => v, goal = r => r.target, digits = 1, direction = 'Target' }) {
+  return {
+    name, ask,
+    controls: [{ label: control, options: d => catsOf(d.hist) }],
+    run: (d, [selected]) => {
+      const periods = periodsOf(d.hist);
+      const category = selected;
+      const rows = periods.map(p => pick(d.hist, category, p));
+      const last = rows.at(-1);
+      const year = rows.at(-13);
+      const series = seriesOf(d.hist, periods, category, map);
+      return {
+        period: `${periods[0]} to ${periods.at(-1)}`,
+        finding: `${category} ${unit} is ${fmt(map(last.value), digits)} in ${last.period} against ${fmt(map(goal(last)), digits)} ${direction.toLowerCase()}` +
+          `${year ? `, ${sgn(map(last.value) - map(year.value), digits)} on ${year.period}` : ''}.`,
+        svg: lines(series, periods, `${name}: ${unit} over time, ${category} highlighted`, { target: mean(rows.map(r => map(goal(r)))), digits }),
+        head: ['Period', unit, direction, 'Gap'],
+        rows: rows.slice(-6).map(r => [r.period, fmt(map(r.value), digits), fmt(map(goal(r)), digits), sgn(map(r.value) - map(goal(r)), digits)]),
+      };
+    },
+  };
+}
+
+export const pages = {};
+const add = (id, report, detail) => { pages[id] = { report, detail }; };
+
+// 01 Executive: signed close read through the finance model; the local edition uses a labelled sample.
+const MONTHS_01 = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+add('01', {
+  name: 'Regional variance waterfall', ask: 'Which region moved the close away from plan?',
+  controls: [{ label: 'Month', options: MONTHS_01 }],
+  run: async (d, [month]) => {
+    const { close, cells } = await d.month(month, true);
+    const regions = sortBy([...new Set(cells.map(c => c.region))].map(region => {
+      const own = cells.filter(c => c.region === region);
+      return { region, plan: sum(own.map(c => c.planCents)), actual: sum(own.map(c => c.actualCents)), gap: sum(own.map(c => c.gapCents)) };
+    }), r => r.gap);
+    const adverse = sum(regions.filter(r => r.gap < 0).map(r => -r.gap));
+    return {
+      period: `${month} close · run ${close.runId}`,
+      finding: `${regions[0].region} is ${seur(regions[0].gap)} against plan in ${month}. Total gap ${seur(close.gapCents)}.`,
+      svg: waterfall([{ label: 'Plan', value: close.planCents, total: true }, ...regions.map(r => ({ label: r.region, value: r.gap })),
+        { label: 'Actual', value: close.actualCents, total: true }], `Plan to actual by region for ${month}`, ceur),
+      head: ['Region', 'Plan', 'Actual', 'Gap', 'Share of adverse'],
+      rows: regions.map(r => [r.region, eur(r.plan), eur(r.actual), seur(r.gap), r.gap < 0 ? share(-r.gap, adverse) : 'Favourable']),
+    };
+  },
+}, {
+  name: 'Monthly close and offsetting movements', ask: 'Which accounts offset each other in the close?',
+  controls: [{ label: 'Month', options: MONTHS_01 }],
+  run: async (d, [month]) => {
+    const { close } = await d.month(month, false);
+    const favourable = sum(close.steps.filter(s => s.gapCents > 0).map(s => s.gapCents));
+    const adverse = sum(close.steps.filter(s => s.gapCents < 0).map(s => s.gapCents));
+    return {
+      period: `${month} close · run ${close.runId}`,
+      finding: `Favourable ${seur(favourable)} offsets adverse ${seur(adverse)}: net ${seur(close.gapCents)} in ${month}.`,
+      svg: hbars(close.steps.map(s => ({ label: s.family, value: s.gapCents, cls: s.gapCents < 0 ? 'bar-c' : 'bar-a',
+        text: `${s.gapCents < 0 ? '▼' : '▲'} ${ceur(s.gapCents)}` })), `Gap to plan by account family, ${month}`, ),
+      head: ['Family', 'Actual', 'Plan', 'Gap', 'Direction'],
+      rows: close.steps.map(s => [s.family, eur(s.actualCents), eur(s.planCents), seur(s.gapCents), s.gapCents < 0 ? 'Adverse' : 'Favourable']),
+    };
+  },
+});
+
+// 02 HR: groups below five people, or with movements below five, are withheld; no figure is derived from them.
+const SCOPES = { Enterprise: 'ENT', 'Region 1': 'R1', 'Division 1': 'V1', 'Department 01': 'LD01', 'Department 02': 'LD02' };
+const HR_MONTHS = ['2025-06', '2025-07'];
+const hrRow = (d, scope, month) => d.rows.find(r => r.path === SCOPES[scope] && r.month === month);
+const withheld = r => !r || [r.Open, r.Close, r.Hire, r.Exit, r.In, r.Out, r.ClosingTicks, r.Cost].some(v => !Number.isFinite(v)) ||
+  (r.Close > 0 && r.Close < 5) || [r.Hire, r.Exit, r.In, r.Out].some(v => v > 0 && v < 5);
+add('02', {
+  name: 'Workforce movement bridge', ask: 'How did people move between June and July?',
+  controls: [{ label: 'Scope', options: ['Enterprise', 'Region 1', 'Division 1', 'Department 01'] }],
+  run: (d, [scope]) => {
+    const [before, now] = HR_MONTHS.map(m => hrRow(d, scope, m));
+    const period = `${HR_MONTHS[1]} against ${HR_MONTHS[0]} · groups under five people are withheld`;
+    if (withheld(now) || withheld(before)) {
+      return { period, finding: `${scope} is suppressed. No movement or derived figure is shown.`,
+        svg: '<p class="ip-hold">Suppressed: fewer than five people or movements. Widen to the parent scope.</p>',
+        head: ['Measure', 'Value'], rows: [['Opening', 'Suppressed'], ['Closing', 'Suppressed'], ['FTE', 'Suppressed']] };
+    }
+    const fte = r => r.ClosingTicks / 40;
+    return {
+      period,
+      finding: `${scope} holds ${fmt(now.Close, 0)} people (${sgn(now.Close - before.Close, 0)}); closing FTE ${fmt(fte(now), 2)} against ${fmt(fte(before), 2)} (${sgn(fte(now) - fte(before), 2)}).`,
+      svg: waterfall([{ label: 'Opening', value: now.Open, total: true }, { label: 'Hires', value: now.Hire }, { label: 'Exits', value: -now.Exit },
+        { label: 'In', value: now.In }, { label: 'Out', value: -now.Out }, { label: 'Closing', value: now.Close, total: true }],
+        `People bridge for ${scope}, ${HR_MONTHS[1]}`, v => fmt(v, 0)),
+      head: ['Measure', HR_MONTHS[1], HR_MONTHS[0]],
+      rows: [['Opening people', now.Open, before.Open], ['Hires', now.Hire, before.Hire], ['Exits', now.Exit, before.Exit],
+        ['Transfers in', now.In, before.In], ['Transfers out', now.Out, before.Out], ['Closing people', now.Close, before.Close],
+        ['Closing FTE', fmt(fte(now), 2), fmt(fte(before), 2)], ['Bridge check', fmt(now.Open + now.Hire - now.Exit + now.In - now.Out - now.Close, 0), 'Zero reconciles']]
+        .map(r => r.map(v => typeof v === 'number' ? fmt(v, 0) : v)),
+    };
+  },
+}, {
+  name: 'FTE and cost comparison', ask: 'What changed in FTE and cost, where it is safe to show?',
+  controls: [{ label: 'Measure', options: ['People', 'Cost', 'FTE'] }],
+  run: (d, [measure]) => {
+    const value = r => measure === 'People' ? r.Close : measure === 'Cost' ? r.Cost / 100 : r.ClosingTicks / 40;
+    const text = v => measure === 'Cost' ? `€${compact.format(v)}` : fmt(v, measure === 'FTE' ? 2 : 0);
+    const digits = measure === 'FTE' ? 2 : 0;
+    const scopes = Object.keys(SCOPES).map(scope => {
+      const [before, now] = HR_MONTHS.map(m => hrRow(d, scope, m));
+      const hidden = withheld(before) || withheld(now);
+      return { scope, hidden, before: hidden ? null : value(before), now: hidden ? null : value(now) };
+    });
+    const shown = scopes.filter(s => !s.hidden);
+    const biggest = sortBy(shown, s => -Math.abs((s.now - s.before) / (s.before || 1)))[0];
+    return {
+      period: `${HR_MONTHS[0]} and ${HR_MONTHS[1]} · suppressed groups stay hidden`,
+      finding: `${biggest.scope}: ${measure} ${text(biggest.before)} to ${text(biggest.now)} (${sgn(100 * (biggest.now - biggest.before) / biggest.before)}%).`,
+      svg: hbars(scopes.flatMap(s => [HR_MONTHS[0], HR_MONTHS[1]].map((m, i) => ({ label: `${s.scope.replace('Department', 'Dept')} ${i ? 'Jul' : 'Jun'}`,
+        value: i ? s.now : s.before, text: s.hidden ? 'Suppressed' : text(i ? s.now : s.before), cls: i ? 'bar-a' : 'bar-n' }))),
+        `${measure} by scope, June and July 2025`),
+      head: ['Scope', 'June', 'July', 'Change'],
+      rows: scopes.map(s => [s.scope, s.hidden ? 'Suppressed' : fmt(s.before, digits), s.hidden ? 'Suppressed' : fmt(s.now, digits),
+        s.hidden ? 'Suppressed' : sgn(s.now - s.before, digits)]),
+    };
+  },
+});
+
+// 03 Investigator
+const union = ivs => {
+  let total = 0;
+  let end = -Infinity;
+  for (const [a, b] of [...ivs].sort((x, y) => x[0] - y[0])) {
+    total += Math.max(0, b - Math.max(a, end));
+    end = Math.max(end, b);
+  }
+  return total;
+};
+add('03', {
+  name: 'Downtime Pareto', ask: 'Which line carries most of the downtime?',
+  controls: [windowControl('months', [3, 6, 12])],
+  run: (d, [w]) => {
+    const stats = sortBy(windowed(d.hist, count(w)).map(s => ({ ...s, value: sum(s.rows.map(r => r.value)), target: sum(s.rows.map(r => r.target)) })), s => -s.value);
+    const total = sum(stats.map(s => s.value));
+    let cum = 0;
+    const periods = lastPeriods(d.hist, count(w));
+    return {
+      period: `${periods[0]} to ${periods.at(-1)}`,
+      finding: `${stats[0].category} holds ${share(stats[0].value, total)} of ${fmt(total, 0)} stoppage minutes in the last ${w}.`,
+      svg: pareto(stats.map(s => ({ label: s.category, value: s.value })), 'Stoppage minutes by line with cumulative share'),
+      head: ['Line', 'Minutes', 'Share', 'Cumulative', 'Ceiling'],
+      rows: stats.map(s => [s.category, fmt(s.value, 0), share(s.value, total), share(cum += s.value, total), fmt(s.target, 0)]),
+    };
+  },
+}, {
+  name: 'Pre-stop event timeline', ask: 'What happened just before the stop?',
+  controls: [{ label: 'Line', options: ['Filler', 'Packing'] }],
+  run: (d, [line]) => {
+    const events = d.rows.filter(r => r.Line === line);
+    const stops = events.filter(e => e.Kind === 'Stop');
+    const signals = events.filter(e => e.Kind !== 'Stop');
+    const raw = sum(stops.map(e => e.EndMinute - e.StartMinute));
+    const distinct = union(stops.map(e => [e.StartMinute, e.EndMinute]));
+    return {
+      period: 'Minutes relative to the first stop',
+      finding: `${line}: ${signals.length} signals precede the first stop. Stops total ${raw} raw and ${distinct} distinct minutes. Sequence only, not a cause.`,
+      svg: timeline([{ label: line, items: events.map(e => ({ at: e.StartMinute, to: e.EndMinute, label: e.Event, stop: e.Kind === 'Stop' })) }],
+        `Event timeline for ${line} around the first stop`),
+      head: ['Event', 'Kind', 'Start', 'End', 'Minutes'],
+      rows: [...events].sort((a, b) => a.StartMinute - b.StartMinute).map(e => [e.Event, e.Kind, e.StartMinute, e.EndMinute, e.EndMinute - e.StartMinute])
+        .concat([['Stops, raw', 'Sum', '', '', raw], ['Stops, distinct', 'Union', '', '', distinct]]).map(r => r.map(String)),
+    };
+  },
+});
+
+// 04 Plant
+add('04', {
+  name: 'Weekly OEE heatmap', ask: 'Which line is below target, week by week?',
+  controls: [windowControl('weeks', [4, 8, 13])],
+  run: (d, [w]) => {
+    const periods = lastPeriods(d.hist, count(w));
+    const cats = catsOf(d.hist);
+    const cell = (r, c) => {
+      const row = pick(d.hist, cats[r], periods[c]);
+      const ratio = row.value / row.target;
+      return { text: fmt(row.value / 100, 0), level: ratio >= 1 ? 4 : ratio >= 0.95 ? 3 : ratio >= 0.9 ? 2 : 1 };
+    };
+    const stats = windowed(d.hist, count(w));
+    const low = worst(stats, s => s.value / s.target);
+    return {
+      period: `${periods[0]} to ${periods.at(-1)} · cells show OEE %; shade bands by share of target: under 90%, 90 to 95%, 95 to 100%, at or above target (lightest to strongest in the active theme)`,
+      finding: `${low.category} averages ${pc(low.value)} against ${pc(low.target)} over the last ${w}.`,
+      svg: heat(cats, periods.map(p => p.slice(-3)), cell, 'Weekly OEE by line against target'),
+      head: ['Line', 'Average OEE', 'Target', 'Gap', 'Largest target miss (week)'],
+      rows: stats.map(s => { const weak = worst(s.rows, r => r.value - r.target); return [s.category, pc(s.value), pc(s.target), `${sgn((s.value - s.target) / 100)} pts`, `${weak.period} ${pc(weak.value)}`]; }),
+    };
+  },
+}, {
+  name: 'Pace versus missing signals', ask: 'Which lines are pacing, and which have gone quiet?',
+  controls: [{ label: 'Replay hour', options: [8, 9, 10, 11].map(String) }],
+  run: (d, [hour]) => {
+    const rows = d.rows.filter(r => r.Hour === Number(hour)).map(r => ({ ...r, pace: r.ProductiveSeconds == null ? null : 100 * r.ProductiveSeconds / r.PlannedSeconds }));
+    const quiet = rows.filter(r => r.pace == null);
+    const sorted = [...rows.filter(r => r.pace != null).sort((a, b) => b.pace - a.pace), ...quiet];
+    return {
+      period: `Replay hour ${hour}:00`,
+      finding: `${rows.length - quiet.length} of ${rows.length} lines report at ${hour}:00. ${quiet.length ? `${quiet.map(r => r.Line).join(', ')} sent no signal: unknown, not zero.` : 'No line is silent.'}`,
+      svg: hbars(sorted.map(r => ({ label: r.Line, value: r.pace, text: r.pace == null ? 'No signal' : `${fmt(r.pace)}%` })), `Pace by line at ${hour}:00, hatched means no signal`, { max: 100 }),
+      head: ['Line', 'Productive s', 'Planned s', 'Pace', 'Rejects'],
+      rows: sorted.map(r => [r.Line, r.ProductiveSeconds == null ? 'Unknown' : fmt(r.ProductiveSeconds, 0), fmt(r.PlannedSeconds, 0), r.pace == null ? 'Unknown' : `${fmt(r.pace)}%`, fmt(r.Rejects, 0)]),
+    };
+  },
+});
+
+// 05 Logistics
+add('05', barReport({ name: 'Arrival accuracy by destination', ask: 'Where are arrival estimates least reliable?', unit: 'h mean error',
+  unitLabel: 'Mean error, hours', lowerIsBetter: true, windows: [3, 6, 12], noun: 'months' }), {
+  name: 'Shipment delays and ETA revisions', ask: 'Which shipments will arrive late, and which are unknown?',
+  controls: [{ label: 'Forecast', options: ['Morning', 'Evening'] }],
+  run: (d, [cut]) => {
+    // Morning is EstimateHours (can be unknown); Evening is RevisionHours, as in the scenarios.
+    const rows = d.rows.map(r => { const estimate = cut === 'Morning' ? r.EstimateHours : r.RevisionHours; return { ...r, estimate, delay: estimate == null ? null : estimate - r.PromiseHours }; });
+    const known = rows.filter(r => r.delay != null);
+    const late = known.filter(r => r.delay > 0);
+    return {
+      period: `${cut} forecast against the promised hours`,
+      finding: `${late.length} of ${known.length} known shipments are late in the ${cut.toLowerCase()} forecast. ${rows.length - known.length} unknown.`,
+      svg: dumbbell(rows.map(r => ({ label: r.Shipment, promise: r.PromiseHours, estimate: r.estimate })), `Promise and ${cut.toLowerCase()} ETA per shipment`),
+      head: ['Shipment', 'Route', 'Promise h', 'Estimate h', 'Delay h', 'Slack h', 'Status'],
+      rows: rows.map(r => [r.Shipment, `${r.Origin} to ${r.Destination}`, r.PromiseHours, r.estimate ?? 'Unknown', r.delay == null ? 'Unknown' : sgn(r.delay, 0),
+        r.SlackHours, r.delay == null ? 'Unknown' : r.delay > 0 ? 'Late' : 'On time'].map(String)),
+    };
+  },
+});
+
+// 06 MTM
+add('06', lineReport({ name: 'Commodity exposure curves', ask: 'How is exposure moving by book?', control: 'Book', unit: 'EUR k exposure', digits: 0 }), {
+  name: 'Price and currency shock matrix', ask: 'How far does the closing value move under price and FX shocks?',
+  controls: [{ label: 'Book', options: d => d.rows.map(r => r.Book) }],
+  run: (d, [book]) => {
+    const r = d.rows.find(x => x.Book === book);
+    const prices = [-20, -10, 0, 10, 20];
+    const fx = [-10, -5, 0, 5, 10];
+    const value = (p, f) => Math.round(r.ClosingTonnes * (r.MarkUSD * (1 + p / 100) - r.FixedUSD) * (r.ClosingFX * (1 + f / 100)) / 100);
+    const all = fx.flatMap(f => prices.map(p => value(p, f)));
+    const [low, high] = [Math.min(...all), Math.max(...all)];
+    const level = v => 1 + Math.min(3, Math.floor(4 * (v - low) / (high - low || 1)));
+    const base = value(0, 0);
+    return {
+      period: 'Shocks applied to the closing mark and the EUR per USD rate',
+      finding: `${book} closes at €${fmt(base, 0)}. Across the grid it ranges from €${fmt(low, 0)} to €${fmt(high, 0)}.`,
+      svg: heat(fx.map(f => `FX ${sgn(f, 0)}%`), prices.map(p => `${sgn(p, 0)}%`), (rr, c) => ({ text: fmt(value(prices[c], fx[rr]), 0), level: level(value(prices[c], fx[rr])) }),
+        `Closing EUR value of ${book} by price and FX shock`, [2, 2]),
+      head: ['FX shock', ...prices.map(p => `Price ${sgn(p, 0)}%`)],
+      rows: fx.map(f => [`${sgn(f, 0)}%`, ...prices.map(p => fmt(value(p, f), 0))]),
+    };
+  },
+});
+
+// 07 ML: label coverage is outcome availability, never accuracy. Measured error is monthly and per deployment only.
+const errorOf = bp => (10000 - bp) / 100;
+add('07', lineReport({ name: 'Deployment accuracy trends', ask: 'Which deployment is getting less accurate?', control: 'Deployment',
+  unit: 'measured error %', map: errorOf, direction: 'Ceiling' }), {
+  name: 'Drift versus measured error', ask: 'Is drift showing up as measured error?',
+  controls: [{ label: 'Grade', options: ['All grades', 'A', 'B'] }],
+  run: (d, [grade]) => {
+    const rows = d.rows.filter(r => r.Grade === grade).map(r => ({ ...r, drift: Math.abs(r.ReferencePercent - r.ObservedPercent) }));
+    const periods = periodsOf(d.hist);
+    const latest = v => { const h = pick(d.hist, v, periods.at(-1)); return h ? errorOf(h.value) : null; };
+    const top = sortBy(rows, r => -r.drift)[0];
+    return {
+      period: `Drift from the current cut. Measured error is monthly, per deployment, ${periods.at(-1)}. Label coverage is not accuracy.`,
+      finding: `${top.Version} drifts most for ${grade}: ${fmt(top.drift, 0)} pts. Error by grade is not measured. Version-level measured error is ${fmt(latest(top.Version))}%.`,
+      svg: hbars(rows.flatMap(r => [{ label: `${r.Version} ref`, value: r.ReferencePercent, cls: 'bar-n', text: `${fmt(r.ReferencePercent, 0)}%` },
+        { label: `${r.Version} now`, value: r.ObservedPercent, text: `${fmt(r.ObservedPercent, 0)}%` }]), `Reference and observed share for grade ${grade}`, { max: 100 }) +
+        '<p class="ip-sub">Label coverage: labelled outcomes over due, not accuracy</p>' +
+        hbars([...new Map(rows.map(r => [r.Version, r])).values()].map(r => ({ label: r.Version, value: 100 * r.Labels / r.Due, text: `${r.Labels}/${r.Due}` })),
+          'Label coverage by version', { max: 100 }),
+      head: ['Version', 'Grade', 'Reference %', 'Observed %', 'Drift pts', 'Label coverage', 'Grade error', `Error ${periods.at(-1)}`],
+      rows: rows.map(r => [r.Version, r.Grade, fmt(r.ReferencePercent, 0), fmt(r.ObservedPercent, 0), fmt(r.drift, 0), `${r.Labels} of ${r.Due} (${share(r.Labels, r.Due)})`,
+        'Not measured', latest(r.Version) == null ? 'Not measured' : `${fmt(latest(r.Version))}%`]),
+    };
+  },
+});
+
+// 08 Cars
+add('08', {
+  name: 'Depot readiness calendar', ask: 'Which depot-months fall short of ready cars?',
+  controls: [{ label: 'Year', options: ['2025', '2026'] }],
+  run: (d, [year]) => {
+    const cats = catsOf(d.hist);
+    const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+    const cell = (r, c) => {
+      const row = pick(d.hist, cats[r], months[c]);
+      if (!row) return null;
+      const ratio = row.value / row.target;
+      return { text: fmt(row.value / 100, 0), level: ratio >= 1 ? 4 : ratio >= 0.95 ? 3 : ratio >= 0.9 ? 2 : 1 };
+    };
+    const stats = cats.map(category => { const rs = months.map(m => pick(d.hist, category, m)).filter(Boolean); return { category, rs }; });
+    const low = worst(stats, s => mean(s.rs.map(r => r.value / r.target)));
+    return {
+      period: `${year}, cells show ready share %`,
+      finding: `${low.category} is ready ${pc(mean(low.rs.map(r => r.value)))} on average in ${year}, against ${pc(mean(low.rs.map(r => r.target)))}.`,
+      svg: heat(cats, months.map(m => m.slice(-2)), cell, `Ready share by depot and month, ${year}`),
+      head: ['Depot', 'Average ready', 'Target', 'Months below', 'Lowest month'],
+      rows: stats.map(s => { const lo = worst(s.rs, r => r.value); return [s.category, pc(mean(s.rs.map(r => r.value))), pc(mean(s.rs.map(r => r.target))),
+        s.rs.filter(r => r.value < r.target).length, `${lo.period} ${pc(lo.value)}`].map(String); }),
+    };
+  },
+}, {
+  name: 'Pickup and charging exceptions', ask: 'Which cars can take the next pickups?',
+  controls: [{ label: 'Minimum charge', options: ['40', '60', '80'] }, { label: 'Hour', options: ['9', '10'] }],
+  run: (d, [minimum, hour]) => {
+    const cars = d.rows.filter(r => r.Hour === Number(hour)).map(r => {
+      const status = r.State === 'Stale' ? 'Unknown, stale reading' : r.State === 'Parked' ? (r.Charge >= Number(minimum) ? 'Ready' : 'Below minimum') : r.State;
+      return { ...r, status };
+    });
+    const depots = [...new Set(cars.map(c => c.Depot))];
+    const need = Object.fromEntries(depots.map(depot => [depot, cars.find(c => c.Depot === depot).Pickups]));
+    const ready = depot => cars.filter(c => c.Depot === depot && c.status === 'Ready').length;
+    const short = depots.filter(depot => ready(depot) < need[depot]);
+    return {
+      period: `Depot hour ${hour}:00, minimum charge ${minimum}%`,
+      finding: `${cars.filter(c => c.status === 'Ready').length} of ${cars.length} cars are ready at ${minimum}%. ${short.length ? `${short.join(' and ')} cannot cover the pickups.` : 'Pickups are covered.'}`,
+      svg: tiles(cars.map(c => ({ title: c.Vehicle, lines: [`${c.Depot} · ${c.status}`, c.State === 'Stale' ? 'Charge unknown' : `${c.Charge}% charge`],
+        bar: c.State === 'Stale' ? null : c.Charge / 100, mark: Number(minimum) / 100, unknown: c.State === 'Stale', cls: c.status === 'Ready' ? 'ok' : '' })),
+        `Cars by charge and state against ${minimum}% minimum`, 2),
+      head: ['Vehicle', 'Depot', 'Charge %', 'State', 'Status', 'Pickups'],
+      rows: cars.map(c => [c.Vehicle, c.Depot, c.State === 'Stale' ? 'Unknown' : c.Charge, c.State, c.status, need[c.Depot]].map(String)),
+    };
+  },
+});
+
+// 09 Building
+add('09', barReport({ name: 'Vacant energy by room type', ask: 'Which room types waste energy when empty?', unit: 'kWh vacant',
+  unitLabel: 'Vacant kWh per month', lowerIsBetter: true, windows: [3, 6, 12], noun: 'months' }), {
+  name: 'Floor and room meter drill', ask: 'Which room meters burn energy while vacant?',
+  controls: [{ label: 'Floor', options: ['1', '2'] }, { label: 'Hour', options: ['16', '22'] }],
+  run: (d, [floor, hour]) => {
+    const rooms = d.rows.filter(r => r.Floor === Number(floor) && r.Hour === Number(hour));
+    const peak = Math.max(...d.rows.map(r => r.EnergyKWh));
+    const vacant = sum(rooms.filter(r => r.Occupancy === 'Vacant').map(r => r.EnergyKWh));
+    const unknown = sum(rooms.filter(r => r.Occupancy === 'Unknown').map(r => r.EnergyKWh));
+    return {
+      period: `Floor ${floor} at ${hour}:00 · 15 minute interval`,
+      finding: `Floor ${floor} used ${fmt(vacant, 0)} kWh in vacant rooms at ${hour}:00. ${fmt(unknown, 0)} kWh sits in rooms with unknown occupancy and is not counted.`,
+      svg: tiles(rooms.map(r => ({ title: r.Room, lines: [`${r.Occupancy === 'Unknown' ? '? Unknown' : r.Occupancy} · ${r.Meter}`, `${r.EnergyKWh} kWh`],
+        bar: r.EnergyKWh / peak, unknown: r.Occupancy === 'Unknown', cls: r.Occupancy === 'Vacant' ? 'warn' : '' })), `Room meters on floor ${floor}`, 2),
+      head: ['Room', 'Meter', 'Occupancy', 'kWh', 'Counted as vacant'],
+      rows: rooms.map(r => [r.Room, r.Meter, r.Occupancy, r.EnergyKWh, r.Occupancy === 'Vacant' ? 'Yes' : 'No'].map(String)),
+    };
+  },
+});
+
+// 10 Hospital
+add('10', lineReport({ name: 'Ward occupancy trends', ask: 'Which wards run hot or cold?', control: 'Ward', unit: 'usable occupancy %', map: v => v / 100 }), {
+  name: 'Staffed, blocked and usable beds', ask: 'Which wards have usable spare beds?',
+  controls: [{ label: 'Hour', options: ['8', '9'] }],
+  run: (d, [hour]) => {
+    const wards = d.rows.filter(r => r.Hour === Number(hour)).map(r => {
+      const usable = r.Staffed - r.Blocked;
+      return { ...r, usable, spare: r.Occupied == null ? null : usable - r.Occupied };
+    });
+    const spare = sum(wards.map(w => w.spare ?? 0));
+    const unknown = wards.filter(w => w.Occupied == null);
+    return {
+      period: `Census at ${hour}:00`,
+      finding: `${spare} spare usable beds across ${wards.length - unknown.length} wards. ${unknown.length ? `${unknown.map(w => w.Ward).join(', ')} occupancy is unknown, not zero.` : ''}`,
+      svg: hstack(wards.map(w => ({ label: w.Ward, total: w.spare == null ? 'Unknown' : `${w.spare} spare`, segs: w.Occupied == null ?
+        [{ v: w.usable, cls: 'bar-n', hatch: true }, { v: w.Blocked, cls: 'bar-c', text: String(w.Blocked) }] :
+        [{ v: w.Occupied, cls: 'bar-a', text: String(w.Occupied) }, { v: w.spare, cls: 'bar-n', text: String(w.spare) }, { v: w.Blocked, cls: 'bar-c', text: String(w.Blocked) }] })),
+        `Occupied, spare and blocked beds per ward at ${hour}:00`, 25),
+      head: ['Ward', 'Staffed', 'Blocked', 'Usable', 'Occupied', 'Spare', 'Usable occupancy'],
+      rows: wards.map(w => [w.Ward, w.Staffed, w.Blocked, w.usable, w.Occupied ?? 'Unknown', w.spare ?? 'Unknown', w.Occupied == null ? 'Unknown' : share(w.Occupied, w.usable)].map(String)),
+    };
+  },
+});
+
+// 11 Sustainment
+add('11', {
+  name: 'Stock balances by item', ask: 'Which supplies sit under their floor?',
+  controls: [windowControl('months', [6, 12, 24])],
+  run: (d, [w]) => {
+    const periods = lastPeriods(d.hist, count(w));
+    const stats = windowed(d.hist, count(w));
+    const below = stats.map(s => s.rows.filter(r => r.value < r.target).length);
+    const worstIndex = below.indexOf(Math.max(...below));
+    return {
+      period: `${periods[0]} to ${periods.at(-1)} · hatched columns are under the floor`,
+      finding: `${stats[worstIndex].category} sat below its floor in ${below[worstIndex]} of the last ${w}.`,
+      svg: strips(stats.map(s => ({ name: s.category, values: s.rows.map(r => r.value), target: s.target })), periods.map(p => p.slice(2)), 'Net units by item against the floor'),
+      head: ['Item', 'Latest', 'Lowest', 'Floor', 'Months below'],
+      rows: stats.map((s, i) => [s.category, fmt(s.rows.at(-1).value, 0), fmt(Math.min(...s.rows.map(r => r.value)), 0), fmt(s.target, 0), below[i]].map(String)),
+    };
+  },
+}, {
+  name: 'Delivery-delay scenarios', ask: 'What if the scheduled delivery slips?',
+  controls: [{ label: 'Delivery', options: ['On time', '1 day late', '2 days late'] }],
+  run: (d, [delay]) => {
+    const late = delay === 'On time' ? 0 : count(delay);
+    const items = [...new Set(d.rows.map(r => r.Item))];
+    const days = [...new Set(d.rows.map(r => r.Day))].sort((a, b) => a - b);
+    const balances = items.map(item => {
+      const rows = d.rows.filter(r => r.Item === item);
+      const arrivals = day => sum(rows.filter(r => r.Scheduled && r.Day + late === day).map(r => r.Scheduled));
+      let level = 0;
+      return { item, values: days.map(day => {
+        const row = rows.find(r => r.Day === day);
+        level += row.Opening + arrivals(day) - row.Demand;
+        return level;
+      }) };
+    });
+    const short = balances.filter(b => Math.min(...b.values) < 0);
+    return {
+      period: `Scenario, not a recorded delivery · ${delay} · days ${days[0]} to ${days.at(-1)}`,
+      finding: short.length ? `${short.map(b => b.item).join(', ')} run out (${short.map(b => `${b.item} ${fmt(Math.min(...b.values), 0)}`).join(', ')}) with ${delay.toLowerCase()} delivery.` : `No item runs out with ${delay.toLowerCase()} delivery.`,
+      svg: lines(balances.map((b, i) => ({ name: b.item, values: b.values, sel: i === 0 })), days.map(day => `Day ${day}`), `Projected balance by item, ${delay}`, { target: 0, digits: 0 }),
+      head: ['Item', ...days.map(day => `Day ${day}`), 'Lowest'],
+      rows: balances.map(b => [b.item, ...b.values.map(v => fmt(v, 0)), fmt(Math.min(...b.values), 0)]),
+    };
+  },
+});
+
+// 12 Retail
+add('12', {
+  name: 'Category contribution trends', ask: 'Which category is carrying contribution?',
+  controls: [{ label: 'Category', options: d => catsOf(d.hist) }],
+  run: (d, [category]) => {
+    const periods = lastPeriods(d.hist, 12);
+    const cats = catsOf(d.hist);
+    const rows = periods.map(p => ({ p, mine: pick(d.hist, category, p), total: sum(cats.map(c => pick(d.hist, c, p).value)) }));
+    const last = rows.at(-1);
+    return {
+      period: `${periods[0]} to ${periods.at(-1)} · EUR k`,
+      finding: `${category} contributes €${fmt(last.mine.value, 0)}k in ${last.p}, ${share(last.mine.value, last.total)} of the total and ${sgn(last.mine.value - last.mine.target, 0)} against target.`,
+      svg: hstack(rows.map(r => ({ label: r.p, total: fmt(r.total, 0), segs: [{ v: r.mine.value, cls: 'bar-a', text: fmt(r.mine.value, 0) }, { v: r.total - r.mine.value, cls: 'bar-n' }] })),
+        `Monthly contribution, ${category} against the other categories`, undefined, 24),
+      head: ['Month', category, 'Target', 'Gap', 'Share of total'],
+      rows: rows.map(r => [r.p, fmt(r.mine.value, 0), fmt(r.mine.target, 0), sgn(r.mine.value - r.mine.target, 0), share(r.mine.value, r.total)]),
+    };
+  },
+}, {
+  name: 'Channel margin waterfall', ask: 'Where does margin leak between gross sales and contribution?',
+  controls: [{ label: 'Campaign', options: ['Regular', 'Promotion'] }, { label: 'Channel', options: ['Store', 'Delivery', 'Collection'] }],
+  run: (d, [campaign, channel]) => {
+    const rows = d.rows.filter(r => r.Campaign === campaign && r.Channel === channel);
+    const total = key => sum(rows.map(r => r[key]));
+    const costs = [['Discount', 'Discount'], ['Refund', 'Refund'], ['Cost', 'ProductCost'], ['Service', 'Service'], ['Fulfil.', 'Fulfilment'], ['Handling', 'Handling']];
+    const gross = total('Gross');
+    const contribution = gross - sum(costs.map(([, k]) => total(k)));
+    const net = gross - total('Discount') - total('Refund');
+    return {
+      period: `${campaign} sales through ${channel}, all categories · scenario alternative`,
+      finding: `${channel} ${campaign.toLowerCase()} keeps ${eur(contribution)} of ${eur(gross)} gross: ${share(contribution, net)} of net revenue.`,
+      svg: waterfall([{ label: 'Gross', value: gross, total: true }, ...costs.map(([label, k]) => ({ label, value: -total(k) })),
+        { label: 'Margin', value: contribution, total: true }], `Gross to contribution, ${channel} ${campaign}`, ceur),
+      head: ['Step', 'Amount', 'Share of gross'],
+      rows: [['Gross', eur(gross), '100%'], ...costs.map(([, k]) => [k, seur(-total(k)), share(total(k), gross)]), ['Contribution', eur(contribution), share(contribution, gross)]],
+    };
+  },
+});
+
+// 13 Palafabric
+add('13', {
+  name: 'Service conflict timeline', ask: 'Which services keep having conflicting notices?',
+  controls: [windowControl('months', [6, 12, 24])],
+  run: (d, [w]) => {
+    const periods = lastPeriods(d.hist, count(w));
+    const stats = windowed(d.hist, count(w));
+    const hot = worst(stats, s => -s.rows.filter(r => r.value > r.target).length);
+    return {
+      period: `${periods[0]} to ${periods.at(-1)} · month-end open cases`,
+      finding: `${hot.category} was above its ceiling in ${hot.rows.filter(r => r.value > r.target).length} of the last ${w}. ${hot.rows.at(-1).value} open now.`,
+      svg: stats.map(s => `<p class="ip-sub">${s.category}</p>` + lines([{ name: '', values: s.rows.map(r => r.value), sel: true }], periods, `Open conflicts for ${s.category}`,
+        { target: s.target, height: 110, digits: 0 })).join(''),
+      head: ['Service', 'Open now', 'Peak', 'Ceiling', 'Months above'],
+      rows: stats.map(s => [s.category, fmt(s.rows.at(-1).value, 0), fmt(Math.max(...s.rows.map(r => r.value)), 0), fmt(s.target, 0), s.rows.filter(r => r.value > r.target).length].map(String)),
+    };
+  },
+}, {
+  name: 'Notice sources and corrections', ask: 'What do the notices say, and what changed?',
+  controls: [{ label: 'Cut', options: ['09:30', '10:30'] }],
+  run: (d, [cut]) => {
+    const cuts = [...new Set(d.rows.map(r => r.Cut))].sort();
+    const previous = cuts[cuts.indexOf(cut) - 1];
+    const rows = d.rows.filter(r => r.Cut === cut).map(r => {
+      const before = previous && d.rows.find(x => x.Cut === previous && x.Service === r.Service);
+      return { ...r, change: before ? (before.Status === r.Status ? 'Unchanged' : `${before.Status} to ${r.Status}`) : 'First cut' };
+    });
+    const mark = s => s === 'Conflicting' ? '▲' : s === 'Open' ? '●' : '?';
+    const conflicts = rows.filter(r => r.Status === 'Conflicting');
+    return {
+      period: `Knowledge cut ${cut}`,
+      finding: `${conflicts.length} service${conflicts.length === 1 ? '' : 's'} conflict at ${cut}, ${sum(rows.map(r => r.Offers))} offers to review. ${rows.filter(r => r.Status === 'Unknown').length} unknown, which is not a closure.`,
+      svg: tiles(rows.map(r => ({ title: r.Service, lines: [`${mark(r.Status)} ${r.Status}`, `${r.Offers} offers to review`, r.change], unknown: r.Status === 'Unknown',
+        bar: null, cls: r.Status === 'Conflicting' ? 'warn' : '' })), `Service status at ${cut}`, 2),
+      head: ['Service', 'Status', 'Offers', 'Change', 'Evidence'],
+      rows: rows.map(r => [r.Service, r.Status, r.Offers, r.change, r.Evidence].map(String)),
+    };
+  },
+});
+
+// 14 Spare parts
+add('14', {
+  name: 'Seal stock cover', ask: 'Which seals are running short of cover?',
+  controls: [{ label: 'Month', options: d => periodsOf(d.hist).slice(-6) }],
+  run: (d, [month]) => {
+    const cats = catsOf(d.hist);
+    const periods = periodsOf(d.hist);
+    const at = i => cats.map(c => pick(d.hist, c, periods[i]));
+    const rows = at(periods.indexOf(month));
+    const before = at(periods.indexOf(month) - 1);
+    const low = worst(rows, r => r.value - r.target);
+    return {
+      period: `${month} · days of cover at month end`,
+      finding: `${low.category} has ${fmt(low.value, 0)} days of cover against ${fmt(low.target, 0)}.`,
+      svg: hbars(rows.map(r => ({ label: r.category, value: r.value, mark: r.target, cls: r.value < r.target ? 'bar-c' : 'bar-a', text: `${fmt(r.value, 0)} d ${r.value < r.target ? '▲ short' : '✓'}` })),
+        `Days of seal cover against the target for ${month}`),
+      head: ['Seal', 'Cover days', 'Target', 'Gap', 'Change on prior month'],
+      rows: rows.map((r, i) => [r.category, fmt(r.value, 0), fmt(r.target, 0), sgn(r.value - r.target, 0), before[i] ? sgn(r.value - before[i].value, 0) : 'No prior month']),
+    };
+  },
+}, {
+  name: 'Bearing fit and purchase shortfall', ask: 'Which bearing fits, and how many should we buy?',
+  controls: [{ label: 'Units needed', options: ['2', '4', '8'] }],
+  run: (d, [needed]) => {
+    const need = Number(needed);
+    const parts = d.rows.map(p => {
+      const free = p.Approved ? Math.max(0, p.OnHand - p.Reserved) : 0;
+      const short = Math.max(0, need - free);
+      return { ...p, free, short, cost: short * p.PriceCents };
+    });
+    const approved = parts.filter(p => p.Approved);
+    const buy = sum(approved.map(p => p.cost));
+    return {
+      period: `Scenario for ${need} units · only approved stock counts`,
+      finding: `${approved.map(p => `${p.Part} fits the ${p.ShaftMM} mm shaft with ${p.Seal} seals`).join('; ')}. Shortfall for ${need} units: ${sum(approved.map(p => p.short))}, costing ${eur(buy)}. Unapproved parts are not counted.`,
+      svg: hstack(parts.map(p => ({ label: p.Part, total: p.Approved ? `${p.short} short` : 'Not approved', segs: [{ v: Math.min(need, p.free), cls: 'bar-a', text: String(p.free) }, { v: p.short, cls: 'bar-c', hatch: true, text: String(p.short) }] })),
+        `Free approved stock against ${need} units needed`, need),
+      head: ['Part', 'Shaft mm', 'Seal', 'On hand', 'Reserved', 'Approved', 'Shortfall', 'Cost'],
+      rows: parts.map(p => [p.Part, p.ShaftMM, p.Seal, p.OnHand, p.Reserved, p.Approved ? 'Yes' : 'No', p.Approved ? p.short : 'Not approved', p.Approved ? eur(p.cost) : 'Not approved'].map(String)),
+    };
+  },
+});
+
+// 15 Kanban
+add('15', barReport({ name: 'Shift throughput comparison', ask: 'Which shift delivers the fewest good units?', unit: 'good units per hour',
+  unitLabel: 'Good units per hour', lowerIsBetter: false, windows: [4, 8, 13], noun: 'weeks', digits: 0 }), {
+  name: 'Hourly shortfall and handover', ask: 'Who will follow up on the missing units?',
+  controls: [{ label: 'Handover at hour', options: ['8', '9', '10', '11', '12', '13'] }],
+  run: (d, [handover]) => {
+    const hours = d.rows.map(r => ({ ...r, gap: r.Good - r.Planned, side: r.Hour < Number(handover) ? 'Outgoing' : 'Incoming' }));
+    const missing = side => sum(hours.filter(h => h.side === side && h.gap < 0).map(h => -h.gap));
+    const worstHour = worst(hours, h => h.gap);
+    return {
+      period: `Handover at ${handover}:00 · shortfall counts only hours under plan`,
+      finding: `${missing('Outgoing')} units missing before ${handover}:00 and ${missing('Incoming')} after. Largest hour ${worstHour.Hour}:00 at ${sgn(worstHour.gap, 0)}.`,
+      svg: columns(hours.map(h => h.Good), hours.map(h => h.Hour), `Good units per hour against plan, handover before ${handover}:00`,
+        { target: hours[0].Planned, split: hours.findIndex(h => h.side === 'Incoming') }),
+      head: ['Hour', 'Good', 'Planned', 'Gap', 'Shift'],
+      rows: hours.map(h => [`${h.Hour}:00`, h.Good, h.Planned, sgn(h.gap, 0), h.side].map(String)),
+    };
+  },
+});
+
+// Control options may depend on the model (categories, books, recent months).
+export const controlsFor = (id, view, model) => pages[id][view].controls.map(control => ({
+  ...control, options: typeof control.options === 'function' ? control.options(model) : control.options,
+}));

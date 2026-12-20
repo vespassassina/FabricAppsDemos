@@ -1,0 +1,48 @@
+{
+  "source": "logisticssql",
+  "connector": "fabric-sqlanalytics",
+  "schemas": [
+    {
+      "schemaName": "dbo",
+      "tables": [
+        {
+          "tableName": "dimcategory",
+          "columns": [
+            { "columnName": "categorykey", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "category", "dataType": "varchar", "isNullable": true, "maxLength": -1 }
+          ]
+        },
+        {
+          "tableName": "dimperiod",
+          "columns": [
+            { "columnName": "periodkey", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "period", "dataType": "varchar", "isNullable": true, "maxLength": -1 }
+          ]
+        },
+        {
+          "tableName": "history",
+          "columns": [
+            { "columnName": "ordinal", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "periodkey", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "categorykey", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "value", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "target", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 }
+          ]
+        },
+        {
+          "tableName": "journeys",
+          "columns": [
+            { "columnName": "ordinal", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "shipment", "dataType": "varchar", "isNullable": true, "maxLength": -1 },
+            { "columnName": "origin", "dataType": "varchar", "isNullable": true, "maxLength": -1 },
+            { "columnName": "destination", "dataType": "varchar", "isNullable": true, "maxLength": -1 },
+            { "columnName": "promisehours", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "estimatehours", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "slackhours", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 },
+            { "columnName": "revisionhours", "dataType": "bigint", "isNullable": true, "precision": 19, "scale": 0 }
+          ]
+        }
+      ]
+    }
+  ]
+}

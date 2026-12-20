@@ -1,0 +1,38 @@
+// Apply separately to each FNN_Events database. Every emitter has its own table and functions.
+.create-merge table Signals (RunId:string, EventId:string, Domain:string, EntityId:string, Metric:string, Value:real, Unit:string, EventTime:datetime, Quality:string, Seq:long)
+// ---
+.alter-merge table Signals policy retention softdelete = 7d recoverability = disabled
+// ---
+.create-or-alter function with (docstring='Newest five runs in this database. Rows count duplicates; Distinct does not.', folder='Gallery') SignalRuns() {
+    Signals
+    | summarize Rows = count(), Distinct = dcount(EventId), Start = min(EventTime), Last = max(EventTime) by RunId
+    | order by RunId desc
+    | take 5
+}
+// ---
+.create-or-alter function with (docstring='Latest value per entity and metric for one run, deduplicated by EventId. Window and silence thresholds are clamped.', folder='Gallery') SignalLatest(runId:string, domain:string, windowMin:int=15, silentAfterSec:int=90) {
+    let win = min_of(max_of(windowMin, 1), 60) * 1m;
+    let silent = min_of(max_of(silentAfterSec, 5), 3600) * 1s;
+    let rows = Signals | where RunId == runId and Domain == domain | summarize take_any(*) by EventId;
+    let endAt = toscalar(rows | summarize max(EventTime));
+    rows
+    | where EventTime > endAt - win
+    | summarize Events = count(), arg_max(EventTime, Value, Quality, Unit) by EntityId, Metric
+    | project EntityId, Metric, Value, Unit, Quality, LastSeen = EventTime, Events,
+        SilentSec = datetime_diff('second', endAt, EventTime),
+        State = iff(endAt - EventTime > silent, 'silent', iff(isnull(Value), 'unknown', 'live'))
+    | order by EntityId asc, Metric asc
+    | take 200
+}
+// ---
+.create-or-alter function with (docstring='Binned series for one run and metric, deduplicated by EventId. Null values count as unknown, not zero. At most 500 rows.', folder='Gallery') SignalSeries(runId:string, domain:string, metric:string, binSec:int=20, windowMin:int=15) {
+    let win = min_of(max_of(windowMin, 1), 60) * 1m;
+    let step = min_of(max_of(binSec, 5), 600) * 1s;
+    let rows = Signals | where RunId == runId and Domain == domain and Metric == metric | summarize take_any(*) by EventId;
+    let endAt = toscalar(rows | summarize max(EventTime));
+    rows
+    | where EventTime > endAt - win
+    | summarize Total = sum(Value), Mean = avg(Value), Known = countif(isnotnull(Value)), Events = count() by EntityId, Bucket = bin(EventTime, step)
+    | order by Bucket asc, EntityId asc
+    | take 500
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-finance="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabric App Demos</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./gallery.css">
+  <link rel="stylesheet" href="./rehearsal.css">
+  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./industry.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="#/"><span aria-hidden="true"></span>Fabric App Demos</a>
+      <span class="notice">Synthetic demos · Local edition</span>
+      <button id="settings" aria-haspopup="dialog">Settings</button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <noscript>Enable JavaScript to browse the local gallery and its Guides.</noscript>
+  </main>
+  <dialog aria-labelledby="settings-title">
+    <div class="row">
+      <h2 id="settings-title">Settings</h2>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+    <fieldset>
+      <legend>View</legend>
+      <label for="theme">Appearance</label>
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+      <label><input type="checkbox" id="reduce"> Reduce motion</label>
+    </fieldset>
+    <section aria-labelledby="connections">
+      <h3 id="connections" tabindex="-1">Connections</h3>
+      <div id="connection-state"></div>
+    </section>
+  </dialog>
+</body>
+</html>
