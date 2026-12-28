@@ -1,15 +1,15 @@
-﻿# Gallery development map | 2026-12-27
+# Gallery development map | 2026-12-28
 
-For presenters and builders. The gallery is 21 standalone protected Fabric Apps (D44-D73): the `fabric-app-demos-gallery` directory plus `fabric-demo-01`..`20`, each with its own URL, manifest, model binding and lifecycle in workspace `FabricAppDemos`. Each numbered folder owns its Facts, Measures Direct Lake model (with the D43/D73 `Decision` table), native Power BI report and published Analyst. See [scenario actions](SPEC.md#v1-scenario-map) and [verification](VERIFICATION.md#d73--hosted-fabric-v12-provisioning-19-reinsurance-20-aviation-21-app-deployment-and-F64-suspension).
+For presenters and builders. The gallery is 21 standalone protected Fabric Apps (D44-D78): the `fabric-app-demos-gallery` directory plus `fabric-demo-01`..`20`, each with its own URL, manifest, model binding and lifecycle in workspace `FabricAppDemos`. Each numbered folder owns its Facts, Measures Direct Lake model (with the D43/D73 `Decision` table), native Power BI report and published Analyst. See [scenario actions](SPEC.md#v1-scenario-map) and [verification](VERIFICATION.md#d78--hosted-21-app-v130-static-redeployment-d74-d76-showcase-refresh-f64-suspension-and-privatepublic-release--2026-12-28).
 
-Every experience has four surfaces:
+Every experience has four surfaces plus shared presenter navigation (`Ctrl+K` Quick Switcher `#quick-switcher`, Prev/Next stepper rail `.exp-stepper-rail`, and validated hash deep links `src/url-state.mjs`):
 
-- `Explore`: an interactive 3D CAD system twin (`src/cad3d.mjs`, `src/system-twins.mjs`, `src/twins-v11.mjs`, `src/twins-v12.mjs`) with replay or scenario scrubbers and companion decision desks.
-- `Report` and `Detail`: 40 Decision and Evidence Workbenches (`src/industry.mjs`, `src/depth-view.mjs`) with sortable unknown-safe columns, record inspection, `Ask Fabric IQ` and a link to the matching native Power BI report.
+- `Explore`: an interactive 3D CAD system twin (`src/cad3d.mjs`, `src/system-twins.mjs`, `src/twins-v11.mjs`, `src/twins-v12.mjs`) with scenario scrubbers, `20/20` bespoke decision desks (`17` `tw-root` companion desks + `3` live-stream workbenches), and deterministic 10-wave offline telemetry replay (`src/offline-waves.mjs`) on `04, 08, 09, 16, 18, 20` when disconnected.
+- `Report` and `Detail`: 40 Decision and Evidence Workbenches (`src/industry.mjs`, `src/depth-view.mjs`, `src/decision-sample.mjs`) with strict-CSP inline SVG depth tracks, sortable unknown-safe columns, record inspection, `Ask Fabric IQ` (grounded prompt staging offline) and a link to the matching native Power BI report.
 - `Guide`: a Presenter Flight Deck with the per-app lineage diagram and prompt launchers.
 - `Connections`: 5 rows (`Workspace and items`, `Analyst`, `Agent MCP`, `Studio`, `Ontology MCP`) with secret-free copy actions.
 
-On `03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19` and `20`, Explore relationships groups the full scenario snapshot by source, independently of what-if filters, while `Connections` binds each experience's live V2 Ontology item (`F03, F05, F07, F08, F09, F11, F13, F16, F17, F18, F19, F20_Relationships`, `ontologyStatus: "active"`) over OneLake `depth_v1_*` tables.
+On `03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19` and `20`, Explore relationships renders a zero-dependency interactive SVG Ontology Graph (`src/ontology-graph.mjs`) with `1-hop` neighbourhood highlight and entity inspection alongside the grouped scenario edge table, while `Connections` binds each experience's live V2 Ontology item (`F03, F05, F07, F08, F09, F11, F13, F16, F17, F18, F19, F20_Relationships`, `ontologyStatus: "active"`) over OneLake `depth_v1_*` tables.
 
 | Demo | History | Visual and decision | Additional runtime or required graph |
 |---|---|---|---|

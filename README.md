@@ -49,7 +49,7 @@ Open the printed `http://127.0.0.1:<port>/` address in your browser. Keep the te
 |---|---|---|
 | Data | Bundled fictional examples and deterministic replay data | Synthetic data in your own Fabric workspace |
 | Reads | No sign-in or remote queries | Delegated Direct Lake semantic-model queries; Logistics uses a read-only Lakehouse SQL analytics connector |
-| AI, ontologies and events | Local scenario scrubbers, 3D twins, 12 relationship graphs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`) and copy-ready MCP configs; no live agents or emitters | 20 published Data Agents (`01`..`20`), 12 active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), private Copilot Studio 20-tool draft, and 6 on-demand Spark/Eventhouse streams (`04, 08, 09, 16, 18, 20`) |
+| AI, ontologies and events | Local scenario scrubbers, 20/20 bespoke decision desks, 10-wave offline telemetry replay (`04, 08, 09, 16, 18, 20`), 12 interactive SVG Ontology Graphs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), `Ctrl+K` Quick Switcher, validated scenario deep links and copy-ready MCP configs; no live agents or emitters | 20 published Data Agents (`01`..`20`), 12 active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), private Copilot Studio 20-tool draft, and 6 on-demand Spark/Eventhouse streams (`04, 08, 09, 16, 18, 20`) |
 | Installation | Run the preview above | [Build, configure and verify the deployment](docs/DEPLOYMENT.md) |
 
 This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources or credentials. Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
@@ -82,7 +82,7 @@ The last command creates a new unbound package under `dist` and prints its locat
 
 ## How it fits together
 
-- `src/`: `catalogue.mjs` defines the 20 experiences and guides; `cad3d.mjs`, `twin-stage.mjs`, `globe.mjs` and `twins-*.mjs` drive the zero-dependency 3D spatial twins; `industry.mjs` and `depth-view.mjs` render the 40 Decision and Evidence Workbenches; `app.mjs`, `connected.mjs` and `finance-client.mjs` handle routing and delegated Fabric reads.
+- `src/`: `catalogue.mjs` defines the 20 experiences and guides; `cad3d.mjs`, `twin-stage.mjs`, `globe.mjs` and `twins-*.mjs` drive the zero-dependency 3D spatial twins and 20 bespoke companion desks; `ontology-graph.mjs` renders the 12 interactive SVG Ontology Graphs; `offline-waves.mjs` and `url-state.mjs` power deterministic 10-wave offline telemetry replay and validated scenario deep links; `industry.mjs`, `depth-view.mjs` and `decision-sample.mjs` render the 40 Decision and Evidence Workbenches; `shell.mjs`, `app.mjs`, `connected.mjs` and `finance-client.mjs` handle the `Ctrl+K` Quick Switcher, routing and delegated Fabric reads.
 - `fabric/`: synthetic generators and streaming examples. `rayfin/`: hosting manifest, connector schemas and Functions source.
 - `scripts/`: preview, local and headless Edge visual gates (`check.ps1`, `visual-gate.mjs`), standalone packaging and operator tools. Cloud scripts are **not** part of local installation. Some submit jobs or change capacity; review their prerequisites before use.
 - `tests/`: local contracts and fixtures. `docs/`: [experience map](docs/DEVELOPMENT-MAP.md), designs, implementation notes and verification records.

@@ -1,5 +1,17 @@
 # Verification and release evidence
 
+## D78 | Hosted 21-app `v1.3.0` static redeployment (`D74`-`D76`), showcase refresh, F64 suspension and private/public release | 2026-12-28
+
+**2026-12-28 10:19 +01:00 · branch `release/d78-v1-3` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> 21-WebApp static redeploy & verification -> suspended (`F64 Paused`) · local `+01:00`**
+
+Per owner authorization ([D78](DECISIONS.md)), this release refreshes the `11` `docs/screenshots/*.png` showcase captures, deploys the post-`v1.2.0` waves (`D74` strict-CSP SVG depth track, offline `Decision` parity, honest offline Ask staging, metadata parity and `16/18/20` live frame wiring; `D75` seven companion desks + interactive SVG Ontology Graph; `D76` `Ctrl+K` Quick Switcher, Prev/Next stepper rail, validated URL scenario deep links and offline 10-wave telemetry replay) across all `21` protected Fabric WebApp surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`20`), immediately suspends F64 back to `Paused`, closes open documentation hygiene items, and syncs `.worktrees/public-candidate` for `v1.3.0` tagging and push.
+
+- **Showcase screenshots refreshed (`11` PNGs)**: captured deterministically via headless Microsoft Edge CDP against `scripts/preview.mjs` (`00-home-gallery.png` at `1440x920`, `01/04/07` `Report` at `1480x920`, `03` `Explore` at `1480x960`, `05/09/16/17/19/20` `Explore` at `1480x1080`, stepping `D76c` offline replay waves on `09, 16, 20` and URL scenario deep links on `17, 19`).
+- **Offline bundle staging (`21` apps while F64 `Paused`)**: `stageGallery` (`20` child URLs) and `stageDemo` (`01`..`20`) verified `20` Direct Lake model IDs, `20` published Analyst IDs, `20` PBIR report IDs, `12` active V2 Ontology IDs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), `F05_Facts` SQL analytics item ((identifier withheld)), and `6` telemetry notebook/lakehouse pairs (`04, 08, 09` ((identifier withheld)), `16, 18, 20`).
+- **Hosted `v1.3.0` static redeployment & immediate suspension (`2026-12-28T09:19:20Z`)**:
+  - Resumed F64 (`F64 Paused -> F64 Active`), resolved all `21` live `AppBackend` item IDs (`fabric-app-demos-gallery` ((identifier withheld)) + `fabric-demo-01`..`20`), hydrated `rayfin/.deployments.json` + `rayfin/.env` via `hydrateDeploymentFromFabric`, ran `rayfin up staticapp deploy --skip-build --json` across all `21` apps (`21/21` succeeded in `20.3s`-`41.2s` per app; zero connector, identity or permission changes), observed `rayfin up status --json` `exit 0` during the active window on `gallery` pre-deploy and `gallery, 01, 05, 09, 16, 19, 20` post-deploy (reported by the deployer; raw status stdout not archived), confirmed `21/21 HTTP 401` unauthenticated Entra gates (`redirect: 'manual'`), and immediately suspended F64 via `scripts/batch_capacity.py suspend --yes` (`F64 Active -> F64 Paused`).
+- **Documentation & repository hygiene**: reconciled `D70` folder/emitter naming note in `PLAN.md`, removed all `5` UTF-8 mojibake sequences in `PLAN.md`, stripped UTF-8 BOM from `DEVELOPMENT-MAP.md`, moved `D76` into reverse-chronological order in `VERIFICATION.md`, removed local `__pycache__` and transient `dist/` staging directories, and verified `node scripts/check-sanitized.mjs` (`0` findings).
+
 ## D77 | Sanitized public snapshot | 2026-12-20
 
 Verdict: CLOSE. Candidate `.worktrees/public-candidate` on `release/d77-v1-2-public-sync` (base `2713ed3`), synced to `v1.2.0` + `D74`-`D76` (`20` experiences). Local only: no commit, push or cloud call during review.
@@ -10,6 +22,16 @@ Verdict: CLOSE. Candidate `.worktrees/public-candidate` on `release/d77-v1-2-pub
 - Implementer evidence reused: `scripts/check.ps1` exit `0` (calls the sanitization gate), Python suite `463` OK (`1` skipped), `visual-gate.mjs` `306` routes with `0` findings.
 - Gate allowlist is limited to deterministic template `logicalId` values in `reports/NN/*.Report/.platform` and synthetic `tests/` fixtures; text files above 2 MiB fail closed.
 - Gaps: publication, push and tag remain unapproved; the gate is regex based and cannot detect unknown secret formats.
+
+## D76 | Track C Quick Switcher, Prev/Next rail, scenario deep links and offline 10-wave replay | 2026-12-27
+
+Track C (`D76a` Quick Switcher and rail, `D76b` scenario deep links, `D76c` offline 10-wave replay) on branch `feat/d76-switcher-rail-deeplinks-replay`, base `main` at `0311a0e`. Zero cloud calls; F64 stayed `Paused`.
+
+- Checkpoint review: APPROVE CHECKPOINT with follow-ups. Checks: `scripts/check.ps1` exit `0`, `node scripts/visual-gate.mjs` exit `0` with `306` routes and `0` findings, `git diff --check` exit `0`.
+- Follow-ups applied: `04`, `08` and `09` replay stays labelled `Wave replay`, `Recorded replay (offline)` and `Reporting N · Silent N`, never `Live` or `Eventhouse` (regression test in `tests/d76-track-c.test.mjs`); switcher invoker guard on repeated `Ctrl+K`, focus restored on current-route selection, grouped sections with `role="group"`; mobile `.exp-meta-pill` and `.tw-replay-readout` kept visible under `720 px` within the fold budget.
+- Final closure rerun: `node --test tests/d76-track-c.test.mjs` exit `0`, `55` pass, `0` fail; `tests/building-twin.test.mjs` exit `0`, `52` pass, `0` fail; `git diff --check` exit `0`. Developer reported `check.ps1` exit `0` and visual gate `306` routes, `0` findings after the fixes.
+- Input bounds covered by tests: query `<= 128` characters, `<= 6` keys, switcher search `<= 256`, null-prototype params, prototype keys, encoded markup and duplicates dropped and counted, never echoed; writes only through debounced `history.replaceState`.
+- Not verified by this reviewer: compiling mutation proof and restored hashes against the committed checkpoint, macOS `⌘ K` path, reduced-motion replay ticks, connected (`lakeOn`) mode, standalone child apps in a browser.
 
 ## D75 | Track B signature companion desks and interactive SVG Ontology Graph | 2026-12-27
 
@@ -1065,13 +1087,3 @@ After authorisation, record these proposed full-loop folders in project rules: `
 - Reviewer independently reruns the exact green diff and applicable gates. Future `scripts\check.ps1` must fail immediately on native nonzero exit and include lint, build, full tests and applicable release checks. Read actual exit codes before a separate checkpoint commit. Run the shipping release configuration once per slice. Record justified unavailable gates, never presume success.
 - After reviewed checkpoint, coder applies compiling mutations to clean owned files. Tester independently observes failure, then verified restoration and matching hashes. Example mutants: duplicate a bridge row, reverse FX, remove watermark checks, count a transfer as an exit or accept an old reply. Mutate paired guards together where necessary. A compile failure is not a kill. Same reviewer validates restoration and alone closes the task. Record closure before any approved local merge.
 - All architecture, design, documentation and reviews require GPT-6.3 Astra under the user's instruction. Verify model attribution and stop rather than substituting. User selects the next task. No git workflow until setup is separately authorised.
-
-## D76 closure record (2026-12-20)
-
-Track C (`D76a` Quick Switcher and rail, `D76b` scenario deep links, `D76c` offline 10-wave replay) on branch `feat/d76-switcher-rail-deeplinks-replay`, base `main` at `0311a0e`. Zero cloud calls; F64 stayed `Paused`.
-
-- Checkpoint review: APPROVE CHECKPOINT with follow-ups. Checks: `scripts/check.ps1` exit `0`, `node scripts/visual-gate.mjs` exit `0` with `306` routes and `0` findings, `git diff --check` exit `0`.
-- Follow-ups applied: `04`, `08` and `09` replay stays labelled `Wave replay`, `Recorded replay (offline)` and `Reporting N · Silent N`, never `Live` or `Eventhouse` (regression test in `tests/d76-track-c.test.mjs`); switcher invoker guard on repeated `Ctrl+K`, focus restored on current-route selection, grouped sections with `role="group"`; mobile `.exp-meta-pill` and `.tw-replay-readout` kept visible under `720 px` within the fold budget.
-- Final closure rerun: `node --test tests/d76-track-c.test.mjs` exit `0`, `55` pass, `0` fail; `tests/building-twin.test.mjs` exit `0`, `52` pass, `0` fail; `git diff --check` exit `0`. Developer reported `check.ps1` exit `0` and visual gate `306` routes, `0` findings after the fixes.
-- Input bounds covered by tests: query `<= 128` characters, `<= 6` keys, switcher search `<= 256`, null-prototype params, prototype keys, encoded markup and duplicates dropped and counted, never echoed; writes only through debounced `history.replaceState`.
-- Not verified by this reviewer: compiling mutation proof and restored hashes against the committed checkpoint, macOS `⌘ K` path, reduced-motion replay ticks, connected (`lakeOn`) mode, standalone child apps in a browser.
