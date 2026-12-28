@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "a1d8b81fde1c014e3d90",
+  "displayName": "Airport Gate Turnaround & De-Icing Twin",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EEF3F9'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "99836d16a0e11be474bb",
+      "target": "90b6cd0ec5db39a07726",
+      "type": "NoFilter"
+    },
+    {
+      "source": "c034842a642d078efc1b",
+      "target": "99836d16a0e11be474bb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "c034842a642d078efc1b",
+      "target": "90b6cd0ec5db39a07726",
+      "type": "NoFilter"
+    },
+    {
+      "source": "90b6cd0ec5db39a07726",
+      "target": "99836d16a0e11be474bb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "90b6cd0ec5db39a07726",
+      "target": "c034842a642d078efc1b",
+      "type": "NoFilter"
+    },
+    {
+      "source": "90b6cd0ec5db39a07726",
+      "target": "4fefd6d0b98ceccdc174",
+      "type": "NoFilter"
+    },
+    {
+      "source": "4fefd6d0b98ceccdc174",
+      "target": "99836d16a0e11be474bb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "4fefd6d0b98ceccdc174",
+      "target": "c034842a642d078efc1b",
+      "type": "NoFilter"
+    },
+    {
+      "source": "4fefd6d0b98ceccdc174",
+      "target": "90b6cd0ec5db39a07726",
+      "type": "NoFilter"
+    }
+  ]
+}

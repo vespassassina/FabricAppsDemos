@@ -4,10 +4,11 @@ import { galleryAssets } from './assets.mjs';
 
 const host = '127.0.0.1';
 const files = new Map();
-const types = { mjs: 'text/javascript', css: 'text/css', html: 'text/html', webp: 'image/webp' };
+const types = { mjs: 'text/javascript', css: 'text/css', html: 'text/html', webp: 'image/webp', svg: 'image/svg+xml' };
 for (const [name, bytes] of galleryAssets()) {
   files.set(`/${name}`, { type: types[name.split('.').at(-1)], bytes });
 }
+if (files.has('/favicon.svg')) files.set('/favicon.ico', files.get('/favicon.svg'));
 if (process.argv.includes('--qa')) {
   for (const name of ['history', 'rehearsal']) {
     const path = `/tests/${name}.browser.mjs`;

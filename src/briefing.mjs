@@ -1,6 +1,11 @@
 // Finance briefing: a render-agnostic loader (startBriefing) and the DOM view
 // (mountBriefing). The loader is tested without a DOM.
 export { mountConnected } from './connected.mjs';
+import { signInButton } from './sign-in-button.mjs';
+import { mountExecutiveTwin } from './twins-enterprise.mjs';
+export async function signIn() {
+  return (await import('./finance-client.mjs')).signInToFabric();
+}
 export async function readLake(id, options) {
   const sdk = await import('./finance-client.mjs');
   return sdk.readLake(id, options);
@@ -10,9 +15,12 @@ export async function readLake(id, options) {
 // 01 keeps its signed session open so each month read reuses it; the caller disposes the model.
 export async function readIndustry(id, view) {
   const sdk = await import('./finance-client.mjs');
+  // Reports offer the expanded synthetic snapshot on demand; it opens its own short-lived session.
+  const depth = view === 'report' ? () => sdk.readDecision(id) : undefined;
   if (id === '01') {
     const client = await sdk.createFinanceClient();
     return {
+      depth,
       source: 'Fabric finance close · signed in',
       dispose: () => client.dispose(),
       async month(month, withCells) {
@@ -30,7 +38,7 @@ export async function readIndustry(id, view) {
   // Reports read history; details read the scenario rows. 02 has no history and 07 Detail uses both.
   const rows = view === 'detail' || id === '02' ? await sdk.readLake(id, { logisticsSql: id === '05' }) : undefined;
   const hist = id !== '02' && (view === 'report' || id === '07') ? await sdk.readHistory(id, { logisticsSql: id === '05' }) : undefined;
-  return { source: id === '05' ? 'Fabric SQL' : 'Fabric model', rows, hist };
+  return { source: id === '05' ? 'Fabric SQL' : 'Fabric model', rows, hist, depth };
 }
 
 export async function mountHistory(host, id) {
@@ -78,6 +86,7 @@ export async function mountHistory(host, id) {
 
 // Fixed text: SDK errors can carry tokens or tenant data and must not reach the view.
 const FAILURE = 'The close could not be loaded. Check the Fabric sign-in, then retry.';
+const SIGN_IN = 'Sign in to Fabric to load the signed close.';
 const OPEN_MONTH = 'This month is not closed yet, so there is no signed close to show. Choose an earlier month.';
 
 export function startBriefing(createClient, render) {
@@ -136,7 +145,10 @@ export function startBriefing(createClient, render) {
           release(client);
           client = undefined;
         }
-        render({ state: 'error', month, message: FAILURE });
+        // A direct visit without a restored viewer is the one failure a Sign in click fixes.
+        render(error?.stage === 'auth' && error.code === 'signin'
+          ? { state: 'error', month, message: SIGN_IN, signin: true }
+          : { state: 'error', month, message: FAILURE });
       }
     },
     async detail(month, runId, step) {
@@ -165,8 +177,16 @@ export function startBriefing(createClient, render) {
 const MONTHS = Array.from({ length: 24 }, (_, i) => `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
 const DEFAULT_MONTH = '2026-11';
 const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
-const money = cents => euro.format(cents / 100);
+const money = cents => `${cents < 0 ? '−' : ''}${euro.format(Math.abs(cents) / 100)}`;
 const signed = cents => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${euro.format(Math.abs(cents) / 100)}`;
+const compactEur = (cents, showPlus = false) => {
+  const n = Number(cents ?? 0);
+  const sign = n < 0 ? '−' : (showPlus && n > 0 ? '+' : '');
+  const abs = Math.abs(n) / 100;
+  if (abs >= 1_000_000) return `${sign}€${(abs / 1_000_000).toLocaleString('en-GB', { maximumFractionDigits: 2 })} M`;
+  if (abs >= 1_000) return `${sign}€${(abs / 1_000).toLocaleString('en-GB', { maximumFractionDigits: 1 })} k`;
+  return `${sign}€${abs.toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
+};
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -235,7 +255,8 @@ export function mountBriefing(panel) {
 
   const figure = (name, value, cls = '') => {
     const cell = el('span', `fb-amount ${cls}`.trim());
-    cell.append(el('span', 'fb-cap', name), el('span', '', value));
+    // A signed gap is a variance: render it as a tabular pill (sign and text carry meaning, not colour alone).
+    cell.append(el('span', 'fb-cap', name), el('span', name === 'Gap' ? `variance-pill ${cls === 'fb-neg' ? 'is-down' : 'is-up'}` : '', value));
     return cell;
   };
 
@@ -313,9 +334,13 @@ export function mountBriefing(panel) {
 
   const ready = close => {
     const totals = el('div', 'fb-totals');
-    for (const [name, value, cls] of [['Actual', money(close.actualCents)], ['Plan', money(close.planCents)],
-      ['Gap', signed(close.gapCents), close.gapCents < 0 ? 'fb-neg' : 'fb-pos']]) {
+    for (const [name, value, exact, cls] of [
+      ['Actual', compactEur(close.actualCents), money(close.actualCents)],
+      ['Plan', compactEur(close.planCents), money(close.planCents)],
+      ['Gap', compactEur(close.gapCents, true), signed(close.gapCents), close.gapCents < 0 ? 'fb-neg' : 'fb-pos'],
+    ]) {
       const cell = el('div', cls);
+      cell.title = exact;
       cell.append(el('span', '', name), el('strong', '', value));
       totals.append(cell);
     }
@@ -379,21 +404,41 @@ export function mountBriefing(panel) {
       mark.onclick = () => { rows[i].click(); rows[i].focus(); };
       bridge.append(mark);
     });
-    body.replaceChildren(totals, el('h3','','From plan to actual · cumulative gap'), bridge,
+    const twinHost = el('div', 'fb-twin-host');
+    disposeTwin?.();
+    disposeTwin = mountExecutiveTwin(twinHost, {
+      close,
+      onPickFamily: fam => {
+        const idx = close.steps.findIndex(s => s.family === fam);
+        if (idx >= 0 && rows[idx]) rows[idx].click();
+      },
+    });
+    body.replaceChildren(twinHost, totals, el('h3','','From plan to actual · cumulative gap'), bridge,
       recovery, summary, chart, detail);
     // Grow bars from the zero line on the next frame.
     requestAnimationFrame(() => panel.classList.add('fb-grown'));
   };
 
+  let disposeTwin;
+  let signInControl;
   const draw = view => {
     exploreId++;
+    disposeTwin?.();
+    disposeTwin = undefined;
     panel.classList.remove('fb-grown');
+    signInControl?.remove();
+    signInControl = undefined;
     if (view.state === 'loading') {
       status.textContent = `Loading ${view.month}…`;
       body.replaceChildren();
     } else if (view.state === 'error') {
       status.textContent = view.message;
       body.replaceChildren();
+      if (view.signin) {
+        // The month selection is kept; the click only signs in, then the same month is read again.
+        signInControl = signInButton(signIn, () => briefing.load(select.value));
+        status.after(signInControl);
+      }
     } else {
       status.textContent = `${view.month} close loaded. Synthetic data, EUR.`;
       ready(view.close);
@@ -413,6 +458,8 @@ export function mountBriefing(panel) {
       if (disposed) return;
       disposed = true;
       exploreId++;
+      disposeTwin?.();
+      disposeTwin = undefined;
       select.onchange = refresh.onclick = null;
       briefing.dispose();
     },

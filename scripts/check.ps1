@@ -10,6 +10,8 @@ try {
         & node.exe --check $module.FullName
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
+    & node.exe .\scripts\check-sanitized.mjs
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     foreach ($file in $files) {
         # Import the module directly: CLI file discovery can count an empty module as a pass.
         $tap = @(& node.exe --test-reporter=tap $file.FullName)

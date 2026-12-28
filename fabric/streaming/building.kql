@@ -1,0 +1,39 @@
+// F09_Events only. Keep the original Signals and its functions unchanged.
+.create-merge table BuildingEvents (RunId:string, EventId:string, Domain:string, EntityId:string, Metric:string, Value:real, Unit:string, EventTime:datetime, Quality:string, Seq:long)
+// ---
+.set Rooms <|
+datatable(EntityId:string, RoomName:string, Floor:int, RoomUse:string, AreaM2:real, ScheduleId:string)
+[
+  'R101','Reception',1,'Lobby',54.0,'Front',
+  'R102','Studio',1,'Office',86.0,'Office',
+  'R103','Cafe',1,'Dining',72.0,'Front',
+  'R201','Library',2,'Quiet work',48.0,'Office',
+  'R202','Boardroom',2,'Meeting',40.0,'Meeting',
+  'R203','Workshop',2,'Collaboration',66.0,'Meeting'
+]
+// ---
+.set OperatingSchedules <|
+datatable(ScheduleId:string, OpenHour:int, CloseHour:int, OpenKW:real, ClosedKW:real)
+['Front',7,19,4.5,0.6,'Office',8,18,3.5,0.4,'Meeting',8,18,2.5,0.3]
+// ---
+.set Devices <|
+Rooms
+| extend JoinKey=1
+| join kind=inner (datatable(Metric:string, ExpectedUnit:string)
+  ['power_kw','kW','heating','flag','occupied','flag','wifi','count','motion','flag','lights','flag']
+  | extend JoinKey=1) on JoinKey
+| project DeviceId=strcat(EntityId,':',Metric), EntityId, Metric, ExpectedUnit, IntervalSec=toint(20)
+// ---
+.create function with (folder='Building', docstring='Synthetic events with room, device and local operating context. Empty run selects all runs in the window.') BuildingContext(since:datetime, selectedRun:string='') {
+  BuildingEvents
+  | where EventTime >= since and Domain == 'building' and (isempty(selectedRun) or RunId == selectedRun)
+  | extend Arrived=ingestion_time()
+  | summarize arg_min(Arrived, *) by RunId, EventId
+  | lookup kind=leftouter Devices on EntityId, Metric
+  | lookup kind=leftouter Rooms on EntityId
+  | lookup kind=leftouter OperatingSchedules on ScheduleId
+  | extend LocalTime=datetime_utc_to_local(EventTime,'Europe/Brussels')
+  | extend AfterHours=dayofweek(LocalTime) in (0d,6d) or hourofday(LocalTime) < OpenHour or hourofday(LocalTime) >= CloseHour
+  | extend ExpectedKW=iff(AfterHours,ClosedKW,OpenKW),
+           DeviceKnown=isnotempty(DeviceId) and Unit == ExpectedUnit
+}

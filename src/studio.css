@@ -1,13 +1,41 @@
 .studio {
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--card);
   font-variant-numeric: tabular-nums;
   display: grid;
   gap: var(--lg);
-  padding-block: var(--lg);
+  padding: var(--lg);
 }
-.cover:has(+ .studio) .photo { min-height: calc(2 * var(--hero)); }
-.cover:has(+ .studio) > div:last-child { padding: var(--lg); }
+.studio h2, .studio h3 { margin-block: var(--section-gap) var(--sm); letter-spacing: var(--track-title); }
+.studio :is(h2, h3):first-child { margin-top: 0; }
+.studio .register, .studio .studio-brief-card { border: 1px solid var(--border-subtle); box-shadow: none; }
+.studio .studio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.studio .studio-brief-card {
+  display: grid; gap: var(--xs); padding: var(--md);
+  border-radius: var(--card); background: var(--canvas); font: var(--data);
+}
+.plot .chart-grid { stroke: var(--border-subtle); stroke-width: 1; opacity: 1; fill: none; }
+.plot .chart-tick { fill: var(--secondary); font: var(--micro); stroke: none; }
+.plot .chart-callout { fill: none; stroke: var(--ink); stroke-width: 1; opacity: 1; }
+.plot .chart-callout text { fill: var(--ink); font: var(--micro); stroke: none; }
+.plot .waterfall-connector, .plot .benchmark-connector {
+  stroke: var(--secondary); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; fill: none;
+}
+.plot .trend-area { fill: color-mix(in srgb, var(--action) 14%, transparent); stroke: none; opacity: 1; }
+.plot .grid-target { stroke: var(--comparison); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 1; fill: none; }
+.plot .globe-limb { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 2; opacity: .5; pointer-events: none; }
+.plot .globe-label { fill: var(--ink); font: var(--micro); stroke: none; }
+.plot .globe-arc-unknown { fill: none; stroke: var(--secondary); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .85; }
+.plot .soc-threshold { stroke: var(--comparison); stroke-width: 1.5; stroke-dasharray: 6 3; opacity: 1; fill: none; }
+.plot .room-slab { fill: color-mix(in srgb, var(--action) 18%, var(--surface)); stroke: var(--action); stroke-width: 1; opacity: 1; }
+.plot .floor-unknown { fill: color-mix(in srgb, var(--secondary) 12%, transparent); stroke: var(--secondary); stroke-dasharray: 3 3; }
+.plot .beds-swatch { stroke: var(--ink); stroke-width: 1; }
+.plot .occupancy-readout { fill: var(--ink); font: var(--data); font-size: max(13px, var(--svg-font-floor, 13px)); font-weight: 700; stroke: none; }
+.plot .chip-meter { fill: var(--action); opacity: .85; }
+.plot .conflict-border { fill: none; stroke: var(--comparison); stroke-width: 2; stroke-dasharray: 5 2; opacity: 1; }
 .control-strip { display: flex; flex-wrap: wrap; align-items: end; gap: var(--md); }
 .control-strip label { display: grid; gap: var(--xs); }
 .control-strip small { margin-inline-start: auto; align-self: center; }
@@ -26,16 +54,25 @@
   background-image: radial-gradient(ellipse at bottom left,color-mix(in srgb,var(--action) 14%,transparent),transparent 70%) !important;
   display: flex; flex-direction: column;
 }
-.scene h2 { font-style: italic; }
+.scene h2 { font-weight: 700; letter-spacing: -.02em; }
 .plot { margin: auto 0; padding-block: var(--md); }
 .plot svg { display: block; width: 100%; height: auto; max-height: var(--sheet); }
 .plot g { fill: var(--action); cursor: pointer; opacity: .7; transition: opacity var(--quick); }
-.plot g:hover, .plot .picked { opacity: 1; }
+.plot g:hover, .plot g.is-hovered, .plot .picked { opacity: 1; }
+.plot g.is-hovered rect:not(.track), .plot g.is-hovered circle { stroke: var(--focus); }
 .plot .picked { fill: var(--comparison); }
 .plot .picked rect:not(.track), .plot .picked circle { stroke: var(--ink); stroke-width: 2; }
-.plot text { font: var(--body); font-weight: 600; fill: var(--ink); }
+.plot text { font: var(--body); font-size: max(14px, var(--svg-font-floor, 14px)); font-weight: 600; fill: var(--ink); }
 .plot line, .plot polyline { stroke: var(--action); opacity: .35; fill: none; }
 .plot .track, .plot .ocean { fill: var(--action); opacity: .12; }
+.plot:has(.k-globe) { cursor: grab; touch-action: none; user-select: none; }
+.plot:has(.k-globe):active { cursor: grabbing; }
+.globe-bar { display: inline-flex; flex-wrap: wrap; gap: var(--xs); margin-inline-start: auto; }
+.globe-bar button { padding-inline: var(--md); }
+.plot .globe-land { fill: color-mix(in srgb, var(--action) 26%, var(--surface)); stroke: color-mix(in srgb, var(--action) 55%, var(--border)); stroke-width: 1.1; stroke-linejoin: round; }
+.plot .globe-rim { fill: none; stroke: color-mix(in srgb, var(--action) 48%, var(--border)); stroke-width: 1.6; pointer-events: none; }
+.plot polyline.globe-eq { stroke-width: 1.5; opacity: .55; stroke-dasharray: 4 3; }
+.plot .globe-halo { fill: none; stroke: var(--comparison); stroke-width: 1.8; opacity: .75; }
 .plot .contrast, .plot .side, .plot .low { fill: var(--comparison); }
 .plot .side { opacity: .35; }
 .plot .wall { fill: var(--ink); opacity: .08; }
@@ -47,13 +84,59 @@
 .plot line.link { opacity: .6; }
 .plot .short circle { fill: var(--comparison); }
 .plot .gap text { fill: var(--secondary); }
-.plot .legend text { font: var(--caption); fill: var(--secondary); }
+.plot .legend text { font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); fill: var(--secondary); }
 .plot :is(.k-grid, .k-chips) g { opacity: 1; }
 .plot .tile { fill: color-mix(in srgb,var(--action) 14%,var(--surface)); stroke: color-mix(in srgb,var(--action) 40%,transparent); }
 .plot .worst .tile, .plot .tile.conflict { fill: color-mix(in srgb,var(--comparison) 22%,var(--surface)); stroke: var(--comparison); }
 .plot .tile.missing { fill: transparent; stroke: var(--border); stroke-dasharray: 6 4; stroke-width: 2; }
 .plot .picked .tile { stroke: var(--ink); stroke-width: 3; }
 .plot .k-grid .picked, .plot .k-chips .picked { fill: var(--action); }
+/* D59 CSP-pure chart furniture overrides after .plot element defaults */
+.plot .chart-grid, .plot line.chart-grid, .plot polyline.chart-grid, .plot rect.chart-grid {
+  stroke: var(--border-subtle); stroke-width: 1; opacity: 1; fill: none;
+}
+.plot polyline.chart-grid-minor { stroke: var(--border-subtle); stroke-width: 1; opacity: .45; fill: none; }
+.plot text.chart-tick {
+  font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); font-weight: 400; font-variant-numeric: tabular-nums;
+  fill: var(--secondary); stroke: none; opacity: 1; pointer-events: none;
+}
+.plot g.chart-callout { fill: none; stroke: none; opacity: 1; pointer-events: none; cursor: default; }
+.plot line.callout-lead { stroke: var(--ink); stroke-width: 1.5; opacity: 1; }
+.plot circle.callout-dot { fill: var(--ink); stroke: none; }
+.plot rect.callout-box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; opacity: 1; }
+.plot g.chart-callout text {
+  font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); font-weight: 700; fill: var(--ink); stroke: none; opacity: 1;
+}
+.plot line.waterfall-connector { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .7; fill: none; }
+.plot path.trend-area { fill: color-mix(in srgb, var(--action) 16%, transparent); stroke: none; opacity: 1; pointer-events: none; }
+.plot line.chart-crosshair { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .6; fill: none; }
+.plot line.floor-hatch-line { stroke: var(--secondary); stroke-width: 2; opacity: 1; }
+.plot g.legend { opacity: 1; pointer-events: none; cursor: default; }
+.plot .slab-left { fill: color-mix(in srgb, var(--ink) 16%, var(--surface)); opacity: 1; }
+.plot .slab-right { fill: color-mix(in srgb, var(--ink) 30%, var(--surface)); opacity: 1; }
+.plot .floor-unknown { stroke: var(--border); stroke-dasharray: 6 4; opacity: 1; }
+.plot .floor-unknown-key { stroke-dasharray: none; }
+.plot .globe-arc.globe-arc-unknown { fill: none; stroke: var(--ink); stroke-dasharray: 7 6; opacity: 1; }
+.plot circle.globe-port.globe-port-open { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.plot text.globe-label {
+  font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); font-weight: 600; fill: var(--ink);
+  stroke: var(--surface); stroke-width: 3; paint-order: stroke; opacity: 1; pointer-events: none;
+}
+.plot text.globe-label.globe-label-unknown { fill: var(--comparison); }
+.plot .globe-limb-stop0 { stop-color: var(--ink); stop-opacity: 0; }
+.plot .globe-limb-stop1 { stop-color: var(--ink); stop-opacity: .3; }
+.plot circle.globe-limb { stroke: none; opacity: 1; pointer-events: none; }
+.plot line.fault-onset { stroke: var(--comparison); stroke-width: 2; opacity: 1; fill: none; }
+.plot g.downtime-bracket { fill: none; stroke: var(--comparison); stroke-width: 2; opacity: 1; pointer-events: none; cursor: default; }
+.plot g.downtime-bracket text { font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); font-weight: 700; fill: var(--ink); stroke: none; opacity: 1; }
+.plot line.benchmark-connector { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; opacity: 1; fill: none; }
+.plot line.soc-threshold { stroke: var(--comparison); stroke-width: 3; opacity: 1; fill: none; }
+.plot line.grid-target { stroke: var(--ink); stroke-width: 2; opacity: 1; fill: none; }
+.plot rect.beds-swatch { stroke: var(--border-subtle); stroke-width: 1; }
+.plot rect.beds-swatch-used { fill: var(--action); opacity: 1; }
+.plot rect.beds-swatch-blocked { fill: var(--comparison); opacity: 1; }
+.plot rect.beds-swatch-spare { fill: var(--action); opacity: .2; }
+.plot rect.conflict-border { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: 1; stroke-dasharray: none; }
 .insight { border-block-start: 1px solid color-mix(in srgb,var(--action) 24%,transparent); padding-block-start: var(--md); display: grid; gap: var(--sm); }
 .insight[hidden] { display: none; }
 .insight h3 { font: var(--label); color: var(--secondary); }
@@ -64,10 +147,26 @@
 .insight-list [aria-pressed="true"] { border-color: var(--action); background: color-mix(in srgb,var(--action) 12%,var(--surface)); }
 .register, .records, .evidence { display: grid; align-content: start; gap: var(--sm); }
 .records { max-height: calc(var(--preview) * 2); overflow: auto; padding: var(--sm); }
-.records button { text-align: left; display: flex; justify-content: space-between; gap: var(--md); align-items: center; }
+.records button {
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--md);
+  align-items: center;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.records button.is-hovered {
+  border-color: var(--focus);
+  background: color-mix(in srgb, var(--action) 9%, var(--surface));
+}
 .records b { text-align: right; color: var(--comparison); }
 .records [aria-pressed="true"] { border-color: var(--action); background: color-mix(in srgb,var(--action) 12%,var(--surface)); }
-.evidence { border-inline-start: var(--xs) solid var(--comparison); padding: var(--md); background: var(--canvas); }
+.evidence {
+  border: 1px solid color-mix(in srgb, var(--comparison) 38%, var(--border));
+  border-radius: var(--tight);
+  padding: var(--md);
+  background: color-mix(in srgb, var(--comparison) 5%, var(--canvas));
+}
 .studio details p { margin-block-start: var(--md); }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduced) .fresh svg:not(.k-globe) { animation: settle 220ms ease-out; }
@@ -85,7 +184,74 @@
   .figures { gap: var(--xs); }
   .figures > div { padding: var(--sm); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .studio *,
+  .plot g,
+  .records button {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+:root.reduced .studio *,
+:root.reduced .plot g,
+:root.reduced .records button {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
 @media (width < 560px) {
-  .plot text { font-size: .875rem; }
+  .plot text { font-size: max(.875rem, var(--svg-font-floor, .875rem)); }
   .insight-list { grid-template-columns: minmax(0,1fr); }
 }
+
+/* D75b ontology graph: attribute geometry in SVG, class-only state, tokens only. */
+.og-section { margin-top: var(--lg); padding: var(--md); background: var(--surface); border: 1px solid var(--border); border-radius: var(--card); }
+.og-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.og-title { margin: 0; font: var(--section); }
+.og-pill, .og-truncated, .og-type-chip, .og-unknown-chip { padding: var(--xs) var(--sm); border: 1px solid var(--border); border-radius: var(--pill); font: var(--caption); color: var(--secondary); }
+.og-unknown-chip { border-style: dashed; border-color: var(--comparison); color: var(--ink); }
+.og-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--md); margin-top: var(--md); }
+@media (width < 1200px) { .og-layout { grid-template-columns: minmax(0, 1fr); } }
+.og-stage { min-width: 0; }
+.og-svg { width: 100%; height: auto; display: block; }
+svg.og-svg[viewBox] text { font-size: max(13px, var(--svg-font-floor, 13px)); fill: var(--ink); }
+svg.og-svg[viewBox] .og-col-hdr, svg.og-svg[viewBox] .og-node-meta { fill: var(--secondary); }
+@media (width < 640px) {
+  svg.og-svg[viewBox] text { font-size: 21px; }
+  svg.og-svg[viewBox] .og-node-title { font-family: var(--sans); }
+}
+.og-edge-path { stroke: var(--secondary); stroke-width: 1.5; fill: none; }
+.og-arrow { fill: var(--secondary); }
+.og-arrow-act { fill: var(--action); }
+.og-hatch-line { stroke: var(--comparison); stroke-width: 1.5; }
+.og-node { cursor: pointer; }
+.og-node-hit { fill: var(--surface); fill-opacity: 0; pointer-events: all; }
+.og-node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+.og-node-title { font-family: var(--mono); }
+.og-type-glyph { fill: var(--secondary); stroke: none; }
+svg.og-svg[viewBox] text.og-edge-label { fill: var(--secondary); paint-order: stroke; stroke: var(--surface); stroke-width: 3; stroke-linejoin: round; }
+.og-node.is-unknown .og-node-box { stroke: var(--comparison); stroke-dasharray: 4 3; }
+.og-node:focus-visible { outline: none; }
+.og-node.is-active .og-node-box { stroke: var(--action); stroke-width: 2; }
+.og-node.is-incident .og-node-box { stroke: var(--action); }
+.og-node:focus-visible .og-node-box { stroke: var(--focus); stroke-width: 3; outline: 2px solid var(--action); outline-offset: 2px; }
+.og-node.is-dim, .og-edge.is-dim, .og-pred-pill.is-dim { opacity: 0.4; }
+.og-edge.is-incident .og-edge-path { stroke: var(--action); stroke-width: 2.5; }
+svg.og-svg[viewBox] text.og-edge-label.is-incident { fill: var(--action); }
+.og-entity-pills { display: none; flex-wrap: wrap; gap: var(--sm); margin-top: var(--sm); }
+@media (width < 640px) { .og-entity-pills { display: flex; } }
+.og-entity-pill { min-height: var(--target); min-width: var(--target); display: inline-flex; align-items: center; gap: var(--xs); padding: var(--xs) var(--md); border: 1px solid var(--border-strong); border-radius: var(--pill); background: var(--surface); color: var(--ink); font: var(--caption); cursor: pointer; }
+.og-entity-pill.is-unknown { border-style: dashed; border-color: var(--comparison); }
+.og-entity-pill.is-picked { border-color: var(--action); border-width: 2px; }
+.og-entity-pill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.og-insp-status { margin: 0 0 var(--sm); font: var(--caption); color: var(--secondary); }
+.og-clear-btn { min-height: var(--target); min-width: var(--target); }
+.og-inspector { min-width: 0; padding: var(--md); border: 1px solid var(--border-subtle); border-radius: var(--card); }
+.og-insp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.og-insp-label { margin: var(--sm) 0; }
+.og-pred-list { list-style: none; margin: 0 0 var(--sm); padding: 0; display: grid; gap: var(--xs); }
+.og-hop-btn, .og-stage-btn { min-height: var(--target); min-width: var(--target); text-align: left; }
+.og-empty, .og-meta { margin: 0 0 var(--sm); color: var(--secondary); }
+.og-edge-details { margin-top: var(--md); }
+.og-edge-details summary { min-height: var(--target); display: flex; align-items: center; cursor: pointer; }
+.og-edge-table { width: 100%; border-collapse: collapse; font: var(--caption); }
+.og-edge-table th, .og-edge-table td { text-align: left; padding: var(--xs) var(--sm); border-bottom: 1px solid var(--border-subtle); }

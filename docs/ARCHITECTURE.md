@@ -86,3 +86,41 @@ Microsoft Learn sources consulted 2026-12-17. Dates below are page updates. Conf
 | [Connected Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-copilot-studio), 2026-12-01 | Preview. Paid F2+ or P1+, Microsoft 365 Copilot and applicable builder/management licences, cross-geography AI processing/storage settings and same-account permissions need review. Responses may leave Fabric geographic or compliance boundaries under Studio terms. |
 
 These sources predate the platform probes. See [F01 readiness](VERIFICATION.md#f01-readiness) for verified capacity, region, workspace, items and CLI versions. A disconnected app account does not establish CLI state. Confirm cost and AI processing boundaries before additional paid services. Measure idle and concurrent capacity, storage, refresh, streaming and AI consumption before committing to a tier. Preview-only functions may rule out a customer demonstration under policy.
+
+## D43 | Expanded synthetic snapshot
+
+For each experience, `fabric/generators/depth_XX.py` is a standalone
+Python standard library module. `generate()` returns a dictionary of
+lowercase table names to `(schema, rows)` pairs. Use simple Spark DDL
+(`field string,count long,amount double`), lowercase fields and tuples
+of Python str, int, float or None. Keep large tables lazy. No credentials,
+files, dependencies, Spark calls, random clock or network in generators.
+Use unprefixed logical names. The seed adds `depth_v1_` exactly once to
+new physical tables. Never mix snapshots with rehearsals.
+
+Expose a bounded `decision` projection derived from those linked tables:
+`ordinal long,period string,segment string,entity string,metric string,unit string,baseline double,scenario double,evidence string,sourcekey string`.
+Use 6-500 rows per experience, unique positive ordinals, non-blank strings
+up to 512 characters, finite doubles or null for unknowns. Group comparable
+entities by metric, unit, period and segment. Put the most useful comparison
+first. Explain the changed assumption, inputs and caveats in the evidence.
+Source keys must identify real synthetic rows. Never expose individual
+workers, patients or suppressed aggregates. Store money as integer minor
+units in facts and convert once in the projection. No cross-metric totals.
+## D44 | Deployment boundary
+
+The root directory has no demo data bindings or executable telemetry.
+Each child serves a local build, not an iframe or an import from the
+gallery. Deploy with its own verified model, Assistant, and Analyst
+metadata only. Only 05 has delegated Logistics SQL. Only 04, 08 and 09
+include a telemetry function, restricted to the corresponding notebook.
+Use verified HTTPS hosting URLs from the deployment registry. A folder
+organizes items, not access: workspace roles and capacity remain shared.
+Do not take over an identity or grant access to complete deployment.
+
+## D58-D62 | Client CSP, AskPowerBI envelope and deterministic label layout
+
+- **Strict `style-src 'self'` CSP**: HTML and SVG markup never emit inline `style="..."` attributes or `element.setAttribute('style', ...)`. Dynamic coordinates (HTML pin chip percentages `--pin-x`/`--pin-y` and responsive SVG scale floor `--svg-font-floor`) are set solely via `CSSStyleDeclaration.prototype.setProperty`, which satisfies `style-src 'self'` without `'unsafe-inline'`.
+- **Bounded `AskPowerBI` envelope extraction (`src/connected.mjs`)**: `extractFabricIqAnswer` enforces a 32-block and 64 KB per-block bound before `JSON.parse`; JSON envelopes containing `Answer` (`Status: "partial"` / `"error"`) render clean prose rather than raw tool JSON, while empty/dropped results throw `Error('No text')` so the status element never renders blank.
+- **Deterministic label and pin layout (`src/label-layout.mjs`, `src/twin-stage.mjs`)**: `clampBoxToBounds`, `estimateTextBox` and `placeLabelsGreedy` resolve overlaps via deterministic priority ordering and nearest-free-slot sweeps within padded viewBox or CSS-pixel bounds, keeping stems synchronized with displaced chips and preserving zero external runtime dependencies.
+

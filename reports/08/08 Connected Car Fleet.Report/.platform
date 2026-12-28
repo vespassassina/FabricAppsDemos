@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "08 Connected Car Fleet"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ef248183-5ec7-5e9c-8cd4-00b4bd97fb8c"
+  }
+}

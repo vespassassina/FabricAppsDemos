@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "4ef2a89b302346b58349",
+  "displayName": "Retail Profitability",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FFF3F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "53dc5988fe3563cfcdde",
+      "target": "607c40e648f9c97aa212",
+      "type": "NoFilter"
+    },
+    {
+      "source": "1efe38375acbbd05f6e4",
+      "target": "53dc5988fe3563cfcdde",
+      "type": "NoFilter"
+    },
+    {
+      "source": "1efe38375acbbd05f6e4",
+      "target": "607c40e648f9c97aa212",
+      "type": "NoFilter"
+    },
+    {
+      "source": "607c40e648f9c97aa212",
+      "target": "53dc5988fe3563cfcdde",
+      "type": "NoFilter"
+    },
+    {
+      "source": "607c40e648f9c97aa212",
+      "target": "1efe38375acbbd05f6e4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "607c40e648f9c97aa212",
+      "target": "da20d0f86f15a6eb4c9c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "da20d0f86f15a6eb4c9c",
+      "target": "53dc5988fe3563cfcdde",
+      "type": "NoFilter"
+    },
+    {
+      "source": "da20d0f86f15a6eb4c9c",
+      "target": "1efe38375acbbd05f6e4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "da20d0f86f15a6eb4c9c",
+      "target": "607c40e648f9c97aa212",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 import { browserSession } from '@microsoft/rayfin-auth';
-import { initEmbeddedAuth } from '@microsoft/rayfin-auth-provider-fabric';
+import { initEmbeddedAuth, ensureSignedInWithFabric } from '@microsoft/rayfin-auth-provider-fabric';
 import { fabricSemanticModel } from '@microsoft/rayfin-connector-fabric-semanticmodel';
 import { RayfinClient, resolveRayfinConfig } from '@microsoft/rayfin-client';
 import { connectorsService } from '@microsoft/rayfin-connectors';
 import { readFamilyLedger, readFinanceClose } from './finance-read.mjs';
 import { schemas, columns, queryFor, decodeRows } from './lake-schema.mjs';
+import { DECISION_QUERY, DECISION_ROW_LIMIT, decodeDecision } from './depth-view.mjs';
 import { history, periodLabels, historyQuery, decodeHistory, historyRowCount } from './history-schema.mjs';
 
 const UUID = /^(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -171,7 +172,32 @@ export async function readHistory(id, { logisticsSql = false } = {}) {
   }
 }
 
-export async function createClient(connector, extension) {
+// D43 expanded snapshot: the Decision table of one experience's own semantic connector (finance for 01).
+// 05 uses its model connector here, not the SQL one. Failures are never replaced by other data.
+export async function readDecision(id) {
+  if (typeof id !== 'string' || !/^(0[1-9]|1[0-9]|20)$/.test(id)) throw Error('Unknown model');
+  const client = await createClient(id === '01' ? 'finance' : `demo${id}`);
+  try {
+    return await client.readDecision();
+  } finally {
+    client.dispose();
+  }
+}
+
+// Only a window that is its own top may use a standalone session. Anything else, or a window that
+// cannot say, needs the host handoff.
+const isTopLevel = () => window.self === window && window.top === window;
+
+// D45: the user-gesture sign-in for a protected app opened directly. Call it from a click handler.
+// The session is kept by the SDK, so the next read restores it silently. Embedded windows never get this.
+export async function signInToFabric() {
+  if (!isTopLevel()) throw fail('sign-in is only offered when the app is opened directly', 'auth');
+  // No connector is needed for auth, so a non-finance app is never assumed to have the finance model.
+  const client = await createClient(undefined, { services: {}, invoke() {} }, true);
+  client.dispose();
+}
+
+export async function createClient(connector, extension, interactive = false) {
   let config;
   try {
     config = await resolveRayfinConfig({});
@@ -222,7 +248,7 @@ export async function createClient(connector, extension) {
   // Returns the viewer ID of a fully signed-in session, else undefined.
   const viewerOf = session => {
     const id = session?.user?.id;
-    return session?.isAuthenticated === true && session.isAnonymous === false && typeof id === 'string' && id.trim()
+    return session?.isAuthenticated === true && session.isAnonymous === false &&     typeof id === 'string' && id.trim() && id.trim().toLowerCase() !== 'unknown'
       ? id
       : undefined;
   };
@@ -234,15 +260,18 @@ export async function createClient(connector, extension) {
       return false;
     }
   };
+  const topLevel = isTopLevel();
+  const authOptions = { workspaceId, projectId: itemId, fabricPortalUrl: portalUrl, tenantId, returnOrigin: window.location.origin };
   let session;
+  let offerClick = false;
   try {
-    session = await initEmbeddedAuth(client.auth, {
-      workspaceId,
-      projectId: itemId,
-      fabricPortalUrl: portalUrl,
-      tenantId,
-      returnOrigin: window.location.origin,
-    });
+    // The SDK handoff returns null in a top-level window by design. Only there may a restored session
+    // stand in; a failed or null embedded handoff never falls back.
+    session = interactive && topLevel
+      ? await ensureSignedInWithFabric(client.auth, authOptions)
+      : await initEmbeddedAuth(client.auth, authOptions);
+    offerClick = topLevel && !interactive && session === null;
+    if (offerClick) session = client.auth.getSession();
   } catch {
     disposeQuietly();
     throw fail('sign-in through Fabric failed', 'auth');
@@ -250,14 +279,33 @@ export async function createClient(connector, extension) {
   viewer = viewerOf(session);
   if (!signedIn()) {
     disposeQuietly();
-    throw fail('sign-in through Fabric did not complete', 'auth');
+    // A top-level visit without a restored viewer is the one case a click can fix.
+    throw fail('sign-in through Fabric did not complete', 'auth', offerClick ? { code: 'signin' } : undefined);
   }
+  // D46: a lost session is a sign-in error only where a click can fix it (direct visit); embedded needs a new handoff.
+  // A different viewer is refused without naming either account.
+  const sessionError = () => {
+    let current;
+    try {
+      current = viewerOf(client.auth.getSession());
+    } catch { /* treated as a lost session */ }
+    return current !== undefined && current !== viewer
+      ? fail('the signed-in viewer changed; the original account is required', 'auth', { code: 'viewer' })
+      : fail('the session ended', 'auth', topLevel ? { code: 'signin' } : undefined);
+  };
   if (extension) return {
+    viewerId: viewer,
     dispose,
     async invoke(...args) {
-      if (!signedIn()) throw Error('Sign-in required');
-      const response = await extension.invoke(client, ...args);
-      if (!signedIn()) throw Error('Session changed');
+      if (!signedIn()) throw sessionError();
+      let response;
+      try {
+        response = await extension.invoke(client, ...args);
+      } catch (error) {
+        if (!signedIn()) throw sessionError();
+        throw error;
+      }
+      if (!signedIn()) throw sessionError();
       return response;
     },
   };
@@ -280,7 +328,25 @@ export async function createClient(connector, extension) {
     },
     dispose,
   };
+  const readDecisionRows = async () => {
+    if (!signedIn()) throw fail('the session is not signed in', 'auth');
+    let response;
+    try {
+      response = await client.connectors[connector].executeQuery({ query: DECISION_QUERY, resultSetRowCountLimit: DECISION_ROW_LIMIT });
+    } catch (error) {
+      reportFailure(connector, 'query', error);
+      throw fail('the expanded snapshot query failed', 'query', httpStatusOf(error));
+    }
+    if (!signedIn()) throw fail('the session ended during the read', 'auth');
+    if (response?.status !== 'success') throw fail('the expanded snapshot query was not successful', 'query');
+    try {
+      return decodeDecision(response.table);
+    } catch {
+      throw fail('the expanded snapshot could not be decoded', 'decode');
+    }
+  };
   if (connector !== 'finance') return {
+    readDecision: readDecisionRows,
     // Demo05 diagnostic after HTTP 500: a bare probe, then the same query without the optional row limit.
     async diagnose(id, original) {
       if (!signedIn()) throw original;
@@ -344,6 +410,7 @@ export async function createClient(connector, extension) {
     },
   };
   return {
+    readDecision: readDecisionRows,
     // detail = { runId, step } reads that family's ledger cells instead of the close.
     readClose: async (month, detail) => {
       if (!signedIn()) throw fail('the session is not signed in');

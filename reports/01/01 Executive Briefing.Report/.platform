@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "01 Executive Briefing"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f7497d48-55a2-59e1-b588-2fff1d59fa1a"
+  }
+}

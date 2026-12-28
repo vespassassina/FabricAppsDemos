@@ -1,7 +1,7 @@
 const sum = values => values.reduce((a, b) => a + b, 0);
 const pct = (n, d) => d ? `${+(100 * n / d).toFixed(1)}%` : 'Unknown';
 const signed = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
-const eur = cents => `€${(cents / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
+const eur = cents => `${cents < 0 ? '−' : ''}€${Math.abs(cents / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
 const row = (name, value, detail, display = value, extra = {}) => ({ name, value, detail, display, ...extra });
 const field = (name, options, initial = 0) => ({ name, options, initial });
 const view = (title, metrics, rows, chart = 'bars', more = {}) => ({ title, metrics, rows, chart, ...more });
@@ -204,11 +204,97 @@ function retail([category, channel, promo], facts) {
     { insight: { title: 'Contribution by channel · same category and campaign', chart: 'diverge', rows: channels } });
 }
 
+import { computeApparentMva, computeUsableBessMwh, evaluateLotEligibility, evaluateSliceWindow } from './v11-data.mjs';
+import { evaluateTower, computeTurnCpm, AVIATION_T417_TASKS } from './v12-data.mjs';
+
+function reinsuranceTower([clause, stress]) {
+  const clauseH = clause === '72 h' ? 72 : 168;
+  const stressPct = [0, 10, 20][stress] ?? 0;
+  const t = evaluateTower({ clauseH, stressPct });
+  const rows = t.layers.map(l => row(l.id, l.status === 'Unknown' ? null : l.cededEurM,
+    `${l.status} · attaches ${l.attachmentEurM} EUR m net per occurrence · aggregate left ${l.aggregateLeftEurM} EUR m` +
+    (l.status === 'Unknown' ? ` · CZ-03 surge unmodelled, headroom ${l.headroomNetEurM} EUR m net` : ''),
+    l.status === 'Unknown' ? 'Unknown' : `${l.cededEurM.toFixed(2)} EUR m · ${l.status}`, { state: l.status }));
+  return view('Catastrophe tower erosion · EUR m', [['Ceded', `${t.totalCededEurM.toFixed(2)} EUR m`], ['Reinstatement premium', `${t.reinstatementPremEurM.toFixed(2)} EUR m`], ['Net benefit', `${t.netBenefitEurM.toFixed(2)} EUR m`]], rows, 'bars');
+}
+
+function aviationTurn([delay, filter]) {
+  const delays = delay === 1 ? { catering: 9 } : delay === 2 ? { fuel: 6 } : {};
+  const cpm = computeTurnCpm({ delays });
+  const all = AVIATION_T417_TASKS.map(t => {
+    const c = cpm.tasks[t.taskId];
+    return row(t.taskId, c.slackMin, `T-417 · ${c.durationMin} min · ES ${c.esMin} EF ${c.efMin}${c.critical ? ' · critical path' : ''}.`, `${c.slackMin} min slack`, { state: c.critical ? 'Critical' : 'Float' });
+  }).filter(r => !filter || r.state === 'Critical');
+  const rows = [...all, row('T-438 fuel', null, 'GSE-FUEL-07 silent over 90 s. TOBT Unknown, never on time.', 'Unknown')];
+  const delta = cpm.ctotDeltaMin;
+  return view('Turnaround critical path · T-417', [['TOBT', cpm.tobtUtc.slice(11, 16) + 'Z'], ['CTOT', `${delta > 0 ? '+' : ''}${delta} min${cpm.compliant ? '' : ' breach'}`], ['Silent assets', 1]], rows, 'bars');
+}
+
 function notices([cut, status], facts) {
   const services = facts.filter(r => r.Cut===cut).map(r => [r.Service,r.Status,r.Evidence,r.Offers]);
   const unresolved = services.filter(r => r[1] === 'Conflicting');
   const rows = (status ? unresolved : services).map(([name,state,detail,n]) => row(name,n,detail,`${state} · ${n} offers`,{ state }));
   return view('Civil exercise · notice desk', [['Clarify', unresolved.length], ['Offers', sum(unresolved.map(r => r[3]))], ['Unreported', services.filter(r => r[1] === 'Unknown').length]], rows, 'chips');
+}
+
+function gridDispatch([cut, fcrMode], facts) {
+  const slice = facts.filter(r => r.Cut === cut);
+  const fcrFloorPct = fcrMode ? 40 : 20;
+  const usable = computeUsableBessMwh({ soePct: slice[0]?.BessSOE ?? 62, capacityMwh: 20, fcrFloorPct, minHardwareSocPct: 12, dischargeEfficiency: 0.92 });
+  const rows = slice.map(r => {
+    if (r.ActiveKW === null || r.ReactiveKVAR === null) {
+      return row(r.Feeder, null, `${r.Bus} · RTU silent over 5 minutes. Withheld from thermal headroom; never 0 MVA.`, 'Unknown');
+    }
+    const mva = computeApparentMva(r.ActiveKW / 1000, r.ReactiveKVAR / 1000);
+    const rated = r.RatedKVA / 1000;
+    const loadPct = Math.round((mva / rated) * 100);
+    const orderNote = r.Order !== 'None' ? ` · curtailed ${(r.CurtailedKW / 1000).toFixed(1)} MW (${r.Order})` : '';
+    return row(r.Feeder, loadPct, `${r.Bus} · ${(r.ActiveKW / 1000).toFixed(1)} MW active + ${(r.ReactiveKVAR / 1000).toFixed(1)} MVAr reactive = ${mva.toFixed(1)} / ${rated} MVA${orderNote}.`, `${loadPct}% · ${mva.toFixed(1)} MVA`);
+  });
+  const overloads = rows.filter(r => (r.value ?? 0) >= 100).length;
+  return view('Feeder apparent MVA loading', [['Thermal overloads', overloads], ['Usable BESS', `${usable.toFixed(2)} MWh`], ['Silent RTUs', rows.filter(r => r.value === null).length]], rows, 'charge', { marker: { value: 100, label: '100% MVA limit' } });
+}
+
+function pharmaRelease([torCapIdx, filterIdx], facts) {
+  const maxCumulativeTorHours = torCapIdx ? 16 : 24;
+  const lotIds = [...new Set(facts.map(r => r.Lot))];
+  const evals = lotIds.map(lotId => {
+    const legs = facts.filter(r => r.Lot === lotId).map(r => ({
+      legId: r.Leg,
+      intervalHours: 1,
+      tempsC: [...Array(r.HoursAt5C).fill(4.8), ...Array(r.HoursAt11C).fill(10.8), ...(r.MinDeciC !== null && r.MinDeciC < 20 ? [r.MinDeciC / 10] : [])],
+      certValid: r.CertValid === 1,
+      gapHours: r.GapMinutes / 60,
+    }));
+    return evaluateLotEligibility({ lotId, protocol: { minAllowedC: 2, maxAllowedC: 8, mktLimitC: 8, maxCumulativeTorHours, freezeFloorC: 0.5 }, legs });
+  });
+  const visible = filterIdx ? evals.filter(e => e.state !== 'Eligible') : evals;
+  const rows = visible.map(e => row(e.lotId, e.torHours, `${e.state} · ${e.reason}`, e.torHours === null ? 'Unknown (Quarantined)' : `${e.state} · ${e.mktC.toFixed(1)} °C MKT`));
+  return view('Biologics lot QP release review', [['Eligible', evals.filter(e => e.state === 'Eligible').length], ['Breaches', evals.filter(e => e.state === 'Breach').length], ['Quarantined', evals.filter(e => e.state.startsWith('Unknown')).length]], rows, 'bars', { marker: { value: maxCumulativeTorHours, label: `TOR cap ${maxCumulativeTorHours} h` } });
+}
+
+function telecomSlice([win, pathMode], facts) {
+  const slice = facts.filter(r => r.Window === win);
+  const spans = [...new Set(slice.map(r => r.Span))].map(id => {
+    const sample = slice.find(r => r.Span === id);
+    return { id, utilPct: pathMode && id === 'Span-N2' ? 54 : (sample?.SpanUtil ?? 50), queueDelayMs: pathMode && id === 'Span-N2' ? 1.2 : 9.2 };
+  });
+  const sectors = slice.map(r => ({
+    id: r.Sector,
+    name: r.Sector,
+    spanId: pathMode && r.Span === 'Span-N2' ? 'Span-S1' : r.Span,
+    sinrDb: r.SinrDeciDB === null ? null : r.SinrDeciDB / 10,
+    prbPct: 60,
+    telemetryState: r.SinrDeciDB === null ? 'silent' : 'live',
+    maintenanceId: r.Maint === 'None' ? null : r.Maint,
+    breachMinutes: r.BreachMin,
+    bins: r.SinrDeciDB === null ? [] : pathMode && r.Span === 'Span-N2'
+      ? [{ upperMs: 4, count: 400 }, { upperMs: 8, count: 98 }, { upperMs: 12, count: 2 }]
+      : [{ upperMs: 4, count: r.Bin4ms }, { upperMs: 8, count: r.Bin8ms }, { upperMs: 16, count: r.Bin16ms }],
+  }));
+  const ev = evaluateSliceWindow({ slaP99Ms: 10, sectors, spans });
+  const rows = ev.sectors.map(s => row(s.name, s.p99Ms, `${s.state} · ${s.faultDomain} · billable ${s.billableBreachMinutes ?? 'withheld'} min.`, s.p99Ms === null ? 'Unknown' : `${s.p99Ms} ms p99`));
+  return view('URLLC slice tail latency & fault isolation', [['Pooled p99', ev.summary.networkPooledP99Ms === null ? 'Unknown' : `${ev.summary.networkPooledP99Ms} ms`], ['SLA breaches', ev.summary.slaBreachCount], ['Silent gNodeBs', ev.sectors.filter(s => s.state === 'Unknown').length]], rows, 'bars', { marker: { value: 10, label: '10 ms SLA' } });
 }
 
 export function scenario(id, facts = []) {
@@ -240,6 +326,11 @@ export function scenario(id, facts = []) {
     case '11': return bind(supplies,from('Stock','Item'),field('Shipment',['Include scheduled','Exclude scheduled']));
     case '12': return bind(retail,from('Category','Category'),from('Channel','Channel',1),from('Campaign','Campaign'));
     case '13': return bind(notices,from('Known at · CET','Cut'),field('Show',['All services','Needs clarification']));
+    case '16': return bind(gridDispatch,from('SCADA cut · CET','Cut',1),field('FCR reserve floor',['20% baseline','40% winter rule']));
+    case '17': return bind(pharmaRelease,field('Protocol TOR cap',['24 hours','16 hours']),field('View',['All lots','Exceptions only']));
+    case '18': return bind(telecomSlice,from('TWAMP window · CET','Window',1),field('Metro ring',['Primary Span-N2','Reroute Span-S1']));
+    case '19': return bind(reinsuranceTower,from('Hours clause','Clause'),field('Loss stress',['0%','+10%','+20%']));
+    case '20': return bind(aviationTurn,field('Task delay',['None','Catering +9 min','Fuel +6 min']),field('Show',['All tasks','Zero-slack only']));
     default: throw Error('Unknown scenario');
   }
 }

@@ -10,6 +10,29 @@ Use case: Management reporting. Capabilities: Variance bridge, governed drill. [
 
 ### Walkthrough
 
+In the local **Variance** report, start with November 2026. Compare processed EUR
+and net fee yield against plan. More customer payments did not translate
+into higher contribution. Select **East**, then **Partner**. Find the
+one-off service charge (6490) in the 36-account ledger. It explains the East
+operating variance of EUR -357.50, not the entire company shortfall.
+Switch to **Year to date** to see the charge once in the cumulative result.
+Use **Reset view** to restore both filters to **All** and the period to
+**Month**, keeping the selected month.
+
+The Report offers 24 closed months from December 2024 to November 2026.
+Each of four regions has Retail, Corporate, Online and Partner units.
+Volume is counted once per unit and month. Yield uses total net fees
+divided by total processed value, not the average of unit percentages.
+The expanded accounts are synthetic allocations, not additional postings
+to add to the separate Close walkthrough.
+
+In the **local preview**, open **Close** and select November 2026. Approved
+shows a shortfall of EUR 837.12. Switch to Original, the archived synthetic
+budget. Actual stays at EUR 22,812.88 but the gap becomes favourable by
+EUR 3,387.63. Select Payroll to inspect the two accounts behind that step,
+then All to restore all 12. The family filter never changes the full bridge.
+Connected reports continue to use the approved plan only.
+
 1. Open the month-end briefing. Read actual contribution, planned contribution and the signed difference. Select the largest negative bridge step.
 2. Choose a region in the contribution strip. Open a unit, then its account ledger. Compare the current month with year to date. Pin the original region to compare like periods, never sum overlapping regions.
 3. Inspect the definition and ask “Which unit contributed most to this month's shortfall?” Follow its cited account. Clear the pin and Reset view. If the budget version is missing, return to a closed period and retry rather than presenting a zero budget.

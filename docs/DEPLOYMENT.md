@@ -2,7 +2,49 @@
 
 **New checkout:** start with [Build without Fabric access](#build-without-fabric-access). The first-install dry run below covers hosting the local edition only. The connected update procedure assumes an already provisioned app. Its private operator journals, generated bindings and deployment registry are deliberately absent from Git. Do not copy them from another tenant.
 
-## Connected update (existing gallery only)
+## Direct and embedded sign-in (D45)
+
+Opening the protected site and establishing a connector session are
+separate steps. In a direct tab, use **Sign in to Fabric** if prompted.
+Complete the Fabric account picker yourself. If the window is blocked,
+allow that sign-in window for the app and retry. A failed handoff inside
+Fabric requires reopening the item in the signed-in portal, not reusing
+a session from a direct visit. The deployment CLI login is not a viewer
+login.
+
+For a static update, keep the prior site intact. Build the connected
+edition, retain only the matching app's verified launch and binding
+modules, and use that app's original protected manifest and registry.
+Check `rayfin up status --json` against the expected item and folder.
+Run `rayfin up staticapp deploy --skip-build --json` only for an approved
+target. Do not skip access checks or take over an identity. If the result
+is uncertain, reconcile the live item before another submission.
+
+## Standalone deployments (D44)
+
+Keep one private deployment registry per app. Stage a fresh project with
+`stageDemo` from `scripts/standalone.mjs` for each code 01-15. Resolve
+the workspace, model and published Analyst from the same numbered folder.
+Use the verified gallery hosting URL for the return link. Only 05 needs
+the delegated SQL endpoint; only 04, 08 and 09 need their own notebook
+and lakehouse for telemetry. Never copy the gallery registry into a demo.
+
+For 05, supply the approved `@microsoft/rayfin-connector-fabric-graphql`
+2.1.0 package in the stage's `node_modules` before compilation. Compile
+the staged `rayfin\tsconfig.json` with the locked Functions TypeScript
+compiler. Confirm the four read-only entities described under D38 below.
+
+Run `rayfin up --workspace-id <workspace> --tenant <tenant> --dry-run`
+inside each stage. Check the item name, protected hosting, connectors and
+function scope before deploying. Move the app parent to the numbered
+folder and confirm its generated items followed. Verify each signed-in
+app directly, including the scenario query, before switching the directory.
+Use `stageGallery` with the 15 distinct verified hosting URLs. Only the
+directory reuses the original root gallery binding. Keep the previous
+bundle and registry private for recovery. Do not remove existing access
+controls, share credentials, or make static hosting public.
+
+## Legacy connected update (pre-split gallery only)
 
 Keep the SDK-resolved API base, including the full regional BaaSService
 path. Do not replace it with the static site origin. In Edge, check the

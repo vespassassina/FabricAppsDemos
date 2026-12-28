@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "05 Global Logistics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7effd2e5-5881-504c-bf68-85e50e514b45"
+  }
+}

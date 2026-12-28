@@ -1,29 +1,158 @@
 /* Industry Report and Detail pages. Marks use the experience tokens; hatching and signed text carry meaning too. */
-.industry { display: grid; gap: var(--lg); padding: var(--lg); background: var(--surface); color: var(--ink); border-radius: var(--card); }
+.industry { display: grid; gap: var(--lg); padding: var(--lg); background: var(--surface); color: var(--ink); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); border-radius: var(--card); }
 .industry header { display: grid; gap: var(--xs); }
-.industry h1 { font: var(--title); font-weight: 900; letter-spacing: -.03em; text-wrap: balance; }
+.industry h1 { font: var(--title); font-weight: 700; letter-spacing: var(--track-title); text-wrap: balance; }
+.industry h2, .industry h3 { letter-spacing: var(--track-title); }
+.ip-count-badge { font: var(--micro); font-variant-numeric: tabular-nums; }
 .ip-view { font: var(--section); color: var(--secondary); }
 .ip-ask { font: var(--section); text-wrap: balance; }
 .ip-ctls { display: flex; flex-wrap: wrap; gap: var(--md) var(--xl); }
 .ip-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
 .ip-ctl span { font: var(--label); color: var(--secondary); }
+.ip-pill {
+  min-width: var(--target);
+  min-height: var(--target);
+  justify-content: center;
+}
+.ip-ctl .chip {
+  min-width: var(--target);
+  justify-content: center;
+}
 .ip-out { display: grid; gap: var(--lg); align-content: start; min-width: 0; }
-.ip-finding { display: grid; gap: var(--xs); padding-left: var(--md); border-left: var(--ring) solid var(--action); }
-.ip-finding strong { font: var(--section); text-wrap: balance; }
+.ip-finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xs) var(--md);
+  padding: var(--sm) var(--md);
+  border: 1px solid color-mix(in srgb, var(--action) 36%, var(--border));
+  border-radius: var(--tight);
+  background: color-mix(in srgb, var(--action) 5%, var(--canvas));
+}
+.ip-finding strong { font: var(--section); text-wrap: balance; width: 100%; }
+.ip-pbi-link {
+  text-decoration: none;
+  font: var(--caption);
+  font-weight: 600;
+  color: var(--action);
+  border-color: color-mix(in srgb, var(--action) 42%, var(--border));
+}
+.ip-view small { font: var(--caption); color: var(--secondary); font-weight: 400; }
+.ip-workbench {
+  display: grid;
+  gap: var(--sm);
+  align-content: start;
+  min-width: 0;
+}
+.ip-evidence-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xs) var(--sm);
+}
+.ip-filter {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: var(--xs) var(--sm);
+  border: 1px solid var(--border);
+  border-radius: var(--tight);
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--label);
+}
+.ip-row-count {
+  font: var(--caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+}
+.ip-filter-clear { position: relative; min-height: 2.25rem; padding: 2px var(--sm); }
+.ip-filter-clear::before { content: ""; position: absolute; inset: -4px; }
 .ip-fig { margin: 0; min-width: 0; }
 .ip-sub { font: var(--label); color: var(--secondary); margin-top: var(--md); }
 .ip-hold { padding: var(--lg); border: 1px dashed var(--border); border-radius: var(--card); font: var(--label); }
-.ip-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--card); min-width: 0; }
+.ip-scroll { overflow: auto; max-height: 28rem; border: 1px solid var(--border); border-radius: var(--card); min-width: 0; }
 .ip-scroll table { border-collapse: collapse; width: 100%; font: var(--label); font-variant-numeric: tabular-nums; }
 .ip-scroll caption { text-align: left; padding: var(--sm) var(--md); font: var(--label); color: var(--secondary); }
 .ip-scroll :is(th, td) { padding: var(--sm) var(--md); text-align: left; border-top: 1px solid var(--border); font-weight: 400; vertical-align: top; }
-.ip-scroll :is(thead th, tbody th) { font-weight: 600; white-space: nowrap; }
+.ip-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ip-scroll tbody th { font-weight: 600; white-space: nowrap; }
+.ip-sort-btn {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 2.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ip-sort-btn::before { content: ""; position: absolute; inset: -4px; }
+@media (width < 640px) {
+  .ip-filter-clear, .ip-sort-btn { min-height: var(--target); }
+}
+.ip-sort-btn:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.ip-sort-glyph { font-style: normal; font-size: .78em; color: var(--secondary); }
+.ip-scroll thead th[aria-sort="ascending"] .ip-sort-glyph,
+.ip-scroll thead th[aria-sort="descending"] .ip-sort-glyph { color: var(--action); }
+.ip-scroll tbody tr { cursor: pointer; }
+.ip-scroll tbody tr:hover { background: color-mix(in srgb, var(--action) 5%, var(--surface)); }
+.ip-scroll tbody tr.is-selected {
+  background: color-mix(in srgb, var(--action) 10%, var(--surface));
+}
+.ip-scroll tbody tr:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: -2px; }
+.ip-inspector {
+  display: grid;
+  gap: var(--sm);
+  padding: var(--md);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+  border-radius: var(--card);
+  background: color-mix(in srgb, var(--canvas) 65%, var(--surface));
+  min-width: 0;
+}
+.ip-insp-head { display: grid; gap: 2px; }
+.ip-insp-title { font: var(--section); margin: 0; overflow-wrap: anywhere; }
+.ip-insp-meta { font: var(--caption); color: var(--secondary); }
+.ip-insp-dl {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--xs) var(--md);
+  margin: 0;
+  font: var(--label);
+}
+.ip-insp-dl dt { color: var(--secondary); overflow-wrap: break-word; }
+.ip-insp-dl dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 .ip-scroll td { white-space: nowrap; }
 .ip-scroll td:last-child { white-space: normal; min-width: 12ch; }
+.ip-scroll th[data-num="true"],
+.ip-scroll td[data-num="true"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ip-scroll :is(thead th:first-child, tbody th, tbody td:first-child) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+}
+.ip-scroll thead th:first-child { z-index: 3; }
 
-.ip-svg { display: block; width: 100%; max-width: 760px; height: auto; }
-.ip-svg text { fill: var(--ink); font: var(--caption); }
-.ip-svg .ip-v { font: var(--label); font-weight: 600; }
+.ip-svg { display: block; width: 100%; max-width: none; height: auto; }
+.ip-svg text { fill: var(--ink); font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); }
+.ip-svg .ip-v { font: var(--label); font-size: max(13px, var(--svg-font-floor, 13px)); font-weight: 600; }
 .ip-svg .hv { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; font-weight: 600; }
 .ip-svg .bar-a { fill: var(--action); }
 .ip-svg .bar-c { fill: var(--comparison); }
@@ -48,11 +177,65 @@
 .ip-svg .tile.warn { stroke: var(--comparison); stroke-width: 2; }
 .ip-svg .ip-track { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
 
+.ip-bridge table { display: none; }
+.ip-ctl select { width: auto; min-width: 8rem; }
+.ip-yield { margin-top: var(--md); overflow-x: auto; }
+.ip-yield table { border-collapse: collapse; width: 100%; font: var(--label); font-variant-numeric: tabular-nums; }
+.ip-yield caption { text-align: left; color: var(--secondary); padding-bottom: var(--sm); }
+.ip-yield :is(th, td) { padding: var(--sm); border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; }
+.ip-yield :is(thead th, tbody th) { font-weight: 600; }
+.ip-yield :is(th, td):not(:first-child) { text-align: right; }
+.ip-drill { text-align: left; }
+
+/* D43 expanded decision view. Baseline is a dashed outline, scenario a solid bar, so no colour is needed to tell them apart. */
+.ip-depth { border: 1px solid var(--border); border-radius: var(--card); background: var(--canvas); min-width: 0; }
+.ip-depth > summary { cursor: pointer; padding: var(--md) var(--lg); min-height: var(--target); display: flex; align-items: center; font: var(--label); color: var(--action); }
+.ip-depth > summary:focus-visible, .dp-row:focus-visible, .dp-field select:focus-visible, .dp-toggle input:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: var(--offset); }
+.ip-depth-body { display: grid; gap: var(--md); padding: 0 var(--lg) var(--lg); min-width: 0; }
+.dp-lead { display: grid; gap: var(--xs); }
+.dp-lead strong { font: var(--section); text-wrap: balance; }
+.dp-lead small { font: var(--caption); color: var(--secondary); }
+.dp-ctls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--md); }
+.dp-field { display: grid; gap: var(--xs); min-width: 0; }
+.dp-field span { font: var(--label); color: var(--secondary); }
+.dp-field select { max-width: 100%; min-height: var(--target); }
+.dp-toggle { display: flex; align-items: center; gap: var(--sm); min-height: var(--target); font: var(--label); }
+.dp-main { display: grid; gap: var(--lg); min-width: 0; }
+.dp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sm); min-width: 0; }
+.dp-row { display: grid; gap: var(--xs); width: 100%; min-height: var(--target); padding: var(--sm) var(--md); text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--card); font: var(--label); cursor: pointer; }
+.dp-row[aria-pressed="true"] { border-width: var(--ring); padding: calc(var(--sm) - var(--ring) + 1px) calc(var(--md) - var(--ring) + 1px); border-color: var(--action); }
+.dp-name { overflow-wrap: anywhere; }
+.dp-num { font: var(--caption); font-variant-numeric: tabular-nums; color: var(--secondary); overflow-wrap: anywhere; }
+.dp-track { display: block; width: 100%; height: 1.25rem; border: 1px solid var(--border-subtle); border-radius: var(--ctl-radius); background: var(--canvas); }
+.dp-zero { stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dp-base { fill: var(--comparison); stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.dp-scn { fill: var(--action); }
+.dp-evidence { padding: var(--md); border: 1px solid var(--border); border-radius: var(--card); background: var(--surface); min-width: 0; }
+.dp-evidence h3 { font: var(--section); overflow-wrap: anywhere; }
+.dp-evidence dl { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); align-items: baseline; gap: var(--xs) var(--md); font: var(--body); }
+.dp-evidence dt { font: var(--label); color: var(--secondary); overflow-wrap: break-word; }
+.dp-evidence dd { margin: 0; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+@media (width < 720px) {
+  .dp-ctls { flex-direction: column; align-items: stretch; }
+  .dp-evidence dl, .ip-insp-dl { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width >= 900px) {
+  .dp-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+  .dp-row { grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1.4fr); }
+  .dp-num { grid-column: 1 / -1; }
+}
 @media (width >= 1100px) {
-  .ip-out { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .ip-out { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
   .ip-finding { grid-column: 1 / -1; }
+  .ip-fig { position: sticky; top: var(--md); }
 }
 @media (width < 720px) {
+  .ip-bridge .ip-svg { display: none; }
+  .ip-bridge table { display: table; width: 100%; border-collapse: collapse; font: var(--label); font-variant-numeric: tabular-nums; }
+  .ip-bridge caption { text-align: left; color: var(--secondary); padding-bottom: var(--sm); }
+  .ip-bridge :is(th, td) { padding: var(--sm); border-bottom: 1px solid var(--border); text-align: left; }
+  .ip-bridge :is(th, td):last-child { text-align: right; }
+  .ip-bridge tbody :is(tr:first-child, tr:last-child) { background: var(--canvas); font-weight: 600; }
   .industry { padding: var(--md); }
-  .industry h1 { font: var(--section); font-weight: 900; }
+  .industry h1 { font: var(--section); font-weight: 700; }
 }

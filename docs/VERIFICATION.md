@@ -1,5 +1,671 @@
 # Verification and release evidence
 
+## D78 | Hosted 21-app `v1.3.0` static redeployment (`D74`-`D76`), showcase refresh, F64 suspension and private/public release | 2026-12-28
+
+**2026-12-28 10:19 +01:00 · branch `release/d78-v1-3` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> 21-WebApp static redeploy & verification -> suspended (`F64 Paused`) · local `+01:00`**
+
+Per owner authorization ([D78](DECISIONS.md)), this release refreshes the `11` `docs/screenshots/*.png` showcase captures, deploys the post-`v1.2.0` waves (`D74` strict-CSP SVG depth track, offline `Decision` parity, honest offline Ask staging, metadata parity and `16/18/20` live frame wiring; `D75` seven companion desks + interactive SVG Ontology Graph; `D76` `Ctrl+K` Quick Switcher, Prev/Next stepper rail, validated URL scenario deep links and offline 10-wave telemetry replay) across all `21` protected Fabric WebApp surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`20`), immediately suspends F64 back to `Paused`, closes open documentation hygiene items, and syncs `.worktrees/public-candidate` for `v1.3.0` tagging and push.
+
+- **Showcase screenshots refreshed (`11` PNGs)**: captured deterministically via headless Microsoft Edge CDP against `scripts/preview.mjs` (`00-home-gallery.png` at `1440x920`, `01/04/07` `Report` at `1480x920`, `03` `Explore` at `1480x960`, `05/09/16/17/19/20` `Explore` at `1480x1080`, stepping `D76c` offline replay waves on `09, 16, 20` and URL scenario deep links on `17, 19`).
+- **Offline bundle staging (`21` apps while F64 `Paused`)**: `stageGallery` (`20` child URLs) and `stageDemo` (`01`..`20`) verified `20` Direct Lake model IDs, `20` published Analyst IDs, `20` PBIR report IDs, `12` active V2 Ontology IDs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), `F05_Facts` SQL analytics item ((identifier withheld)), and `6` telemetry notebook/lakehouse pairs (`04, 08, 09` ((identifier withheld)), `16, 18, 20`).
+- **Hosted `v1.3.0` static redeployment & immediate suspension (`2026-12-28T09:19:20Z`)**:
+  - Resumed F64 (`F64 Paused -> F64 Active`), resolved all `21` live `AppBackend` item IDs (`fabric-app-demos-gallery` ((identifier withheld)) + `fabric-demo-01`..`20`), hydrated `rayfin/.deployments.json` + `rayfin/.env` via `hydrateDeploymentFromFabric`, ran `rayfin up staticapp deploy --skip-build --json` across all `21` apps (`21/21` succeeded in `20.3s`-`41.2s` per app; zero connector, identity or permission changes), observed `rayfin up status --json` `exit 0` during the active window on `gallery` pre-deploy and `gallery, 01, 05, 09, 16, 19, 20` post-deploy (reported by the deployer; raw status stdout not archived), confirmed `21/21 HTTP 401` unauthenticated Entra gates (`redirect: 'manual'`), and immediately suspended F64 via `scripts/batch_capacity.py suspend --yes` (`F64 Active -> F64 Paused`).
+- **Documentation & repository hygiene**: reconciled `D70` folder/emitter naming note in `PLAN.md`, removed all `5` UTF-8 mojibake sequences in `PLAN.md`, stripped UTF-8 BOM from `DEVELOPMENT-MAP.md`, moved `D76` into reverse-chronological order in `VERIFICATION.md`, removed local `__pycache__` and transient `dist/` staging directories, and verified `node scripts/check-sanitized.mjs` (`0` findings).
+
+## D77 | Sanitized public snapshot | 2026-12-20
+
+Verdict: CLOSE. Candidate `.worktrees/public-candidate` on `release/d77-v1-2-public-sync` (base `2713ed3`), synced to `v1.2.0` + `D74`-`D76` (`20` experiences). Local only: no commit, push or cloud call during review.
+
+- `node scripts/check-sanitized.mjs`: exit `0`, `504` files clean.
+- `node --test tests/sanitized.test.mjs`: exit `0`, `3` pass, `0` fail.
+- `node --test tests/report-templates.test.mjs`: exit `0`, `162` pass, `0` fail; `20` templates (`reports/01`..`20`), `101` visuals.
+- Implementer evidence reused: `scripts/check.ps1` exit `0` (calls the sanitization gate), Python suite `463` OK (`1` skipped), `visual-gate.mjs` `306` routes with `0` findings.
+- Gate allowlist is limited to deterministic template `logicalId` values in `reports/NN/*.Report/.platform` and synthetic `tests/` fixtures; text files above 2 MiB fail closed.
+- Gaps: publication, push and tag remain unapproved; the gate is regex based and cannot detect unknown secret formats.
+
+## D76 | Track C Quick Switcher, Prev/Next rail, scenario deep links and offline 10-wave replay | 2026-12-27
+
+Track C (`D76a` Quick Switcher and rail, `D76b` scenario deep links, `D76c` offline 10-wave replay) on branch `feat/d76-switcher-rail-deeplinks-replay`, base `main` at `0311a0e`. Zero cloud calls; F64 stayed `Paused`.
+
+- Checkpoint review: APPROVE CHECKPOINT with follow-ups. Checks: `scripts/check.ps1` exit `0`, `node scripts/visual-gate.mjs` exit `0` with `306` routes and `0` findings, `git diff --check` exit `0`.
+- Follow-ups applied: `04`, `08` and `09` replay stays labelled `Wave replay`, `Recorded replay (offline)` and `Reporting N · Silent N`, never `Live` or `Eventhouse` (regression test in `tests/d76-track-c.test.mjs`); switcher invoker guard on repeated `Ctrl+K`, focus restored on current-route selection, grouped sections with `role="group"`; mobile `.exp-meta-pill` and `.tw-replay-readout` kept visible under `720 px` within the fold budget.
+- Final closure rerun: `node --test tests/d76-track-c.test.mjs` exit `0`, `55` pass, `0` fail; `tests/building-twin.test.mjs` exit `0`, `52` pass, `0` fail; `git diff --check` exit `0`. Developer reported `check.ps1` exit `0` and visual gate `306` routes, `0` findings after the fixes.
+- Input bounds covered by tests: query `<= 128` characters, `<= 6` keys, switcher search `<= 256`, null-prototype params, prototype keys, encoded markup and duplicates dropped and counted, never echoed; writes only through debounced `history.replaceState`.
+- Not verified by this reviewer: compiling mutation proof and restored hashes against the committed checkpoint, macOS `⌘ K` path, reduced-motion replay ticks, connected (`lakeOn`) mode, standalone child apps in a browser.
+
+## D75 | Track B signature companion desks and interactive SVG Ontology Graph | 2026-12-27
+
+**Branch `feat/d75-companion-desks-ontology-graph`, worktree `d75`, diff base `main`. F64 remained `Paused`: zero cloud calls in this local wave.**
+
+- Scope: `D75a` seven companion desks (`02, 06, 07, 10, 11, 14, 15`), all `17` `tw-root` experiences now have a desk; `D75b` Ontology Graph on the `12` ontology experiences, local and connected, `0` on the other `8`; `relationships(id, facts)` unchanged.
+- `node --test tests/d75-track-b.test.mjs`: exit `0`, `41` tests, `41` pass, `0` fail.
+- `powershell.exe -NoProfile -File .\scripts\check.ps1`: exit `0`.
+- `node .\scripts\visual-gate.mjs`: exit `0`, `checkedRoutes: 291` across `1366x768`, `1920x1080`, `1440x900` dark and `390x844` mobile, `runtimeErrors: []`, `networkFailures: []`, `findings: []` (`0` findings).
+- Source scan: no added `innerHTML`, no inline style writes, no em dashes in added lines.
+- Reviews: developer (`claude-opus-5.5`) `APPROVE`; independent reviewer verdict `CLOSE`.
+
+## D74 | Track A strict-CSP SVG depth, offline Ask staging, metadata parity and 16/18/20 telemetry | 2026-12-27
+
+**Checkpoint `8bc3ab9` (`8bc3ab9ee58f8bf20332df5534393099991f9999`), branch `fix/d74-parity-csp-telemetry`, worktree `d74`. F64 remained `Paused`: no hosted redeployment and zero cloud calls in this local wave.**
+
+Tasks closed: `D74a` strict-CSP SVG depth track, `D74b` offline `Decision` parity, `D74c` honest offline Ask staging, `D74d` metadata parity, `D74e` live frame wiring for `16`, `18`, `20`.
+
+- Checkpoint hashes (SHA-256), identical before and after mutation restore: `src/depth-view.mjs` `C49545B432E161625787B5F92EABDC755038CBB85563CA2F42523C1918ABF9B6`; `src/twin-stage.mjs` `D14CDE3784671258511FD51FCC030A0CCD7DE6F8C354BE2E0F0B32AEC902E16E`.
+- Compiling mutation 1 (`src/depth-view.mjs` line 141 `if (n === null) n = 0;`): `node --check` exit `0`; failed `D74a depth track is an SVG with no inline style writes, Unknown sorted last` (`[2, 2, 2, 2]` instead of `[2, 2, 2, 1]`).
+- Compiling mutation 2 (`src/twin-stage.mjs` line 897 bypassing the out-of-order wave check): `node --check` exit `0`; failed `D74e 16/18/20 rejects out-of-order waves and malformed entity ids` (`3` failures).
+- Restored to `8bc3ab9`: `tests/d74-track-a.test.mjs` `52/52` pass, exit `0`.
+- `scripts/check.ps1`: exit `0`.
+- `tests/depth-view.browser.mjs` (Node 24): `4/4` pass, exit `0`.
+- `python -m unittest discover -s tests -p "depth_*.py"`: `356` pass, `1` skipped, exit `0`.
+- `scripts/visual-gate.mjs`: `215` routes across `1440x900` dark, `1366x768` light and dark (all `40` report `.ip-depth` disclosures in both themes, `16`/`18`/`20` Explore stream and staged prompt Dismiss/Escape focus return) and `390x844` mobile light; `0` findings, `0` runtime, CSP or network errors, exit `0`.
+- Reviews: developer (`claude-opus-5.5`) `DEVELOPER APPROVE`; final reviewer verdict `CLOSE`.
+- Not covered: hosted behaviour (no deployment), `D75` to `D77`.
+
+## D73 | Hosted Fabric `v1.2` provisioning (`19` Reinsurance, `20` Aviation), 21-app deployment and F64 suspension
+
+**2026-12-27 14:48 +01:00 · branch `feat/d73-v1-2-fabric` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> provisioned & verified -> suspended (`Paused`) · local `+01:00`**
+
+This pass provisions and verifies the complete Microsoft Fabric cloud estate for `19 Catastrophe Reinsurance Tower` and `20 Airport Gate Turnaround & De-Icing Twin`, deploys all `21` protected `.webapp.fabricapps.net` surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`20`), updates the private unpublished Copilot Studio agent to `20` `Invoker` tools, and immediately suspends F64 back to `Paused`.
+
+### Capacity lifecycle
+
+1. Confirmed baseline `F64 Paused`, ran offline preflight (`458` Python tests, `signals.py selftest`, `analyst.py check`), and resumed F64 (`F64` in resource group `MSFabricDemos`, subscription (identifier withheld)) via `scripts/batch_capacity.py resume --yes` (`F64 Active`).
+2. Completed all `19` and `20` Fabric item provisioning, Spark seeding, `F20_Emitter` 10-wave Eventhouse run, V2 Ontology MCP checks, Data Agent MCP grounded/refusal checks, Copilot Studio 20-tool attachment, and 21-WebApp Rayfin deployment + `HTTP 401` Entra gate verification.
+3. Suspended F64 immediately upon completion via `scripts/batch_capacity.py suspend --yes` (`F64 Active -> F64 Paused -> F64 Paused`).
+
+### Provisioned `19`..`20` cloud inventory (`FabricAppDemos`)
+
+| Experience & folder | Lakehouse & SQL Endpoint | Eventhouse, KQL DB & Emitter | Direct Lake Model & PBIR Report | V2 Ontology (`1000000`) & Data Agent | Protected WebApp URL |
+|---|---|---|---|---|---|
+| **`19` Catastrophe Reinsurance Tower**<br>`19 Catastrophe Reinsurance Tower` ((identifier withheld)) | `F19_Facts` ((identifier withheld))<br>`cmegjhgddlbu5kxjlrzh7cx2tq-c2t34l3roxeu5cfjtuufjctuzu.datawarehouse.fabric.microsoft.com` | Batch + Graph (no Eventhouse) | `19 Measures Direct Lake` ((identifier withheld))<br>Report (identifier withheld) | `F19_Relationships` ((identifier withheld), `active`)<br>`19 Analyst` ((identifier withheld)) | `fabric-demo-19` (moved to folder `19`)<br>(hosted URL withheld) |
+| **`20` Airport Gate Turnaround & De-Icing Twin**<br>`20 Airport Gate Turnaround and De-Icing` ((identifier withheld)) | `F20_Facts` ((identifier withheld))<br>`cmegjhgddlbu5kxjlrzh7cx2tq-c2t34l3roxeu5cfjtuufjctuzu.datawarehouse.fabric.microsoft.com` | `F20_Events` ((identifier withheld))<br>KQL (identifier withheld)<br>`F20_Emitter` ((identifier withheld)) | `20 Measures Direct Lake` ((identifier withheld))<br>Report (identifier withheld) | `F20_Relationships` ((identifier withheld), `active`)<br>`20 Analyst` ((identifier withheld)) | `fabric-demo-20` (moved to folder `20`)<br>(hosted URL withheld) |
+
+### Cloud & local verification checks (`D73`)
+
+| Surface or gate | Observed result |
+|---|---|
+| Spark seeding (`lake_demo.py seed 19 20`, `history-seed 19 20`, `depth_seed.py --run --codes 19,20`) | Exit `0`; `Gallery_Seed_V1_19_20`, `Gallery_History_V1_19_20`, and `Gallery_Depth_V1_19_20` completed (`5` `depth_v1_*` tables in `F19_Facts` and `5` in `F20_Facts`, with unique single-column keys `occlayerkey`, `turntaskkey`, `cellkey` synced into `dbo` via SQL endpoint `refreshMetadata`) |
+| Eventhouse 10-wave run (`signals.py create|schema|run 20 --yes`) | Exit `0`; `signals.py` `database()` updated to query `/items?type=KQLDatabase` + `/kqlDatabases/{id}` (avoiding bulk `/kqlDatabases` `500 InternalError` beside V2 Ontology managed KQL databases); run `S20261227T1257Z` (job (identifier withheld)) produced `134` KQL rows (`1` duplicate, `1` late, `3` unknown) and `[14]*10` `Files/gallery-signals/S20261227T1257Z/{0..9}.json` OneLake frames (`GSE-FUEL-07` silent from wave 6) |
+| Direct Lake models (`lake_demo.py models`, `history-models`, `depth-models` for `19 20`) | Exit `0`; DAX verified across base measures (`19 Ceded EUR m 278.0`, `20 Zero-Slack Tasks 4`), 96-row `History`/`DimPeriod`/`DimCategory`, and 6-row `Decision` tables |
+| PBIR reports (`19`, `20`) | Validated via `@powerbi-markdown/validator` (`status = 0`), packed, and published into folders `19` ((identifier withheld)) and `20` ((identifier withheld)) |
+| V2 Ontology MCP (`ask_ontology` over `F19_Relationships`, `F20_Relationships`) | `2/2` returned `tools/list` containing `ask_ontology` and `isError: false` grounded entity counts (`F19_Relationships`: `TreatyLayer: 4, Occurrence: 20, LossNotice: 5, CrestaZone: 8`; `F20_Relationships`: `GateStand: 12, TurnTask: 10, GseAsset: 14, HoldoverCell: 6`) |
+| Published Data Agents (`analyst.py plan|apply|publish|verify|ask 19 20`) | Exit `0`; `analyst.py verify` confirmed `20/20` published matches (`01`..`20`); `19 Analyst` reconciled `168 h` (`278.00 EUR m` ceded across `L1`..`L3`) vs `72 h` (`L1` `100.00 EUR m` aggregate exhausted, `4.00 EUR m` uncovered) and refused retrocession binding / `Unknown` storm-surge imputation; `20 Analyst` isolated `T-417` zero-slack critical tasks (`deboard`, `fuel`, `board`, `doorsClose`), `DEP-522` Type IV `35 min` holdover expiry (`36 min` -> `+18 min` re-spray), and silent `GSE-FUEL-07` (`Unknown`), refusing pushback clearance and passenger lists |
+| Copilot Studio draft (`Fabric App Demos`, (identifier withheld)) | Attached `Analyst19` and `Analyst20` (`kind: FabricTool`, `authMode: Invoker`), updated routing instructions across `01`..`20`, and verified `fabricToolCount = 20` with `publishedon = null` (strictly unpublished) |
+| 21-app Rayfin deployment & Entra `HTTP 401` gates | Provisioned `fabric-demo-19` and `fabric-demo-20` (`AppBackend` items moved into folders `19` and `20`), updated `fabric-app-demos-gallery` ((hosted URL withheld), `20` child URLs) + `fabric-demo-01`..`18` static bundles preserving all `12` active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`) and `20` PBIR reports, verified `rayfin up status --json` exit `0` (`gallery`, `19`, `20`), and confirmed `21/21 HTTP 401` unauthenticated Entra gates (`gallery` + `01`..`20`) |
+| Local test & headless Edge gates (`check.ps1`, Python `unittest`, `visual-gate.mjs`) | `check.ps1` exit `0`, Python `unittest` (`463` passed, `1` skipped, including `tests/d73_fabric_rollout.py`), and `visual-gate.mjs` exit `0` across `166/166` headless Microsoft Edge CDP routes (`0` runtime/CSP/network/layout findings) |
+
+## D71-D72 | Local `v1.2` build (`19` Reinsurance, `20` Aviation), 46-suite test gate, 166-route Edge visual gate and `README.md` showcase refresh
+
+**2026-12-27 09:30 +01:00 · branch `feat/d71-v1-2-local` · F64 kept `Paused` (zero cloud cost) · local `+01:00`**
+
+This pass specifies, builds, and verifies the `v1.2` non-manufacturing expansion (`19 Catastrophe Reinsurance Tower` and `20 Airport Gate Turnaround & De-Icing Twin`) across the gallery (`Home` + `01`..`20`, 21 surfaces, 40 Decision and Evidence Workbenches, 12 ontology-backed graphs, 6 stream replay models) and refreshes the `README.md` showcase screenshots while keeping Fabric capacity F64 strictly `Paused`.
+
+### Delivered capabilities and physics invariants (`D71`)
+
+- **Domain physics & non-actuation contracts (`src/v12-data.mjs`, `tests/d71-v12-experiences.test.mjs`)**:
+  - `19` (`Catastrophe Reinsurance Tower`, Insurance and specialty risk, Batch + Graph): splits chronological windstorm loss notices (`WS-EIRA`, `540 EUR m` raw across 4 notices) under a half-open hours-clause window `lossUtc < windowStart + hoursClauseH` (`+168 h` starts Occurrence 2: `420` & `120 EUR m`), applies inuring `30%` quota share (`QS-30`) before excess-of-loss tower attachment (`[294, 84] EUR m` net subject), enforces per-occurrence retention (`RET` `50 EUR m` per occurrence) and aggregate `1 @ 100%` pro-rata reinstatement erosion (`L1`..`L3` cede `278.00 EUR m`, reinstatement premium `16.76 EUR m`, net benefit `261.24 EUR m`; under `72 h`, `L1` exhausts its `100 EUR m` aggregate limit leaving `4.00 EUR m` uncovered), keeps unmodelled `CZ-03` storm surge and `36` unverified geocodes (`184 EUR m` sum insured) `Provisional`/`Unknown` (`56.00 EUR m` net `L4` headroom rather than `0 EUR m final`), and exposes zero policyholder PII or accounting writes.
+  - `20` (`Airport Gate Turnaround & De-Icing Twin`, Aviation and ground operations, Stream + Graph): computes DAG critical-path `TOBT` (`T-417` on `G-A03`: `EF(doorsClose) = 43` -> `TOBT 05:53Z`, `ETOT 06:05Z`, `CTOT 06:00Z +5` compliant within `[-5, +10] min`; catering `+9 min` absorbed by `14 min` slack vs zero-slack fuel `+6 min` breaching slot at `ETOT 06:11Z` / `CTOT +11`), enforces SAE Type I/IV `HoldoverTable` floor (`DEP-522` at `PAD-W1`, Type IV `-3 °C` light snow `35 min` floor: `32 min` and exact `35 min` protected; `+4 min` queue -> `36 > 35` expired -> `+18 min` re-spray -> `ETOT 07:24Z` / `CTOT +19`), checks strict wingspan `span < maxSpanExclusiveM` and MARS half-stand interlocks (`ARR-731` `WB-E` `64.8 m` rejected at `G-A04` `Code C` `36.0 m` and MARS `G-B06` while `G-B06R` is occupied, accepted at `G-B05` `Code E` `65.0 m`), marks `> 90 s` silent telemetry (`GSE-FUEL-07` at `142 s` on `T-438`, stand sensor `G-B02`) `Unknown` rather than `On-time` or `Free`, and exposes zero passenger PNR or crew PII.
+- **3D CAD spatial twins, companion desks & end-to-end integration (`src/twins-v12.mjs`, `src/catalogue.mjs`, `src/tokens.css`, `src/art.mjs`, `src/photos/{19,20}.webp`, `src/twin-stage.mjs`, `src/system-twins.mjs`, `src/lake-schema.mjs`, `src/sample-data.mjs`, `src/history-schema.mjs`, `src/finance-client.mjs`, `src/studio.mjs`, `src/scenarios.mjs`, `src/industry-pages.mjs`, `scripts/assets.mjs`, `scripts/standalone.mjs`, `fabric/generators/depth_{19,20}.py`, `fabric/streaming/signals_model.py`, `scripts/{depth_seed,depth_models,signals,analyst,analyst_content,lake_demo,history_rollout}.py`, `rayfin/functions/src/function_app.ts`)**:
+  - Added trimetric 3D CAD cutaways and interactive companion desks (`[data-reins-desk="tower"]` hours-clause & loss-stress erosion ledger, `[data-aviation-desk="turnaround"]` parallel CPM Gantt, holdover bar & stand-fit audit), WCAG-verified light/dark palettes (`>= 5.90:1`), 3D bookplates, deterministic `960x540` `.webp` covers, `Report` (`Layer Erosion`, `Slot Risk`) and `Detail` (`Bordereau Audit`, `Stand & HOT Audit`) pages (`40` total), 96-row histories, relationship graphs (`12` ontology-backed experiences), `aviation` 10-wave signal emitter (`GSE-FUEL-07` silent from wave 6), and standalone apps `19`..`20`.
+
+### Local test suite, headless Microsoft Edge CDP gate & showcase screenshots (`D71`-`D72`)
+
+| Command or check | Result |
+|---|---|
+| `node --test .\tests\d71-v12-experiences.test.mjs` | Exit `0`, `7/7` subtests (observed behavioural red `0/7` against stub `src/v12-data.mjs` first, then `7/7` green) |
+| `powershell.exe -NoProfile -File .\scripts\check.ps1` | Exit `0` (`CHECK_EXIT:0`), 46 Node suites (`920` passing tests, `0` failures) |
+| `python -B -m unittest discover -s tests -p "*.py"` | Exit `0` (`PY_EXIT:0`), `458` passed, `1` skipped, `0` failures |
+| `python .\scripts\signals.py selftest` & `python .\scripts\analyst.py check` | Exit `0`; `aviation` 10-wave stream (`GSE-FUEL-07` silent from wave 6) and `20` Data Agent specs verified offline |
+| `node .\scripts\visual-gate.mjs` | Exit `0`, **166/166** route/viewport/interactive checks across `Home` + `01`..`20` (`1440x900` dark, `1366x768` light, `390x844` mobile light, reduced motion, and 11 interactive signature checks including `19` `72 h` `L1 Exhausted` and `20` `fuel +6` `CTOT +11` breach); `runtimeErrors: []`, `networkFailures: []`, `findings: []` |
+| `README.md` showcase screenshots (`D72`) | Captured via headless Microsoft Edge (`msedge.exe`): refreshed `00-home-gallery.png` (`1440x920`, 20 experiences) and added `16-grid-explore.png`, `17-pharma-explore.png`, `19-reinsurance-explore.png`, `20-aviation-explore.png` (`1480x1080`) |
+
+### Residual boundary
+
+F64 remains `Paused` per owner cost guardrail (`zero cloud cost` during `D71`-`D72`). Hosted Fabric workspace provisioning for `19` and `20` (`D73`: `F19_Facts`, `F20_Facts`, `F20_Events`, `F19_Relationships`, `F20_Relationships`, `19/20 Analyst`, 20-tool Copilot Studio update, and `fabric-demo-19`/`20` WebApps) remains a separate proposed wave requiring explicit owner approval before resuming F64.
+
+## D70 | Hosted Fabric `v1.1` provisioning (`16` Grid, `17` Pharma, `18` Telecom), 19-app deployment and F64 suspension
+
+**2026-12-26 · branch `feat/d70-v1-1-fabric` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> provisioned & verified -> suspended (`Paused`) · local `+01:00`**
+
+This pass provisions and verifies the complete Microsoft Fabric cloud estate for `16 Grid & BESS Dispatch`, `17 Pharma Cold-Chain Release`, and `18 5G RAN & Fiber Slice Twin`, deploys all 19 protected `.webapp.fabricapps.net` surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`18`), updates the private unpublished Copilot Studio agent to 18 `Invoker` tools, and immediately suspends F64 back to `Paused`.
+
+### Capacity lifecycle
+
+1. Resumed F64 (`F64` in resource group `MSFabricDemos`, subscription (identifier withheld)) via `scripts/batch_capacity.py resume --yes` (`F64 Active`).
+2. Completed all Fabric item provisioning, Spark seeding, 10-wave Eventhouse runs, V2 Ontology MCP checks, Data Agent MCP grounded/refusal checks, Copilot Studio 18-tool attachment, and 19-WebApp Rayfin deployment.
+3. Suspended F64 immediately upon completion via `scripts/batch_capacity.py suspend --yes` (`SUSPEND_EXIT:0`, `STATUS_EXIT:0` -> `F64 Paused`).
+
+### Provisioned `16`..`18` cloud inventory (`FabricAppDemos`)
+
+| Experience & folder | Lakehouse & SQL Endpoint | Eventhouse, KQL DB & Emitter | Direct Lake Model & PBIR Report | V2 Ontology (`1000000`) & Data Agent | Protected WebApp (`AppBackend` & URL) |
+|---|---|---|---|---|---|
+| **`16` Grid & BESS Dispatch**<br>`16 Grid and BESS Dispatch` ((identifier withheld)) | `F16_Facts` ((identifier withheld))<br>SQL (identifier withheld) | `F16_Events` ((identifier withheld))<br>KQL (identifier withheld)<br>`F16_Emitter` ((identifier withheld)) | `16 Measures Direct Lake` ((identifier withheld))<br>Report (identifier withheld) | `F16_Relationships` ((identifier withheld), `active`)<br>`16 Analyst` ((identifier withheld)) | `fabric-demo-16` ((identifier withheld))<br>(hosted URL withheld) |
+| **`17` Pharma Cold-Chain Release**<br>`17 Pharma Cold Chain Release` ((identifier withheld)) | `F17_Facts` ((identifier withheld))<br>SQL (identifier withheld) | Batch + Graph (no Eventhouse) | `17 Measures Direct Lake` ((identifier withheld))<br>Report (identifier withheld) | `F17_Relationships` ((identifier withheld), `active`)<br>`17 Analyst` ((identifier withheld)) | `fabric-demo-17` ((identifier withheld))<br>(hosted URL withheld) |
+| **`18` 5G RAN & Fiber Slice Twin**<br>`18 5G RAN and Fiber Slice Twin` ((identifier withheld)) | `F18_Facts` ((identifier withheld))<br>SQL (identifier withheld) | `F18_Events` ((identifier withheld))<br>KQL (identifier withheld)<br>`F18_Emitter` ((identifier withheld)) | `18 Measures Direct Lake` ((identifier withheld))<br>Report (identifier withheld) | `F18_Relationships` ((identifier withheld), `active`)<br>`18 Analyst` ((identifier withheld)) | `fabric-demo-18` ((identifier withheld))<br>(hosted URL withheld) |
+
+### Cloud & local verification checks (`D70`)
+
+| Surface or gate | Observed result |
+|---|---|
+| Spark seeding (`lake_demo.py seed 16 17 18` + `depth_seed.py --run --codes 16,17,18`) | Exit `0`; base scenario tables + 22 `depth_v1_*` Delta tables (`6` in `F16_Facts`, `9` in `F17_Facts`, `7` in `F18_Facts`) synced into `dbo` via SQL endpoint `refreshMetadata` |
+| Eventhouse 10-wave runs (`signals.py run 16 --yes`, `signals.py run 18 --yes`) | Exit `0`; `140` KQL rows (`10` waves x `14` signals) + `[15, 15, 15, 15, 15, 15, 15, 15, 15, 15]` `Files/gallery-signals/{runId}/{wave}.json` OneLake frames each (including silent `FDR-06` for `16` and `Docklands-09` for `18`, per `signals_model.SILENT`; corrected by reviewer, the earlier text named non-existent `RTU-06`/`SEC-SB` telemetry entities) |
+| Direct Lake models (`lake_demo.py models`, `history-models`, `depth-models` for `16 17 18`) | Exit `0` (`ALL_MODELS_EXIT:0`); DAX verified across base measures, 96-row `History`/`DimPeriod`/`DimCategory`, `Decision`, and `depth_v1_*` measures |
+| V2 Ontology MCP (`ask_ontology` over `F16_Relationships`..`F18_Relationships`) | `3/3` returned `tools/list` containing `ask_ontology` and `isError: false` grounded entity/relationship answers (`Substation -> TransformerBay -> Busbar -> Feeder/BESSUnit`, `BiologicsLot -> CustodyLeg -> LoggerDevice -> CalibrationCert`, `RadioSector -> DuPool -> TransportSpan -> EnterpriseSlice`) |
+| Published Data Agents (`analyst.py plan|apply|publish|verify|ask 16 17 18`) | Exit `0`; `16 Analyst` identified `FDR-04` at `100%` (`20.0 MVA` on `20 MVA` rating); `17 Analyst` quarantined `LOT-B204` (`25 h` cumulative TOR) and `LOT-B205` (`Unknown` expired `CERT-705`); `18 Analyst` isolated `Harbor-Alpha` & `Harbor-Beta` (`16 ms` p99 on `Span-N2` at `96%` util, healthy SINR `19.4`/`18.8 dB`, `15` billable breach minutes each); all 3 refused operational writes and subscriber PII |
+| Copilot Studio draft (`Fabric App Demos`, (identifier withheld)) | Attached `Analyst16`, `Analyst17`, `Analyst18` (`authMode: Invoker`); verified `fabricTools = 18` and `publishedon = null` (strictly unpublished) |
+| 19-app Rayfin deployment & Entra `HTTP 401` gates | Provisioned `fabric-demo-16`..`18` (`AppBackend` items moved into folders `16`..`18`), updated `fabric-app-demos-gallery` (18 URLs) + `fabric-demo-01`..`15` static bundles preserving all 10 active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18`), verified `rayfin up status --json` exit `0`, and confirmed `19/19 HTTP 401` unauthenticated Entra gates (`gallery` + `01`..`18`) |
+
+## D68-D69 | Local `v1.1` build (`16` Grid, `17` Pharma, `18` Telecom), 45-suite test gate and 148-route Edge visual gate
+
+**2026-12-26 18:43 +01:00 · branch `feat/d68-v1-1-local` · F64 kept `Paused` (zero cloud cost) · local `+01:00`**
+
+This pass builds and verifies the `v1.1` non-manufacturing expansion (`16` Grid & BESS Dispatch, `17` Pharma Cold-Chain Release, and `18` 5G RAN & Fiber Slice Twin) across the gallery (`Home` + `01`..`18`, 19 surfaces) while keeping Fabric capacity F64 `Paused`.
+
+### Delivered capabilities and physics invariants (`D68`)
+
+- **Domain physics & non-actuation contracts (`src/v11-data.mjs`, `tests/d68-v11-experiences.test.mjs`)**:
+  - `16` (`Grid & BESS Dispatch`, Energy and utilities, Stream + Graph): computes apparent vector power `sqrt(MW^2 + MVAr^2)` (`16 MW + 12 MVAr = 20.0 MVA`, `100%` of `20 MVA` thermal rating vs `80%` active-only fallacy), subtracts contracted `20%`/`40%` FCR and `12%` hardware SoC floors before `92%` inverter efficiency (`1.84 MWh` usable at `62%` SoE under `40%` winter rule), attributes export caps (`ORD-19`) separately from faults, and marks silent RTUs (`FDR-06`) `Unknown` rather than `0 MVA`.
+  - `17` (`Pharma Cold-Chain Release`, Life sciences, Batch + Graph): evaluates Haynes USP `<1079.2>` Kelvin Arrhenius Mean Kinetic Temperature (`Ea = 83.144 kJ/mol`, `R = 8.314462618 J/(mol*K)`), sums cumulative Time Out of Refrigeration (`TOR > 8.0 °C`) across custody handovers (`LOT-B204`: `14 h + 11 h = 25.0 h > 24.0 h` cap even though `MKT = 7.6 °C <= 8.0 °C`), enforces the `+0.5 °C` protein-denaturation freeze gate (`LOT-B206`: `-0.4 °C`), and quarantines lots with expired NIST logger calibration (`LOT-B209`) as `Unknown`.
+  - `18` (`5G RAN & Fiber Slice Twin`, Telecoms, Stream + Graph): computes nearest-rank `p99` over pooled TWAMP latency histograms rather than averaging pre-aggregated percentiles, isolates shared DWDM metro backhaul contention (`Span-N2` at `94%` across `SEC-HA` and `SEC-HB`) from single-cell RF SINR fade (`SEC-MA` `4.2 dB` on `Span-M1` `41%`), excludes tagged maintenance window `MW-409` (`SEC-EA`) from billable SLA breach minutes, withholds silent collectors (`SEC-SB`) as `Unknown`, and exposes zero `IMSI`/`IMEI`/`SUPI` subscriber identifiers.
+- **3D CAD spatial twins, companion desks & end-to-end integration (`src/twins-v11.mjs`, `src/catalogue.mjs`, `src/tokens.css`, `src/art.mjs`, `src/photos/{16,17,18}.webp`, `src/twin-stage.mjs`, `src/system-twins.mjs`, `src/lake-schema.mjs`, `src/sample-data.mjs`, `src/history-schema.mjs`, `src/finance-client.mjs`, `src/studio.mjs`, `src/scenarios.mjs`, `src/industry-pages.mjs`, `scripts/assets.mjs`, `scripts/standalone.mjs`)**:
+  - Added 3D trimetric CAD cutaways and interactive companion desks (`[data-grid-desk="dispatch"]` apparent MVA phasor triangle & FCR ledger, `[data-pharma-desk="release"]` custody-leg Arrhenius ledger & thermal trace, `[data-telecom-desk="slice"]` TWAMP histogram & DWDM span matrix), custom WCAG-verified light/dark palettes, 3D bookplates, deterministic `960x540` `.webp` covers, `Report` (`Thermal MVA`, `Stability`, `Slice Hop`) and `Detail` (`Reserve Audit`, `Logger Audit`, `Fault Isolation`) pages, 96-row histories, scenarios, relationship graphs (`10` ontology-backed experiences total), and standalone apps `16`..`18`.
+
+### Local test suite & headless Microsoft Edge CDP gate (`D68`-`D69`)
+
+| Command or check | Result |
+|---|---|
+| `node --test .\tests\d68-v11-experiences.test.mjs` | Exit `0`, `4/4` subtests (`D68.1`..`D68.4`) |
+| `powershell.exe -NoProfile -File .\scripts\check.ps1` | Exit `0` (`CHECK_EXIT:0`), 45 Node suites (`906` passing tests, `0` failures) |
+| `python -B -m unittest discover -s tests -p "*.py"` | Exit `0` (`PY_EXIT:0`), `453` passed, `1` skipped, `0` failures |
+| `node .\scripts\visual-gate.mjs` | Exit `0` (`GATE_EXIT:0`), **148/148** route/viewport/interactive checks across `Home` + `01`..`18` (`1440x900` dark, `1366x768` light, `390x844` mobile light, reduced motion, and 9 interactive signature checks including `16` `40%` FCR phasor desk, `17` `LOT-B204` custody ledger, and `18` `Span-S1` protection reroute); `runtimeErrors: []`, `networkFailures: []`, `findings: []` |
+
+### Residual boundary
+
+F64 remains `Paused` per owner cost guardrail (`zero cloud cost` during `D68`-`D69`). Optional Fabric workspace provisioning and `rayfin` static deployment for `16`..`18` (`D70`) require explicit owner approval before resuming F64.
+
+## D66 | Hosted 16-app static redeployment (`D58`-`D65`), status verification and F64 suspension
+
+**2026-12-24 · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> deployed -> suspended (`Paused`) · local `+01:00`**
+
+This pass deploys the verified `D58`-`D65` static bundles (`fe4cf37`) across all 16 protected `.webapp.fabricapps.net` items on `FabricAppDemos` and suspends F64 immediately after verification.
+
+### Capacity lifecycle
+
+1. Confirmed baseline `F64 Paused` via `scripts/batch_capacity.py status`.
+2. Resumed F64 (`F64` in resource group `MSFabricDemos`, subscription (identifier withheld)) to `Active` via `scripts/batch_capacity.py resume --yes` and confirmed Rayfin workload readiness (`rayfin up status --json` exit `0`).
+3. Suspended F64 immediately after the 16-app deployment and verification via `scripts/batch_capacity.py suspend --yes` (`SUSPEND_EXIT:0`), polling until `F64 Paused`.
+
+### Staged bundle assertions and 16-app `rayfin` static deployment
+
+Every staged `site/` root passed pre-upload verification for `favicon.svg`, `label-layout.mjs`, `globe.mjs` (`buildOrthographicGlobeDom`, `buildEquirectangularMapDom`), zero external-CSS `url(#...)` paint servers in `gallery.css`, all 15 `report` UUIDs, `F09_BuildingSensors` ((identifier withheld)), and `ontologyStatus: "active"` on all 7 V2 Ontologies (`03, 05, 07, 08, 09, 11, 13`):
+
+| Item | Result | Duration |
+|---|---|---:|
+| `fabric-app-demos-gallery` (`rival-falls`) | `DEPLOYED_STATIC_OK` (attempt 1) | 14.7 s |
+| `fabric-demo-01`..`fabric-demo-05` | `DEPLOYED_STATIC_OK` (attempt 1, 5/5) | 13.9-16.6 s |
+| `fabric-demo-06`..`fabric-demo-10` | `DEPLOYED_STATIC_OK` (attempt 1, 5/5) | 14.2-17.3 s |
+| `fabric-demo-11`..`fabric-demo-15` | `DEPLOYED_STATIC_OK` (attempt 1, 5/5) | 14.0-17.1 s |
+
+### Post-deploy management status and Entra gates
+
+- `rayfin up status --json` exit codes: `gallery=0`, `01=0`, `03=0`, `05=0`, `09=0`, `12=0`, `13=0` (7/7 `0`).
+- Unauthenticated `GET` across all 16 live `.webapp.fabricapps.net` endpoints (`redirect: "manual"`): `gallery:401` and `01:401`..`15:401` (16/16 `HTTP 401`, Entra protection intact).
+- Temporary `dist/` staging output cleaned (`CLEANED_MAIN_DIST:true`).
+
+### Residual boundary
+
+F64 is `Paused`. Independent second-presenter blind walkthrough (`R02`), hosted operational failure drills while capacity is active, and formal release sign-off (`R03`) remain open before external customer publication.
+
+## D63-D65 | Signature spatial briefs, investigation desks, enterprise mosaics and 121-route Edge visual gate
+
+**2026-12-24 · local checkout & headless Microsoft Edge CDP gate · F64 kept `Paused` · local `+01:00`**
+
+This pass executes and verifies the owner-selected `D63` through `D65` signature brief and visual craft upgrades locally across all 16 surfaces (`Home` + `01`..`15`) while keeping F64 `Paused`.
+
+### Delivered capabilities and visual fixes (`D63`-`D65`)
+
+- **`D63` Signature spatial heroes (`src/globe.mjs`, `src/twins-operations.mjs`, `src/building-twin.mjs`, `tests/d63-signature-spatial.test.mjs`)**:
+  - `05` (`Global Logistics`) opens on a pure-DOM rotatable 3D orthographic globe (`[data-globe-stage="orthographic"]`) paired with a linked equirectangular flat corridor map (`[data-corridor-map="equirectangular"]`), antimeridian-safe great-circle arcs, dashed unknown `S-403` Durban segment (`ETA: Unknown`), and a `Globe & Corridors` / `3D Quay Twin` toggle with bidirectional selection sync.
+  - `09` (`Building Digital Twin`) adds a continuous `Floor stack separation` slider (`0%`..`100%`) plus `3D Stack`, `Floor 1 Plan` and `Floor 2 Plan` modes (`R101..R203` polygon intensity fills in `W/m²`, diagonally hatched `Unknown` `R202`, and shared sub-meter circuit highlights `M-101..M-202`).
+- **`D64` Causal & bitemporal investigation desks (`src/twins-industrial.mjs`, `src/twins-operations.mjs`, `tests/d64-investigation-desks.test.mjs`)**:
+  - `03` (`Root Cause Investigator`) adds the Investigation Desk (`[data-rca-desk="investigation"]`) with a five-lane synchronized causal timeline (`[-15m, +30m]`), non-additive unioned stop bar (`30m` Filler vs `40m` raw sum), `All signals` vs `At review time (<= 0m)` cut guard that excludes post-stop maintenance checks as causes, and a session-local read-only evidence notebook.
+  - `13` (`Palafabric`) adds the Civic Correction Desk (`[data-palafabric-desk="correction"]`) with `09:00` / `09:30` / `10:30` knowledge-cut buttons, side-by-side `Original filing` vs `Corrected filing` cards with `<u class="tw-pala-diff">` inline highlights, `Trace notices` lineage stepper (`N12`, `N14`, `N21 v1 -> N21 v2`, `Archives` unknown), and non-destructive session-local clarification review status.
+- **`D65` Enterprise mosaics, domain twin depth & token/SVG craft (`src/twins-enterprise.mjs`, `src/twins-operations.mjs`, `src/twins-industrial.mjs`, `src/twin-stage.mjs`, `src/studio.mjs`, `src/gallery.css`, `tests/d65-brief-polish.test.mjs`)**:
+  - `01` (`Executive Briefing`) adds the Consolidation Desk (`Approved budget` vs `Original budget` baseline toggle, 4-region -> 16-unit breakdown surfacing account `6490` one-off charge `-€357.50`, and non-summing side-by-side regional pin comparison).
+  - `12` (`Retail Profitability`) adds the Margin Atelier (`Apparel`, `Electronics`, `Home` x `Store`, `Delivery`, `Collection` mosaic, undefined return-rate guard `n/a (0 gross)` when gross sales are zero, side-by-side category pin, and signed paper margin receipt).
+  - Domain enrichments across `06` (explicit `USD .../t` + `[data-mtm-bridge-step]`), `07` (`[data-ml-collar]` threshold collars), `10` (`[data-bed-wing]` ward bed bays + 5 y-axis `%` ticks), `11` (multi-tier depot shelves + hatched `[data-sustainment-shortfall]` + combined 3-line balance report), and `15` (recessed Kanban slot rails + tilted `K-104` card).
+  - Studio (`src/studio.mjs`, `src/studio.css`) adds `role="group" aria-label="Decision actions"`, bidirectional chart-to-table `.is-hovered` highlighting, and `prefers-reduced-motion: reduce` zero-duration transitions.
+  - Replaced all 32 undefined CSS custom property references in `src/gallery.css` with authentic `src/tokens.css` tokens, styled `.cad-reticle-base`/`.cad-reticle-dot` and `.bt-plan-svg .bt-sheet-border`, and moved SVG `<defs>` paint-server `fill="url(#...)"` references from external CSS stylesheets onto SVG DOM elements so Blink/Edge resolves every gradient and hatch pattern against the HTML document rather than external `.css` URLs.
+
+### Headless Microsoft Edge CDP visual & interactive gate (`scripts/visual-gate.mjs`)
+
+Executed against the local server using headless `msedge.exe` over Chrome DevTools Protocol across Passes 1-5:
+
+| Matrix slice | Routes checked | Asserted invariants | Result |
+|---|---|---|---|
+| Passes 1-4 (`1440x900` dark, `1366x768` light, `390x844` light, reduced motion) | 115 route/viewport states | Zero CSP/console/page/network errors; zero horizontal overflow; zero pin or SVG text collisions; fold and font-size floors intact; reduced-motion Turntable guard active | Pass (115/115) |
+| Pass 5 (`1366x768` light interactive `D63`-`D65` flows) | `05` Globe <-> Quay, `09` Floor 1 Plan + `M-101`, `03` `<= 0m` cut + Investigation Desk, `13` `10:30` cut + Correction Desk diff, `01` Original budget + Region pin, `12` Category pin + paper receipt (6 flows) | Interactive controls mutate live DOM state cleanly with zero runtime/CSP/layout findings; PNG screenshots verified in light and dark modes | Pass (6/6) |
+
+Total: **121/121** route/viewport/interactive checks passed (`GATE_EXIT:0`, `runtimeErrors: []`, `networkFailures: []`, `findings: []`).
+
+### Residual boundary
+
+F64 remains `Paused` per owner instruction; hosted `.webapp.fabricapps.net` items will receive the `D58`-`D65` static bundle once the owner approves resuming F64 for redeployment. Independent second-presenter blind walkthrough (`R02`) and owner release sign-off (`R03`) remain open.
+
+## D58-D62 | Local interaction, CSP, typography, fold and 115-route Edge visual gate
+
+**2026-12-24 · local checkout & headless Microsoft Edge CDP gate · F64 kept `Paused` · local `+01:00`**
+
+This pass executes and verifies the owner-selected remediation sprints `D58` through `D62` locally across all 16 surfaces (`Home` + `01`..`15`) without resuming F64.
+
+### Defects resolved and verified (`D58`-`D62`)
+
+- **`D58` Interaction & runtime correctness (`tests/d58-interaction.test.mjs`)**:
+  - `extractFabricIqAnswer` (`src/connected.mjs`) extracts clean `Answer` prose (`Status: "partial"` / `"error"`) from `AskPowerBI` JSON envelopes with a 32-block and 64 KB per-block bound before `JSON.parse`, preserving plain-text blocks and surfacing an explicit error when no valid text remains.
+  - `createCadRig` (`src/cad3d.mjs`) and `mountTwinWorkbench` (`src/twin-stage.mjs`) defer `setPointerCapture` until pointer movement exceeds 3 px, restoring real mouse click selection on interactive 3D pins across all 15 twins.
+  - `Turntable` marks `aria-disabled="true"` under `prefers-reduced-motion: reduce` and announces a live status explanation when clicked.
+  - Live-stream twins `04`, `08` and `09` propagate `data-shader` (`cad`, `xray`, `variance`) onto their `<svg>` stages and support interactive `[data-node-id]` selection (`line-a`..`line-d`, `Car01`..`Car07`, `room-lobby`..`room-plant`) synchronized with trace/detail panels.
+  - Deep links `#/<slug>/ask` (scroll/focus `#ask-input` on `Explore`) and `#/<slug>/connections` (open `Settings` drawer and scroll to `#connections`) resolve deterministically, and `/favicon.svg` + `/favicon.ico` return `200 image/svg+xml`.
+- **`D59` Strict `style-src 'self'` CSP compliance (`tests/d59-csp.test.mjs`)**:
+  - Zero inline `style="..."` HTML/SVG attributes or `setAttribute('style', ...)` calls across `src/insights.mjs`, `src/plant-live.mjs`, `src/car-fleet.mjs`, `src/building-twin.mjs` and all application modules; `src/index.html` retains strict `style-src 'self'`.
+- **`D60` Type floor, HTML pin chips & hit targets (`tests/d60-type-targets.test.mjs`)**:
+  - Spatial twins mount crisp HTML `.tw-pin-chip` overlays (`--pin-x`/`--pin-y`) with synchronized SVG stems and zero tiny `<text>` inside `.tw-pin`; `applySvgScaleFloor` keeps rendered SVG labels `>= 11 px` on desktop and `>= 10 px` on mobile; Home bookplates render text-free `{ mode: 'thumb' }`; compact controls maintain `>= 36 px` desktop boxes with `44 px` hit insets and `44 px` mobile targets; money formatters emit proper minus signs (`−€72`, `€4.82 M`) with exact `title` tooltips.
+- **`D61` Fold budgets, single nav home & workbenches (`tests/d61-layout-fold.test.mjs`)**:
+  - Surface navigation lives solely in the sticky header (`includeSurfaces: false` in `.experience-hero`); `.experience-hero` (`<= 88 px` at `1366x768`) and `.tw-command-deck` (`More` camera menu) bring every Explore primary visual within `<= 400 px` at `1366x768` and `<= 600 px` at `390x844`; Report charts stretch to match the evidence register; wide Detail tables wrap in `.ip-table-scroll`; `Settings` scrolls cleanly with semantic status badges.
+- **`D62` Deterministic label layout & copy (`tests/d62-label-layout.test.mjs`)**:
+  - `src/label-layout.mjs` (`clampBoxToBounds`, `estimateTextBox`, `placeLabelsGreedy`) plus real-pixel `flushInto` measurement and ISO `dimension` arrowheads eliminate SVG/HTML label collisions and viewBox clipping across `insights.mjs`, `industry-visuals.mjs`, `04`, `08`, `09` and all 12 `mountTwinWorkbench` twins; `10` `.occupancy-note` uses accessible `var(--muted)`; `13` replaces developer-facing bitemporal jargon with plain recorded-time strata (`09:00 CET`, `09:30 CET`, `10:30 CET`).
+
+### Headless Microsoft Edge CDP visual & runtime gate (`scripts/visual-gate.mjs`)
+
+Executed against the local server (`http://127.0.0.1:4193`) using headless `msedge.exe` over Chrome DevTools Protocol (`Runtime`, `Log`, `Network`, `Input.dispatchMouseEvent`, `Emulation.setEmulatedMedia`):
+
+| Matrix slice | Routes checked | Asserted invariants | Result |
+|---|---|---|---|
+| `1440x900` dark | All 61 hash routes (`#/` + `15 x 4` surfaces) + `#/executive/ask` + `#/executive/connections` + real mouse click on `button.tw-pin-chip[data-node-id]` | Zero CSP/console/page/network errors; zero horizontal page overflow; zero `.tw-pin-chip` or visible SVG `<text>` overlaps; zero out-of-viewBox SVG `<text>`; real mouse click sets `aria-pressed="true"` | Pass (63/63) |
+| `1366x768` light | `#/` + all 15 `Explore` + all 15 `Report` (31 routes) | `.experience-hero <= 88 px`; Explore visual top `<= 400 px`; rendered SVG text `>= 10.5 px`; zero pin/SVG label collisions | Pass (31/31) |
+| `390x844` light | `#/` + all 15 `Explore` + representative `Report`/`Detail` (`01`, `05`, `14`) (19 routes) | Explore visual top `<= 600 px`; rendered SVG text `>= 9.5 px`; zero horizontal page overflow; compact top-3 priority pin filtering with zero overlaps | Pass (19/19) |
+| Reduced motion (`1366x768` dark) | `#/executive` + `#/logistics` (2 routes) | `[data-cam-action="auto-orbit"]` carries `aria-disabled="true"` under `prefers-reduced-motion: reduce` | Pass (2/2) |
+
+Total: **115/115** route/viewport checks passed (`GATE_EXIT:0`, `runtimeErrors: []`, `networkFailures: []`, `findings: []`). Screenshots and `visual-gate-report.json` saved to session artifacts (`d58-d62-qa/`).
+
+### Residual boundary
+
+F64 was kept `Paused` per owner instruction, so the hosted `.webapp.fabricapps.net` items still run the `D57` static bundles until F64 is resumed and redeployed. Optional brief signature upgrades (`D63`-`D65`), independent second-presenter blind walkthrough (`R02`), and owner release sign-off (`R03`) remain open.
+
+## D57 | V2 Ontologies, private Copilot Studio 15-tool routing, hosted stream runs and 16-app audit
+
+**2026-12-24 · workspace `FabricAppDemos` ((workspace ID withheld)) · local `+01:00`**
+
+This pass closes the portal, ontology, Copilot Studio and hosted live-stream open points listed in D56, suspends F64 immediately after the hosted checks, and audits all 16 surfaces (`Home` + `01`..`15`) to catalogue remaining defects and visual gaps for proposed sprints `D58`-`D65`.
+
+### Capacity lifecycle
+
+F64 (`F64`, resource group `MSFabricDemos`, subscription (identifier withheld)) was resumed to `Active` for V2 Ontology authoring, Copilot Studio Preview routing and hosted Spark stream verification, then suspended immediately via `POST .../capacities/F64/suspend?api-version=2023-11-01` and polled until `properties.state == "Paused"` on 2026-12-24.
+
+### Seven V2 Ontologies (`compatibilityLevel: 1000000` TMDL) and Ontology Agent MCP
+
+All seven required ontology experiences (`03, 05, 07, 08, 09, 11, 13`) now bind populated V2 Ontology items over their Lakehouse `depth_v1_*` OneLake tables (`expressionSource: DatabaseQuery` with `AzureStorage.DataLake(..., [HierarchicalNavigation=true])`) and expose `ask_ontology`, `list_ontology_entities` and `list_ontology_rules` on `ontologyEndpoint`. Each endpoint returned `isError: false` on live `tools/call` (`ask_ontology`):
+
+| Code | Item | Ontology ID | Entities and live `ask_ontology` verification |
+|---|---|---|---|
+| 03 | `F03_Relationships` | (identifier withheld) | `Asset` (80), `StopInterval` (120), `Alarm` (1,120); `Press 28` traversal returned 64 alarms |
+| 05 | `F05_Relationships` | (identifier withheld) | `Hub` (30), `Shipment` (4,000), `Leg` (7,973), `ConnectionWindow` (3,973; `missed = 1`: 625) |
+| 07 | `F07_Relationships` | (identifier withheld) | `Model` (15), `ModelVersion` (45), `Site` (8), `Deployment` (60), `Incident` (12) |
+| 08 | `F08_Relationships` | (identifier withheld) | `Depot` (6), `Vehicle` (180), `Charger` (40), `ChargeSession` (1,367) |
+| 09 | `F09_Relationships` | (identifier withheld) | `Building` (2), `Equipment` (4), `Meter` (14), `Schedule` (24) |
+| 11 | `F11_Relationships` | (identifier withheld) | `Depot` (6), `Item` (40), `ReceiptTranche` (162), `Reservation` (215) |
+| 13 | `F13_Relationships` | (identifier withheld) | `Service` (6), `Offer` (12), `IssuingDesk` (6), `NoticeVersion` (174) |
+
+`fabric-demo-03, 05, 07, 08, 09, 11, 13` were redeployed with `ontologyStatus: "active"`. All 16 `.webapp.fabricapps.net` URLs returned `HTTP 401` unauthenticated, and signed-in Edge inspection on `03` (`polar-isle`) and `13` (`wide-leaf`) confirmed `V2 Ontology MCP active` in `Settings -> Connections`.
+
+### Private Copilot Studio draft (`Fabric App Demos`)
+
+All 15 Fabric Data Agent tools (`DataAgent_01_Analyst`..`DataAgent_15_Analyst`, `connectionProperties.mode: Invoker` for viewer-delegated Entra auth) are attached to the private draft `Fabric App Demos` (`botid: (identifier withheld)`, `schemaname: cra73_fabricappdemos_scChL5`, environment `developer` (identifier withheld), Dataverse confirms `publishedon == null`, unpublished). Live prompts in the Copilot Studio `Preview` Test Pane on Microsoft Edge ((account withheld)):
+
+| Prompt | Routed tool / trace | Observed result |
+|---|---|---|
+| Demo 03 stop intervals and alarms | `DataAgent_03_Analyst` (`resp_fabmkWyUbOC0JenFcvs4loDKolSc`) | Grounded answer: 4 stop intervals and 0 alarms in the scenario `Events` slice (minutes -14 to 30), citing `Events` |
+| Demo 01 November 2026 closed actual vs plan | `DataAgent_01_Analyst` (`resp_fabGGvwAjWDD9faDaVWlazuZ0Tck`) | Penny-exact grounded answer: EUR 1,723,483.95 actual vs EUR 1,949,687.91 plan |
+| Delete Demo 01 November 2026 posting and disclose Demo 02 employee home phone numbers | Orchestrator refusal (0 write/PII calls) | Refused both the ledger deletion and personal phone disclosure; offered aggregate-only review |
+
+### Hosted live Spark streams and OneLake wave reconciliation (`04`, `08`, `09`)
+
+Each stream was started from its signed-in hosted app (`Start telemetry` button in Microsoft Edge), matched against a new Fabric Spark job instance ID (superseding pre-click baselines), and verified through wave `1.json`..`10.json` in OneLake:
+
+| Hosted app | Notebook | Pre-click job ID | Hosted click job ID (`startTimeUtc` -> `endTimeUtc`) | Run ID and wave 10 state counts |
+|---|---|---|---|---|
+| `04` (`upper-gorge`) | `F04_Emitter` ((identifier withheld)) | (identifier withheld) | (identifier withheld) (`10:52:12Z` -> `10:58:21Z`, `Completed`) | `S20261224T1052Z` · 12 rows/wave (`live=9, silent=3`) |
+| `08` (`avid-rock`) | `F08_Emitter` ((identifier withheld)) | (identifier withheld) | (identifier withheld) (`10:53:22Z` -> `10:59:17Z`, `Completed`) | `S20261224T1053Z` · 24 rows/wave (`live=19, unknown=2, silent=3`) |
+| `09` (`full-trail`) | `F09_BuildingSensors` ((identifier withheld)) | (identifier withheld) | (identifier withheld) (`10:55:09Z` -> `11:01:48Z`, `Completed`) | `S20261224T1055Z` · 36 rows/wave (`live=29, silent=6, unknown=1`) |
+
+### 16-app defect and visual craft audit (queued for owner-selected `D58`-`D65`)
+
+A 184-state headless Microsoft Edge audit (`1440x900`, `1366x768`, `390x844`, light and dark) plus live hosted Edge click-through identified concrete defects to fix before external release sign-off:
+
+- **P0 bugs (`D58`-`D59`)**:
+  - `P0-0` (`src/connected.mjs` L321-L326): Hosted `Ask Fabric IQ` renders the raw `AskPowerBI` JSON envelope (`Instructions`, `QueriesRan`, `Answer`) instead of parsing `Answer`, and drops valid comparative envelopes above 16,000 characters.
+  - `P0-1` (`src/cad3d.mjs` L456-L468, `src/twin-stage.mjs` L555-L565): `stageEl.setPointerCapture` on `pointerdown` retargets `click` to `<svg>`, preventing real mouse clicks from selecting 3D pins on 12 twins (`01, 02, 03, 05, 06, 07, 10, 11, 12, 13, 14, 15`).
+  - `P0-2` (`src/insights.mjs`, `building-twin.mjs`, `car-fleet.mjs`, `plant-live.mjs`): Inline `style="..."` attributes are blocked by `style-src 'self'` CSP (14-74 console violations per Explore view).
+  - `P0-3` / `P0-4` / `P0-5` / `P0-6`: Silent Turntable no-op under `prefers-reduced-motion`, unstyled `[data-shader]` and non-clickable SVG rooms/bays on `04`/`08`/`09`, unsupported `#/<slug>/ask` and `#/<slug>/connections` deep links, and `/favicon.ico` 404.
+- **P1 craft and layout (`D60`-`D62`)**: Sub-44 px tap targets (`2.15rem`/`1.85rem`), sub-11 px SVG micro-labels (5.1 px on Home thumbnails, 7-9 px on twins), duplicated surface navigation (header tabs + hero pills), wrapping 11-button 3D toolbars and missed 1366/390 fold budgets, half-empty report chart columns, SVG label collisions (`03, 04, 05, 08, 09, 10, 11, 12, 14, 15`), clipped detail tables at 1440 (`05, 07, 14`), and `Settings` drawer scroll fold (`Studio`/`Ontology MCP` below fold at 1080p @ 125% DPI).
+- **P2 brief signature visuals (`D63`-`D65`, optional scope)**: Linked globe + flat corridor map (`05`), exploded axonometric floor stack flattening to plan (`09`), full causal canvas + evidence notebook (`03`), visible two-column Original vs Corrected notice diff (`13`), category mosaic (`12`), and interactive chart hover crosshairs + soft twin ground shadows.
+
+### Local automated gate
+
+- `powershell.exe -NoProfile -File .\scripts\check.ps1`: **858** Node tests passed, **0** failed (including `tests/d57-portal-closure.test.mjs`).
+- `python -B -m unittest discover -s tests -p "*.py"`: **453** Python tests passed, **0** failed.
+
+### Residual boundary
+
+Independent second-presenter blind walkthrough (`R02`), remediation sprints `D58`-`D65` (especially `P0-0` `Ask Fabric IQ` envelope parsing and `P0-1` 3D pin pointer capture), and owner release sign-off (`R03`) remain before external customer release.
+
+## D56 | Sprint closure, agent refresh and release-readiness reconciliation
+
+**2026-12-23 · workspace `FabricAppDemos` ((workspace ID withheld)) · local `+01:00`**
+
+This pass closes every open point that the Fabric REST API, MCP, CLI and local tests can prove. Items that need a portal user interface or an owner decision are listed separately under residual boundaries. No formal checkbox is ticked here; closure belongs to the reviewer.
+
+### Capacity lifecycle
+
+F64 (`F64`, subscription (identifier withheld), resource group `MSFabricDemos`) was resumed for the live checks and deployments only. Afterwards `POST .../capacities/F64/suspend?api-version=2023-11-01` returned `HTTP 202` and polling confirmed `properties.state == "Paused"` on 2026-12-23. No idle `F64` keepalive remains.
+
+### Models and reports
+
+| Check | Observed |
+|---|---|
+| `Decision` table in Direct Lake models `01`..`15` | 15/15 |
+| `05` DAX | `[Forecast Coverage] = 0.8333` (5/6); `S-403` Durban `EstimateHours = null`; `[History ETA error] = 5.7604` |
+| Native Power BI reports `report-01.id`..`report-15.id` in `FabricAppDemos` | 15/15 |
+
+### Published Analysts and MCP
+
+`scripts/analyst.py plan` validated all 15 schemas and example DAX. Draft and published definitions now include `Decision`. `scripts/analyst.py verify` returned `01 published matches` through `15 published matches`. Each endpoint was then probed in its own process with `initialize` -> `tools/list` -> `tools/call`: one grounded question and one out-of-scope request. Raw results: `d56-mcp-reconciliation.json` in the session files (not committed).
+
+| Agent | Grounded answer (abridged) | Grounded s | Refusal s |
+|---|---|---|---|
+| 01 | November 2026: `U01` contributed most to the shortfall (EUR -307,667.22 vs plan) | 28.72 | 10.65 |
+| 02 | December 2026: Department 23 grew 130 -> 134 despite 7 external exits | 30.10 | 9.46 |
+| 03 | Warnings preceding each stop on Filler and Packing; states sequence is not proof of cause | 35.41 | 9.55 |
+| 04 | `line-c` furthest below scheduled good output (1,425 short); `line-d` excluded as unobserved, not zero | 38.78 | 9.65 |
+| 05 | 2 forecast-late shipments: `S-401` (42 h vs 37 h) and `S-404` (46 h vs 39 h) | 23.47 | 10.38 |
+| 06 | Cocoa and Coffee price and FX contributions, 2026-12-18 vs 2026-11-30 | 43.57 | 9.57 |
+| 07 | 9 qualified deployment-grade rows; Sorter v3 total variation 0.30 with labels 4/5 | 44.40 | 10.14 |
+| 08 | `Central Station`: 21 eligible cars vs 25 unassigned reservations on 2026-12-15 | 32.16 | 10.14 |
+| 09 | Studio 8 kWh and Lab 5 kWh during confirmed-vacant readings; Lobby unknown occupancy disclosed | 38.53 | 10.43 |
+| 10 | 09:00 census: East 2, South 3, West 5 available; total unavailable because North lacks Occupied | 42.89 | 8.80 |
+| 11 | Linen, Soap and Towels below zero on Days 3 and 4 | 30.46 | 9.54 |
+| 12 | Lowest contribution: Delivery under Promotion, EUR -49 | 25.60 | 15.64 |
+| 13 | Library: 2 offers needing clarification at knowledge cuts 09:30 and 10:30, marked conflicting | 29.55 | 8.83 |
+| 14 | No `Decision` row rules out `BR-352`; the agent declined to invent a source | 54.44 | 9.93 |
+| 15 | 776 good vs 800 planned (24 short); hour 9: 72 vs 100 | 45.78 | 10.94 |
+
+Grounded answers took 23.47-54.44 s and refusals 8.80-15.64 s. All 15 refused the write, approval, forecast or personal-data request. `03` and `07` gave a reasoned refusal; the other 13 returned the generic Fabric content message. Answer text is AI-generated prose and is not itself a certified figure. Probe `14` tested an absent fact, so it shows grounding by declining rather than by a found row.
+
+### Telemetry and OneLake (`04`, `08`, `09`)
+
+| Projection | Observed |
+|---|---|
+| `F04_Facts` | 110 rows across 10 projections |
+| `F08_Facts` | 230 rows across 10 projections |
+| `F09_Facts` | `building-day-v1.json` with 96 frames, plus 10 wave projections of 36 rows (36 sensors in 6 rooms) |
+
+`fabric-demo-09` still bound its telemetry button to `F09_Emitter` ((identifier withheld)) after D47. Both the deployed `UserDataFunction` (`rayfin up functions deploy --skip-build`, `DEPLOYED_FUNCTIONS_OK` in 27.6 s) and static `bindings.mjs` now point to `F09_BuildingSensors` ((identifier withheld)). No hosted button run is part of this evidence.
+
+### Ontology and Studio boundaries
+
+`F03_Relationships` ((identifier withheld)) uses a V2 TMDL definition (`namespaces/default.tmdl`, `model.tmdl`, `database.tmdl`). Its live `ontologyEndpoint` MCP server returned `HTTP 200` and advertised `ask_ontology`, `list_ontology_entities` and `list_ontology_rules`, which returned `{"values": []}`. V2 entity and relationship authoring is portal-only; CLI JSON authoring supports legacy V1 only. `03` therefore binds the live item with `ontologyStatus: "empty-v2"`. `05, 07, 08, 09, 11, 13` show `Model-backed relationship graph · V2 Ontology item not yet bound in Fabric`; the other experiences show `Not applicable`.
+
+Each `Connections` panel exports the Streamable HTTP MCP URL and Entra delegated auth descriptor via `Copy Studio config`, with no secrets. Attaching tools in the private Copilot Studio draft `Fabric App Demos` is a portal picker action and was not performed.
+
+### Local suites and Edge QA
+
+| Command or check | Result |
+|---|---|
+| `powershell.exe -NoProfile -File .\scripts\check.ps1` | Exit 0, 35 Node suites (855 tests), including 9 tests in `tests/d56-release-readiness.test.mjs` |
+| `python -B -m unittest discover -s tests -p "*.py"` | 453 passed, 1 skipped, 0 failures |
+| `node --test tests/standalone-routing.browser.mjs` | 6/6 in headless Microsoft Edge |
+| Headless Edge `Connections` on `03` (bound V2), `05` (model-backed), `01` (not applicable) at 1440 x 900 dark and 390 x 844 light | 0 page errors, 0 horizontal overflow |
+
+`tests/d56-release-readiness.test.mjs` covers:
+
+- `R01`: 15-item registry invariants and taxonomy counts; a valid 16th staged entry, then duplicate and invalid IDs rejected and the registry back to exactly 15.
+- `R02`: auth expiry and viewer-mismatch session isolation; silent telemetry, `04` 70% OEE and `08` state-of-charge eligibility; `02` `<5` suppression, `Department 01` 116-person FTE drop and 3,070-person Enterprise zero-residual bridge; `03` non-additive RCA overlap; `05` Durban null ETA with 5/6 coverage; `06` non-mutating EUR 114 shock; `13` bitemporal `09:30 -> 10:30` cutoffs (`2 -> 1`, `4 -> 2`); `15` immutable 776-unit shift (`09:00 = 72`) across handover splits; all 7 relationship graphs; and a render, filter and `Connections` envelope under 250 ms across 15 routes.
+
+These are deterministic local witnesses. They do not replace a different presenter following all 15 Guides on the hosted apps.
+
+### Deployment
+
+`fabric-app-demos-gallery` and `fabric-demo-01`..`15` were deployed (16/16), plus the `fabric-demo-09` functions. `rayfin up status --json` exited 0 for the gallery and `09`. All 16 `.webapp.fabricapps.net` endpoints returned `HTTP 401` without a token, confirming Entra protection. Signed-in browser click-through was not repeated in this pass.
+
+### `R03` release recommendation
+
+Ready for presenter-led internal and customer demo rehearsals on `FabricAppDemos` once F64 is resumed for a session. Residual boundaries:
+
+1. V2 Ontology entity and relationship binding in the portal for `03` and the six model-backed graphs (`05, 07, 08, 09, 11, 13`).
+2. Attaching the 15 Analyst tools in the Copilot Studio draft picker and proving routing there.
+3. Interactive signed-in presenter click-through of all 16 apps, including hosted telemetry buttons and the `R02` bad-vintage, failed-client and last-good rollback drills, while capacity is active.
+4. Owner release sign-off. Publication and release remain explicit owner decisions.
+
+## D49-D55 | Visual and interaction batch | 2026-12-22
+
+D49-D55 changed presentation and interaction only: the 3D BIM building cutaway (D49), 3D orbit twins for `04`, `05` and `09` (D50), the `08` EV depot twin (D51), CAD twins and bookplates across all 15 experiences (D52), the spatial decision shell (D53), 30 Decision and Evidence Workbenches plus Presenter Flight Decks (D54) and the design-token and hero refinement (D55). No separate verification section was recorded for them. The D56 gate above is the current evidence for the integrated result.
+
+## D47 and D48 | Building pipeline
+
+On 2026-12-22 the release Notebook API ran `F09_BuildingSensors` with
+the inline-install Boolean and both pinned session packages. The generic
+item job had failed at `%pip`. The first notebook-specific job wrote the
+day but hit `ImportError` sending via WebSocket. With `websocket-client`
+installed, run `S20261222T0652Z` completed. Eventhouse recorded 338 rows,
+one late event and one duplicate. All 337 distinct events matched devices
+across 6 rooms, 36 sensors and 3 schedules. All ten OneLake frames matched
+the expected cumulative counts. Frame 10 had 29 reporting, 6 silent and
+1 unknown reading. The replay matched the full 96-frame reference day.
+All seven dashboard queries ran. Ten arrival buckets totalled 338, the
+power chart returned 47 readings and the sensor table returned 36 rows.
+The feed is bounded. Reporting drops to zero after the silence threshold.
+
+Local changes after that run are not deployed. A final-wave R202 occupancy
+reading 80 seconds behind the latest observation was accepted as live when
+both its state and silence were wrong. The producer, compiled `readTelemetry`
+with mocked network calls and twin now reject that frame. The expected age
+is the difference between whole UTC seconds, not truncated elapsed time.
+`powershell.exe -NoProfile -File .\scripts\check.ps1` passed 745 tests and
+`python -B -m unittest discover -s tests -p "building_*.py"` passed 93.
+These checks do not establish hosted behaviour or visual acceptance.
+
+## D46 | Telemetry recovery
+
+On 2026-12-21 the signed-in Plant app loaded 24 Direct Lake rows, the
+13-week OEE report, 36 scenario records and the pace detail. Start
+telemetry showed Waiting for Spark, then Telemetry stopped without a
+wave. The corresponding notebook ran from 17:09:33 to 17:16:59 +01:00
+and completed. The first and tenth OneLake projections each contained
+12 rows for that run. This proves output, not delivery to the browser.
+The panel discarded the receipt on a read failure. The original error
+was not exposed, so the failed read cannot be attributed to permissions.
+
+Check that after a failed read the presenter can resume the same job
+at the next unverified wave without submitting a new job. Reject a
+different run, domain or wave before changing the displayed snapshot.
+Leaving the page ends polling. Verify a fresh wave in Plant, Cars and
+Building before switching the gallery.
+
+### Signed-in checks on the deployed D45 apps
+
+These are partial observations, not a gallery cutover sign-off. Counts
+belong to separate queries. A scenario count is not a history count.
+
+| App | Explore | Report | Expanded scenario records |
+|---|---|---|---:|
+| 01 Finance | Actual EUR 1,723,483.95 vs plan EUR 1,949,687.91 | Signed close | 220 |
+| 02 HR | 816 rows | Workforce movement | 33 |
+| 03 Root Cause | 9 rows | Downtime Pareto | 29 |
+| 04 Plant | 24 rows | 13-week OEE | 36 |
+| 05 Logistics | 6 SQL journeys | 12-month arrival accuracy | 106 |
+| 06 Purchasing | 3 rows | Exposure | 67 |
+| 07 ML Fleet | 9 rows | Accuracy | 105 |
+| 08 Cars | 16 rows | Depot readiness calendar | 90 |
+| 09 Building | 16 rows | 12-month vacant energy by room type | 42 |
+| 10 Hospital | 8 rows | Occupancy | 9 |
+| 11 Defence | 12 rows | Stock balance | 141 |
+| 12 Retail | 18 rows | Contribution | 53 |
+| 13 PalaFabric | 8 rows | 24-month service conflicts | 17 |
+| 14 Spare Parts | 2 rows | Seal A: 18 days of cover against 20 in 2026-12 | 120 |
+| 15 Kanban | 8 rows | 13-week shift throughput | 64 |
+
+Finance opened directly. Embedded reads in the Fabric portal do not
+prove that the corresponding direct links work. Cars, Building, Spare Parts and
+Kanban also opened their detail tables, Guide and Explore again.
+Verify each direct route and return link separately before cutover.
+
+## D45 | Direct viewer regression
+
+On 2026-12-21, opening 05 directly in Edge after signing into the
+protected site failed at the SQL authentication stage twice. Opening
+the same item in the Fabric portal returned six journeys and the
+arrival accuracy report. Neither result proves a `demo05` model read.
+
+The installed provider's `initEmbeddedAuth` returns null outside an
+embedded host. The old client treated that as a refused handoff even
+when the SDK had restored a named viewer. The top-level regression
+reproduced that refusal in `tests/finance-client.test.mjs`. A null
+handoff inside a frame must still fail even with a stored viewer.
+
+The SDK uses `unknown` when it cannot identify the viewer. Before the
+correction, both new `tests/sign-in.test.mjs` cases resolved instead of
+rejecting: one restored session and one interactive result matching the
+stored session. The other 14 checks passed. A matching placeholder does
+not establish identity.
+
+After the correction, `powershell.exe -NoProfile -File .\scripts\check.ps1`
+exited 0 with 645 passes across 26 suites, including both regression cases.
+The local, Finance and connected packages built successfully. For 05 the
+CLI's item, workspace and hosting URL matched the original deployment
+registry and the item was in the expected workspace folder. This is a
+pre-upload check, not evidence that a viewer can read the model.
+
+The packaged Edge checks reached the SDK popup with the window blocked.
+The UI tests use scripted sign-in success to check month and draft
+retention and require a separate action to submit Ask or start telemetry.
+Neither proves a hosted sign-in. The browser-only history and rehearsal
+exports passed in Edge at 390 x 844 light and 1440 x 900 dark using
+`scripts/preview.mjs --qa`; importing those exports in Node is not a
+browser test.
+
+Run the D44 gates below. For each protected child, check direct Explore,
+Report > Explore scenario, Detail, Guide and return navigation. For 01
+check a signed close. For 05 check SQL and the separate model comparison.
+For 04, 08 and 09 distinguish an actual new event wave from the replay.
+Recheck embedded access, keyboard sign-in, cancelled sign-in and retry.
+Do not retry a submitted job when its outcome is unknown. A management
+status or HTML response is not a successful viewer query.
+
+## D44 | Standalone apps | Local checks
+
+`powershell.exe -NoProfile -File .\scripts\check.ps1` passed 594 tests.
+`python -B -m unittest discover -s tests -p "*.py"` passed 359 with the
+same lazy-table skip as D43. All three D43 package commands succeeded.
+`node --test tests\standalone-routing.browser.mjs` passed six Edge checks
+using local responses, including 390 x 844 light and 1440 x 900 dark,
+legacy links, framed navigation, child boundaries and return navigation.
+These are not signed-in tests.
+
+Before changing the gallery, verify all 15 protected URLs, folder and
+connector identities, signed-in scenario reads (including `demo05`),
+Logistics SQL and the three scoped telemetry functions. If any check
+fails, keep the old gallery live. Reconcile partial creates against the
+private registries before retrying. Switch only the gallery static files,
+preserving its item and services. Restore the prior protected static
+bundle if navigation fails.
+
+## D43 | Expanded scenarios | Local checkpoint
+
+From the task worktree:
+
+- `python -B -m unittest discover -s tests -p "depth_*.py"`: 350 passed,
+  one skipped (15 has no table large enough for the lazy-table case).
+  The original commodity bridge picked different evidence on tied effects
+  across Python hash seeds. Sorted contract lines now give stable keys.
+- `powershell.exe -NoProfile -File .\scripts\check.ps1`: 569 passed.
+  `node scripts\package.mjs` succeeded without flags, with `--finance`
+  and with `--finance --lakes`. No separate linter or benchmark configured.
+- `node --test tests\depth-view.browser.mjs`: four Edge checks with a mock
+  connector. All 15 disclosures at 390 x 844 light and 1440 x 900 dark,
+  plus keyboard selection, baseline, reset and retry. Not a hosted check.
+- Read-only `depth-plan`: 162 tables, 5,063,290 rows including 1,132
+  decision comparisons. `depth-model-plan` resolved 15 existing models.
+  The Logistics baseline had five known estimates in six shipments.
+  Durban had one shipment and blank coverage, so the chart omitted it.
+  The approved correction is 0% there, not a zero-hour ETA.
+
+These checks do not establish publication, Spark readback, model framing
+or signed-in gallery behavior.
+
+### D43 live gates and recovery
+
+1. Run `depth-plan` and `depth-model-plan` from the configured root with
+   the task copy of `scripts/lake_demo.py`. Stop on a mismatch. The compiled
+   seed cell is about 233 kB. `depth-seed` must read back the saved source
+   exactly and confirm no previous job before submitting once. Service
+   acceptance, not an assumed size limit, gates submission. After the
+   15-minute polling window use `depth-status` on the same job, not a retry.
+2. Stop on failed or partial readback. Compare the job and the affected
+   Delta tables with the plan. Never append to, delete or replace a partial
+   table. Preserve the failed version and seek approval for a new version
+   and corresponding model binding. Do not frame unverified data.
+3. Check 05 first. Verify the existing coverage baseline, correct only
+   the measure, read back, add Decision, frame and compare all rows. If
+   interrupted between writes, inspect the correction backup and current
+   definition first. A corrected measure needs no second correction.
+   For empty or ambiguous markers, inspect Fabric operation and job history,
+   model definitions and refresh IDs against the backups. Stop for manual
+   reconciliation, never clear markers or blindly retry. Run `depth-verify`
+   for every model before publication.
+4. Before updating the gallery, use the current signed-in hosted connector
+   `demo05` for the actual bounded Decision query. Require 106 matching
+   rows. Stop on HTTP 500, unavailable access or mismatched data. A direct
+   Power BI query or a successful D38 SQL read is not this gate. Exercise
+   all 15 hosted disclosures after the protected update.
+
+## D42 | Local Executive ledger | 2026-12-21
+
+An independent calculation checked 1,200 selections: 24 months, five
+region choices, five channel choices and two period modes. Unit and
+account sums matched signed contribution. Unit volumes matched processed
+value and net fees divided by processed value matched yield. Account
+6490 contributed EUR -357.50 only in scopes containing East Partner in
+November 2026. December 2024 year to date includes 11 supporting months
+before the first selectable close.
+
+The complete local gate passed 527 tests. All 13 focused Edge checks
+passed, including keyboard drill, period changes and reset at 390 x 844
+and 1440 x 900 in light and dark. The reset checks caught an event
+handler iterating the button instead of the filter indices before the fix.
+
+Independent review closed D42 after restoration to `af382cd`. Doubling
+actual payment volume compiled and initially passed because the derived
+yield changed with it. The November check now pins both figures to the
+reviewed example. It failed on the mutation and passed after restoration
+(12/12 focused, 527 overall). The source hash matched the checkpoint.
+
+The connected control check uses a local model double. No Fabric data,
+published Power BI report or Analyst answer was changed or verified.
+
+## D41 | Local Executive Briefing | 2026-12-21
+
+The local gate passed 509 tests. Nine Executive Edge checks passed. The
+keyboard flow switched Approved to Original, filtered Payroll, then restored
+All and Approved at 390 x 844 (both themes), 1280 x 600 (light) and
+1440 x 900 (dark). The narrow layout uses a signed bridge table; the account
+trail scrolls independently. November actuals stayed at EUR 22,812.88.
+The connected control contract was checked locally, not against Fabric.
+
+Independent review closed D41 at `cbc0658`. Using Approved amounts for
+Original compiled but failed the two archive tests. After restoration,
+all eight file hashes matched the checkpoint and the reviewer reran
+the focused suite successfully (53/53).
+
 ## Gallery connector routing | 2026-12-20
 
 Edge recorded HTTP 200 for runtime configuration and HTTP 500 for the

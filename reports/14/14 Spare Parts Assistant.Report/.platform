@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "14 Spare Parts Assistant"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9bb2e609-7771-5863-a963-03a781a5e6e3"
+  }
+}

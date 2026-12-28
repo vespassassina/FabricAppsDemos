@@ -1,5 +1,93 @@
 # Roadmap
 
+## Current status | 2026-12-28 · v1.3.0 (`D74`-`D78`)
+
+`D74`-`D78` delivered four post-`v1.2.0` improvement waves locally (`D74` strict-CSP SVG depth track, offline `Decision` parity, honest offline Ask staging, metadata parity and `16/18/20` live frame wiring; `D75` seven signature companion desks for `02, 06, 07, 10, 11, 14, 15` plus the zero-dependency interactive SVG Ontology Graph across all `12` ontology experiences; `D76` `Ctrl+K` Quick Switcher, Prev/Next stepper rail, validated URL scenario deep links and offline 10-wave telemetry replay; `D77` sanitized public repository snapshot with `20` portable PBIR templates and `scripts/check-sanitized.mjs`), refreshed all `11` `docs/screenshots/*.png` showcase captures, static-redeployed all `21` protected Fabric WebApp surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`20`, `21/21 HTTP 401` Entra gates verified), immediately suspended F64 back to `Paused`, and tagged `v1.3.0` for both private and sanitized public repositories. See [D78 evidence](VERIFICATION.md#d78--hosted-21-app-v130-static-redeployment-d74-d76-showcase-refresh-f64-suspension-and-privatepublic-release--2026-12-28) and [delivery plan](PLAN.md#d78--v130-showcase-refresh-21-app-hosted-static-redeployment-d74-d76-f64-suspension-doc-hygiene-and-privatepublic-release--2026-12-28).
+
+| Item | Proven in `v1.3.0` (`2026-12-28`) | Remaining boundary |
+|---|---|---|
+| 1-4 Models, reports, Analysts (`01`..`20`) | 20/20 Direct Lake models with `Decision` & `depth_v1_*` measures + offline `src/decision-sample.mjs` parity (`D74b`), 20/20 native PBIR reports (`101` portable visuals), 20/20 published Analysts verified via MCP, and strict zero-inline-style SVG depth tracks (`D74a`) | None |
+| 5-6 Hosted & offline telemetry (`04, 08, 09, 16, 18, 20`) | On-demand Spark/Eventhouse emitters (`F04`, `F08`, `F09_BuildingSensors`, `F16_Emitter`, `F18_Emitter`, `F20_Emitter`) wired to live frames (`D74e`) plus deterministic 10-wave offline replay (`D76c`, `[data-offline-replay]`) | Resume F64 only during live presenter sessions; no capacity keepalive |
+| 7 Twelve V2 Ontologies & SVG Graph | All 12 (`F03, F05, F07, F08, F09, F11, F13, F16, F17, F18, F19, F20_Relationships`) active on `1000000` (`ask_ontology` verified) and rendered locally/connected via interactive SVG Ontology Graph (`src/ontology-graph.mjs`, `D75b`) | None |
+| 8 Private Copilot Studio | All 20 `Invoker` Data Agent tools (`Analyst01`..`Analyst20`) attached to unpublished `Fabric App Demos` ((identifier withheld), `publishedon=null`) | Keep unpublished unless owner explicitly approves publication |
+| 9 Spatial twins, desks, navigation & public repo (`D58`-`D78`) | 20 3D CAD twins + 20/20 bespoke desks (`17` `tw-root` companion desks + `3` live-stream workbenches), `Ctrl+K` Quick Switcher + Prev/Next rail + validated URL scenario deep links (`D76`), `306/306` headless Edge CDP routes (`0` findings), `21/21` Entra-protected WebApps (`HTTP 401`), and sanitized public `FabricAppsDemos` (`0` `check-sanitized.mjs` findings) | Optional `R02`/`R03` blind presenter walkthrough or parked `BACKLOG.md` candidates on owner selection |
+
+## Previous status | 2026-12-27 · v1.2.0 (`D71`-`D73`)
+
+`D71`-`D73` delivered and deployed the `v1.2` expansion (`19 Catastrophe Reinsurance Tower` and `20 Airport Gate Turnaround & De-Icing Twin`) end to end across the local preview and hosted workspace `FabricAppDemos` ((workspace ID withheld)), expanding the gallery to `21` protected `.webapp.fabricapps.net` surfaces (`Home` + `01`..`20`), `40` Decision and Evidence Workbenches, `20` Direct Lake semantic models, `20` PBIR reports, `20` published Data Agents (`Ask Fabric IQ` + MCP + private unpublished Copilot Studio 20-tool draft), `12` active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), and `6` on-demand Spark/Eventhouse telemetry pipelines (`04, 08, 09, 16, 18, 20`). F64 was immediately suspended back to `Paused` after verification. See [D73 evidence](VERIFICATION.md#d73--hosted-fabric-v12-provisioning-19-reinsurance-20-aviation-21-app-deployment-and-F64-suspension), [D71-D72 evidence](VERIFICATION.md#d71-d72--local-v12-build-19-reinsurance-20-aviation-46-suite-test-gate-166-route-edge-visual-gate-and-readmemd-showcase-refresh), and [delivery plan](PLAN.md#d73--hosted-fabric-v12-provisioning-19-reinsurance-20-aviation-21-app-deployment--F64-suspension--2026-12-27).
+
+| Item | Proven in `v1.2.0` (`2026-12-27`) | Remaining boundary |
+|---|---|---|
+| 1-4 Models, reports, Analysts (`01`..`20`) | 20/20 Direct Lake models with `Decision` & `depth_v1_*` measures, 20/20 native PBIR reports, 20/20 published Analysts verified via grounded & refusal MCP, and `demo01`..`demo20` connectors deployed | None |
+| 5-6 Hosted telemetry (`04, 08, 09, 16, 18, 20`) | On-demand Spark/Eventhouse emitters (`F04`, `F08`, `F09_BuildingSensors`, `F16_Emitter`, `F18_Emitter`, `F20_Emitter`) verified with 10 advancing waves and silent/unknown separation | Resume F64 only during live presenter sessions; no capacity keepalive |
+| 7 Twelve V2 Ontologies | All 12 (`F03, F05, F07, F08, F09, F11, F13, F16, F17, F18, F19, F20_Relationships`) authored as V2 TMDL (`1000000`), verified via `ask_ontology`, and deployed with `ontologyStatus: "active"` | None |
+| 8 Private Copilot Studio | All 20 `Invoker` Data Agent tools (`Analyst01`..`Analyst20`) attached to unpublished `Fabric App Demos` ((identifier withheld), `publishedon=null`) | Keep unpublished unless owner explicitly approves publication |
+| 9 Spatial twins, workbenches & gates (`D58`-`D73`) | 20 3D CAD twins + companion physics desks, 40 `Report`/`Detail` workbenches, `920` Node tests + `463` Python tests, `166/166` headless Edge CDP routes (`scripts/visual-gate.mjs` exit `0`), and `21/21` Entra-protected WebApps (`HTTP 401`) | Optional `R02`/`R03` blind presenter walkthrough, sanitized public repo sync (`D39`), or parked `BACKLOG.md` candidates on owner selection |
+
+## Previous status | 2026-12-27 · v1.2 local (`D71`-`D72`) + v1.1 hosted (`D70`)
+
+`D71`-`D72` expanded the local gallery to `20` experiences (`21` surfaces: `Home` + `01`..`20`) by delivering `19 Catastrophe Reinsurance Tower` (Insurance and specialty risk, `Batch + Graph`) and `20 Airport Gate Turnaround & De-Icing Twin` (Aviation and ground operations, `Stream + Graph`), raising the local suite to `40` Decision and Evidence Workbenches, `12` ontology-backed relationship explorers, `6` stream replay pipelines, `920` passing Node checks, `458` Python tests, `166/166` headless Microsoft Edge CDP visual-gate routes, and refreshed `README.md` showcase screenshots while keeping F64 strictly `Paused` (zero cloud cost). On the hosted workspace `FabricAppDemos` ((workspace ID withheld)), `01`..`18` (`19` protected `.webapp.fabricapps.net` surfaces) remain provisioned and Entra-protected from `D70` (`v1.1.0`), with `19` and `20` cloud provisioning parked as proposed wave `D73` pending explicit owner approval. See [D71-D72 evidence](VERIFICATION.md#d71-d72--local-v12-build-19-reinsurance-20-aviation-46-suite-test-gate-166-route-edge-visual-gate-and-readmemd-showcase-refresh), [D70 evidence](VERIFICATION.md#d70--hosted-fabric-v11-provisioning-16-grid-17-pharma-18-telecom-19-app-deployment-and-F64-suspension), and [delivery plan](PLAN.md#d71-d72--local-v12-expansion-19-reinsurance-20-aviation--21-surface-edge-gate--2026-12-26).
+
+| Item | Proven in `v1.2` local (`2026-12-27`) & `v1.1` hosted (`2026-12-26`) | Remaining boundary |
+|---|---|---|
+| 1-4 Models, reports, Analysts (`01`..`20` local; `01`..`18` hosted) | `20` experiences with `96`-row histories, `Decision` & `depth_v1_*` generators (`depth_01`..`depth_20`), and offline Data Agent specs (`analyst.py check` `20/20`); `18/18` hosted Direct Lake models, PBIR reports, and published Analysts live on `FabricAppDemos` | Proposed `D73` hosted Fabric provisioning for `19` & `20` on explicit owner approval |
+| 5-6 Telemetry (`04, 08, 09, 16, 18, 20` local; `04, 08, 09, 16, 18` hosted) | `6` on-demand Spark/Eventhouse emitters (`signals.py selftest` `0`, including `20` `aviation` with silent `GSE-FUEL-07`); `5` hosted emitters verified on `FabricAppDemos` | Resume F64 only during live presenter sessions or approved `D73`; no capacity keepalive |
+| 7 Ontologies (`12` local; `10` hosted active V2) | `12` ontology-backed relationship explorers (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`) verified locally; `10` active V2 Ontologies (`1000000`) verified via `ask_ontology` on `FabricAppDemos` | Author `F19_Relationships` & `F20_Relationships` only if `D73` is approved |
+| 8 Private Copilot Studio | `18` `Invoker` Data Agent tools (`01`..`18`) attached to unpublished `Fabric App Demos` ((identifier withheld), `publishedon=null`) | Keep unpublished unless owner explicitly approves publication; attach `19` & `20` in `D73` |
+| 9 Spatial twins, workbenches & gates (`D58`-`D72`) | `20` 3D CAD twins + companion physics desks, `40` `Report`/`Detail` workbenches, `920` Node tests + `458` Python tests, `166/166` headless Edge CDP routes (`scripts/visual-gate.mjs` exit `0`), refreshed `README.md` screenshots, and `19/19` hosted Entra-protected WebApps (`v1.1.0`) | Optional `D73` hosted `v1.2` provisioning (`19` & `20`), `R02`/`R03` blind presenter walkthrough, or parked `BACKLOG.md` candidates on owner selection |
+
+## Previous status | 2026-12-26 · v1.1 (`D67`-`D70`)
+
+`D67`-`D70` delivered and deployed the `v1.1` non-manufacturing expansion (`16 Grid & BESS Dispatch`, `17 Pharma Cold-Chain Release`, and `18 5G RAN & Fiber Slice Twin`) end to end across the local preview and hosted workspace `FabricAppDemos` ((workspace ID withheld)), expanding the gallery to `19` protected `.webapp.fabricapps.net` surfaces (`Home` + `01`..`18`), `36` Decision and Evidence Workbenches, `18` Direct Lake semantic models, `18` PBIR reports, `18` published Data Agents (`Ask Fabric IQ` + MCP + private unpublished Copilot Studio 18-tool draft), `10` active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18`), and `5` on-demand Spark/Eventhouse telemetry pipelines (`04, 08, 09, 16, 18`). F64 was immediately suspended back to `Paused` after verification. See [D70 evidence](VERIFICATION.md#d70--hosted-fabric-v11-provisioning-16-grid-17-pharma-18-telecom-19-app-deployment-and-F64-suspension), [D68-D69 evidence](VERIFICATION.md#d68-d69--local-v11-build-16-grid-17-pharma-18-telecom-45-suite-test-gate-and-148-route-edge-visual-gate), and [delivery plan](PLAN.md#d70--hosted-fabric-v11-provisioning-16-grid-17-pharma-18-telecom-19-app-deployment--F64-suspension--2026-12-26).
+
+| Item | Proven in `v1.1` (`2026-12-26`) | Remaining boundary |
+|---|---|---|
+| 1-4 Models, reports, Analysts (`01`..`18`) | 18/18 Direct Lake models with `Decision` & `depth_v1_*` measures, 18/18 native PBIR reports, 18/18 published Analysts verified via grounded & refusal MCP, and `demo01`..`demo18` connectors deployed | None |
+| 5-6 Hosted telemetry (`04, 08, 09, 16, 18`) | On-demand Spark/Eventhouse emitters (`F04`, `F08`, `F09_BuildingSensors`, `F16_Emitter`, `F18_Emitter`) verified with 10 advancing waves and silent/unknown separation | Resume F64 only during live presenter sessions; no capacity keepalive |
+| 7 Ten V2 Ontologies | All 10 (`F03, F05, F07, F08, F09, F11, F13, F16, F17, F18_Relationships`) authored as V2 TMDL (`1000000`), verified via `ask_ontology`, and deployed with `ontologyStatus: "active"` | None |
+| 8 Private Copilot Studio | All 18 `Invoker` Data Agent tools (`01`..`18`) attached to unpublished `Fabric App Demos` ((identifier withheld), `publishedon=null`) | Keep unpublished unless owner explicitly approves publication |
+| 9 Spatial twins, workbenches & gates (`D58`-`D70`) | 18 3D CAD twins + companion physics desks, 36 `Report`/`Detail` workbenches, `148/148` headless Edge CDP routes (`scripts/visual-gate.mjs` exit `0`), and `19/19` Entra-protected WebApps (`HTTP 401`) | Optional `R02`/`R03` blind presenter walkthrough, sanitized public repo sync (`D39`), or parked `BACKLOG.md` candidates on owner selection |
+
+## Previous status | 2026-12-25 · v1.0.0
+
+D58-D65 resolved every visual, interaction, strict-CSP, responsive fold and signature-brief gap surfaced by the D57 audit across all 16 apps (`Home` + `01`..`15`). D66 then resumed F64, redeployed all 16 static bundles (`fe4cf37`) to workspace `FabricAppDemos`, verified `rayfin up status` and `16/16` `HTTP 401` Entra gates, immediately suspended F64 back to `Paused`, and cut annotated tag `v1.0.0` (`8662dcb`). See [D66 evidence](VERIFICATION.md#d66--hosted-16-app-static-redeployment-d58-d65-status-verification-and-F64-suspension), [D63-D65 evidence](VERIFICATION.md#d63-d65--signature-spatial-briefs-investigation-desks-enterprise-mosaics-and-121-route-edge-visual-gate) and [delivery plan](PLAN.md#d66--hosted-16-app-static-redeployment-d58-d65-verification-and-F64-suspension--2026-12-24).
+
+| Item | Proven in `v1.0.0` (`2026-12-24` / `2026-12-25`) | Remaining boundary |
+|---|---|---|
+| 1-4 Models, reports, Analysts | 15/15 Direct Lake models with `Decision`, 15/15 native reports, 15/15 published Analysts, and `extractFabricIqAnswer` envelope parsing (`D58`) deployed across all 15 child apps | None |
+| 5-6 Hosted telemetry (`04, 08, 09`) | On-demand Spark/Eventhouse emitters (`F04`, `F08`, `F09_BuildingSensors`), clickable SVG rooms/bays/lines and `CAD / X-Ray / Variance` shaders (`D58`, `D66`) | Resume F64 only during live presenter sessions; no capacity keepalive |
+| 7 Seven V2 Ontologies | All 7 (`F03, F05, F07, F08, F09, F11, F13_Relationships`) bound as V2 TMDL (`1000000`), verified via `ask_ontology`, and deployed with `ontologyStatus: "active"` | None |
+| 8 Private Copilot Studio | All 15 `Invoker` Data Agent tools attached to unpublished `Fabric App Demos` ((identifier withheld), `publishedon=null`); grounded routing and write/PII refusal verified | Keep unpublished unless owner explicitly approves publication |
+| 9 Spatial twins, workbenches & gates (`D58`-`D66`) | Rotatable 3D globe + flat map (`05`), exploded 2-floor BIM + 2D floor plans (`09`), causal Investigation Desk (`03`), Civic Correction Desk (`13`), Consolidation Desk (`01`), Margin Atelier (`12`), strict `style-src 'self'` CSP, `121/121` headless Edge routes (`scripts/visual-gate.mjs` exit `0`), and `16/16` hosted WebApps updated (`v1.0.0`) | Optional `R02`/`R03` blind presenter failure/rollback drills, sanitized public repo sync (`D39`), or `16+` registry extensions on owner selection |
+
+## Previous status | 2026-12-24
+
+D57 closed the portal, V2 Ontology, private Copilot Studio and hosted live-stream items from D56 on workspace `FabricAppDemos`, then audited all 16 apps (`Home` + `01`..`15`) and proposed remediation sprints `D58`-`D65` for owner selection. F64 is `Paused`. See [D57 evidence](VERIFICATION.md#d57--v2-ontologies-private-copilot-studio-15-tool-routing-hosted-stream-runs-and-16-app-audit) and [proposed `D58`-`D65` plan](PLAN.md#d57--portal-closure-and-proposed-d58-d65-remediation-roadmap--2026-12-24).
+
+| Item | Proven on 2026-12-24 | Remaining boundary |
+|---|---|---|
+| 1-4 Models, reports, Analysts | 15/15 Direct Lake models with `Decision`, 15/15 native reports, 15/15 published Analysts verified via MCP | Fix `P0-0` (`Ask Fabric IQ` raw `AskPowerBI` JSON envelope in `src/connected.mjs`) in `D58` and redeploy |
+| 5-6 Hosted telemetry (`04, 08, 09`) | Hosted `Start telemetry` clicks matched new Spark job IDs (`6aebd04d`, `3561d51e`, `176d2c7d`) and 10 OneLake waves (`S20261224T1052Z`, `1053Z`, `1055Z`) with `live`, `silent` and `unknown` states | None for backend pipeline; `D58` adds clickable SVG rooms/bays and `[data-shader]` on `04`/`08`/`09` |
+| 7 Seven V2 Ontologies | All 7 (`F03, F05, F07, F08, F09, F11, F13_Relationships`) authored as V2 TMDL (`1000000`), verified via `ask_ontology` (`isError=false`), and deployed with `ontologyStatus: "active"` | None |
+| 8 Private Copilot Studio | All 15 `Invoker` Data Agent tools attached to unpublished `Fabric App Demos` ((identifier withheld), `publishedon=null`); `03`, `01` and write/PII refusal verified in Studio Preview | Keep unpublished unless owner explicitly approves publication |
+| 9 Visual and UX audit (`D58`-`D65`) | 184-state headless Edge audit + hosted click-through catalogued `P0` (`AskPowerBI` envelope, 3D pin capture, CSP inline styles), `P1` (44 px targets, >= 11 px labels, fold, chart collisions, table clip) and `P2` (brief signature visuals) | Owner selects next sprint (`D58` recommended first); independent presenter blind rehearsal (`R02`) and release sign-off (`R03`) |
+
+## Previous status | 2026-12-23
+
+D50-D55 delivered the visual and interaction batch: 3D CAD system twins on every `Explore`, 30 Decision and Evidence Workbenches, Presenter Flight Decks and refined design tokens. D56 then reconciled Sprints 1-8 and Epic D in one verified pass and suspended F64 afterwards. See [D56 evidence](VERIFICATION.md#d56--sprint-closure-agent-refresh-and-release-readiness-reconciliation).
+
+| Item | Proven on 2026-12-23 | External boundary |
+|---|---|---|
+| 1-3 History, visuals, scenarios | 15/15 Direct Lake models with `Decision`; 15/15 native reports; local `R02` scenario witnesses | Signed-in presenter click-through |
+| 4 Agents and Fabric IQ | 15 published Analysts refreshed with `Decision`; `analyst.py verify` and live MCP grounded and refusal probes 15/15 | None for MCP; Studio below |
+| 5-6 Telemetry | OneLake projections for `04`, `08`, `09`; `09` rebound to `F09_BuildingSensors` and redeployed | Hosted button run while capacity is active |
+| 7 Relationship explorers | 7 model-backed graphs tested; `03` bound to live V2 `F03_Relationships` MCP (`empty-v2`) | V2 entity authoring is portal-only |
+| 8 Studio | `Copy Studio config` exported per app | Tool picker attachment in the private Studio draft |
+| 9 Industry pages | 30 workbenches covered by the local gate and Edge QA | Signed-in click-through |
+| Epic D `R01`-`R03` | `R01` and `R02` local tests; 16/16 apps deployed and Entra-protected (`HTTP 401`); `R03` recommendation recorded | Independent presenter rehearsal; owner release decision |
+
+Recommendation: ready for presenter-led rehearsals once F64 is resumed for a session. Publication and release are owner decisions. No capacity keepalive.
+
 ## Current direction | 2026-12-19
 
 The approved batch replaces the original delivery order below. See the [development map](DEVELOPMENT-MAP.md) for individual routes and [verification](VERIFICATION.md) for observed service results.

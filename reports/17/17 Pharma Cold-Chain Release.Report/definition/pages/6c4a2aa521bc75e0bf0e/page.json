@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "6c4a2aa521bc75e0bf0e",
+  "displayName": "Pharma Cold-Chain Release",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F2F6FC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "592de582c71f2055f1a1",
+      "target": "eda79b1bb49f6d79de03",
+      "type": "NoFilter"
+    },
+    {
+      "source": "41155fbf7686bdc5ba8d",
+      "target": "592de582c71f2055f1a1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "41155fbf7686bdc5ba8d",
+      "target": "eda79b1bb49f6d79de03",
+      "type": "NoFilter"
+    },
+    {
+      "source": "eda79b1bb49f6d79de03",
+      "target": "592de582c71f2055f1a1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "eda79b1bb49f6d79de03",
+      "target": "41155fbf7686bdc5ba8d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "eda79b1bb49f6d79de03",
+      "target": "25da7efd510f71abb1cf",
+      "type": "NoFilter"
+    },
+    {
+      "source": "25da7efd510f71abb1cf",
+      "target": "592de582c71f2055f1a1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "25da7efd510f71abb1cf",
+      "target": "41155fbf7686bdc5ba8d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "25da7efd510f71abb1cf",
+      "target": "eda79b1bb49f6d79de03",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "09 Building Digital Twin"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "410d0652-5f08-585d-b7d6-b4d59e74d95b"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "20 Airport Gate Turnaround & De-Icing Twin"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9bafeb74-4121-553c-8fcc-af3f5d63cfd0"
+  }
+}

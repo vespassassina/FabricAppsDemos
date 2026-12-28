@@ -2,7 +2,8 @@
 from delta.tables import DeltaTable
 
 context = notebookutils.runtime.context
-if context['currentWorkspaceId'] != workspace or context['defaultLakehouseId'] != sources['02'][0]:
+expected_default = globals().get('default_lakehouse') or next(iter(sources.values()))[0]
+if context['currentWorkspaceId'] != workspace or context['defaultLakehouseId'] != expected_default:
     raise ValueError('This seed belongs to a different gallery. Check the notebook binding.')
 
 for code, (lake, entity, schema, rows) in sources.items():

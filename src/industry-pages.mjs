@@ -1,6 +1,8 @@
-﻿// The 30 industry pages (Report and Detail for each of the 15 demos). Each run() reads only the model
+﻿// The 40 industry pages (Report and Detail for each of the 20 demos). Each run() reads only the model
 // it is given and returns the finding, a visual and the evidence rows from the same selection.
-import { compact, columns, dumbbell, fmt, heat, hbars, hstack, lines, pareto, sgn, strips, tiles, timeline, waterfall } from './industry-visuals.mjs';
+import { compact, columns, dumbbell, fmt, heat, hbars, hstack, lines, pareto, sgn, strips, table, tiles, timeline, waterfall } from './industry-visuals.mjs';
+import { computeApparentMva, computeUsableBessMwh, evaluateLotEligibility, evaluateSliceWindow } from './v11-data.mjs';
+import { AIRCRAFT_TYPES, AVIATION_SEED, buildBordereau, computeTurnCpm, evaluateHoldover, evaluateStandFit, evaluateTower, utcAt } from './v12-data.mjs';
 
 const sum = a => a.reduce((x, y) => x + y, 0);
 const mean = a => sum(a) / (a.length || 1);
@@ -9,7 +11,8 @@ const pc = bp => `${fmt(bp / 100)}%`;
 const money = c => Math.abs(c / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eur = c => `${c < 0 ? '−' : ''}€${money(c)}`;
 const seur = c => `${c < 0 ? '−' : c > 0 ? '+' : ''}€${money(c)}`;
-const ceur = c => `€${compact.format(c / 100)}`;
+const ceur = c => `${c < 0 ? '−' : ''}€${compact.format(Math.abs(c / 100))}`;
+const eurVal = (v, digits = 0) => `${v < 0 ? '−' : ''}€${fmt(Math.abs(v), digits)}`;
 const share = (n, d) => d ? `${fmt(100 * n / d)}%` : 'Unknown';
 const sortBy = (a, f) => [...a].sort((x, y) => f(x) - f(y));
 const worst = (a, f) => sortBy(a, f)[0];
@@ -57,7 +60,7 @@ function barReport({ name, ask, unit, unitLabel, lowerIsBetter, windows, noun, d
 }
 
 // Shared Report page: lines per category with one highlighted, last six periods in the table.
-function lineReport({ name, ask, control, unit, map = v => v, goal = r => r.target, digits = 1, direction = 'Target' }) {
+function lineReport({ name, ask, control, unit, map = v => v, goal = r => r.target, digits = 1, direction = 'Target', unitSuffix = '' }) {
   return {
     name, ask,
     controls: [{ label: control, options: d => catsOf(d.hist) }],
@@ -72,7 +75,7 @@ function lineReport({ name, ask, control, unit, map = v => v, goal = r => r.targ
         period: `${periods[0]} to ${periods.at(-1)}`,
         finding: `${category} ${unit} is ${fmt(map(last.value), digits)} in ${last.period} against ${fmt(map(goal(last)), digits)} ${direction.toLowerCase()}` +
           `${year ? `, ${sgn(map(last.value) - map(year.value), digits)} on ${year.period}` : ''}.`,
-        svg: lines(series, periods, `${name}: ${unit} over time, ${category} highlighted`, { target: mean(rows.map(r => map(goal(r)))), digits }),
+        svg: lines(series, periods, `${name}: ${unit} over time, ${category} highlighted`, { target: mean(rows.map(r => map(goal(r)))), digits, unitSuffix }),
         head: ['Period', unit, direction, 'Gap'],
         rows: rows.slice(-6).map(r => [r.period, fmt(map(r.value), digits), fmt(map(goal(r)), digits), sgn(map(r.value) - map(goal(r)), digits)]),
       };
@@ -85,10 +88,77 @@ const add = (id, report, detail) => { pages[id] = { report, detail }; };
 
 // 01 Executive: signed close read through the finance model; the local edition uses a labelled sample.
 const MONTHS_01 = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+// Local Detail: the family selection narrows the account trail only; the finding and waterfall stay fixed.
+async function executiveTrail(d, month, version, family) {
+  if (family !== 'All' && !d.families.includes(family)) throw new Error(`Unknown account family: ${family}`);
+  const { close, accounts } = await d.accounts(month, version);
+  const archived = version === 'Original';
+  const bridge = [{ label: 'Plan', value: close.planCents, total: true },
+    ...close.steps.map(s => ({ label: s.family, value: s.gapCents })),
+    { label: 'Actual', value: close.actualCents, total: true }];
+  const label = `${version} plan to actual in EUR for ${month}`;
+  return {
+    period: `${month} close · run ${close.runId} · ${archived ? 'Original, archived synthetic comparison' : 'Approved plan'}`,
+    finding: `${version} plan ${eur(close.planCents)}, actual ${eur(close.actualCents)}, gap ${seur(close.gapCents)} in ${month}.`,
+    svg: `<div class="ip-bridge">${waterfall(bridge, label, ceur)}` +
+      table(label, ['Step', 'Amount'], bridge.map(s => [s.label, s.total ? eur(s.value) : seur(s.value)])) + '</div>',
+    head: ['Account', 'Family', 'Plan', 'Actual', 'Gap'],
+    rows: accounts.filter(a => family === 'All' || a.family === family)
+      .map(a => [`${a.code} ${a.name}`, a.family, eur(a.planCents), eur(a.actualCents), seur(a.gapCents)]),
+  };
+}
+
+// Local Report (D42): regional offsets lead to the channel units of one region, then to that unit's 36 accounts.
+async function executiveLedger(d, month, region, channel, period) {
+  const out = await d.ledger(month, region, channel, period);
+  const scope = [region === 'All' ? 'All regions' : region, channel === 'All' ? 'all channels' : channel].join(' · ');
+  const span = period === 'Month' ? month : `January to ${month}`;
+  const label = `${scope}, plan to actual in EUR for ${span}`;
+  const bridge = [{ label: 'Plan', value: out.planCents, total: true },
+    ...out.families.map(f => ({ label: f.family, value: f.gapCents })),
+    { label: 'Actual', value: out.actualCents, total: true }];
+  const bps = v => v == null ? 'Unknown' : fmt(v, 1);
+  const move = (a, p) => a == null || p == null ? 'Unknown' : sgn(a - p, 1);
+  const cmp = (a, p) => `${ceur(a)} vs ${ceur(p)}`;
+  const oneOff = out.accounts.find(a => a.code === '6490');
+  const level = region === 'All' ? 'region' : channel === 'All' ? 'unit' : 'account';
+  const groups = level === 'account' ? [] : [...Map.groupBy(out.units, u => level === 'region' ? u.region : u.channel)].map(([name, own]) => {
+    const total = key => sum(own.map(u => u[key]));
+    const row = { name, plan: total('planCents'), actual: total('actualCents'), pv: total('planVolumeCents'), av: total('actualVolumeCents'), pn: total('planNetCents'), an: total('actualNetCents') };
+    return { ...row, gap: row.actual - row.plan };
+  }).sort((a, b) => a.gap - b.gap);
+  const rows = level === 'account'
+    ? out.accounts.map(a => [`${a.code} ${a.name}`, a.family, eur(a.planCents), eur(a.actualCents), seur(a.gapCents)])
+    : groups.map(g => [{ text: g.name, drill: [level === 'region' ? 1 : 2, g.name] }, eur(g.plan), eur(g.actual), seur(g.gap),
+      cmp(g.av, g.pv), `${bps(g.av ? g.an * 1e4 / g.av : null)} vs ${bps(g.pv ? g.pn * 1e4 / g.pv : null)}`]);
+  const facts = table('Processed EUR is customer payments, not income', ['Measure', 'Approved', 'Actual', 'Gap'], [
+    ['Contribution', eur(out.planCents), eur(out.actualCents), seur(out.gapCents)],
+    ['Processed EUR', ceur(out.planVolumeCents), ceur(out.actualVolumeCents), `${out.actualVolumeCents < out.planVolumeCents ? '−' : '+'}${ceur(Math.abs(out.actualVolumeCents - out.planVolumeCents))}`],
+    ['Net fee yield (bps)', bps(out.planYieldBps), bps(out.actualYieldBps), move(out.actualYieldBps, out.planYieldBps)],
+    ['One-off service charge (6490)', eur(oneOff.planCents), eur(oneOff.actualCents), seur(oneOff.gapCents)]]);
+  return {
+    period: `${span} · approved plan · local synthetic ledger`,
+    finding: `${scope}: plan ${eur(out.planCents)}, actual ${eur(out.actualCents)}, gap ${seur(out.gapCents)}. ` +
+      `Processed ${ceur(out.actualVolumeCents)} against ${ceur(out.planVolumeCents)}, net fee yield ${bps(out.actualYieldBps)} against ${bps(out.planYieldBps)} bps.` +
+      `${oneOff.actualCents ? ` Contribution includes a one-off service charge of ${seur(oneOff.actualCents)}, separate from net fee yield.` : ''}`,
+    svg: `<div class="ip-bridge">${waterfall(bridge, label, ceur)}` +
+      table(label, ['Step', 'Amount'], bridge.map(s => [s.label, s.total ? eur(s.value) : seur(s.value)])) + `</div><div class="ip-yield">${facts}</div>`,
+    head: level === 'account' ? ['Account', 'Family', 'Plan', 'Actual', 'Gap']
+      : [level === 'region' ? 'Region' : 'Channel unit', 'Plan', 'Actual', 'Gap', 'Processed EUR (A vs P)', 'Yield bps (A vs P)'],
+    rows,
+  };
+}
+
 add('01', {
   name: 'Regional variance waterfall', ask: 'Which region moved the close away from plan?',
-  controls: [{ label: 'Month', options: MONTHS_01 }],
-  run: async (d, [month]) => {
+  // Local models carry the 24-month ledger; connected models keep the approved six-month close and Month only.
+  controls: [{ label: 'Month', options: d => d.closedMonths ?? MONTHS_01, picker: true },
+    { label: 'Region', options: d => [...d.regions, 'All'], local: true },
+    { label: 'Channel', options: d => [...d.channels, 'All'], local: true },
+    { label: 'Period', options: ['Year to date', 'Month'], local: true }],
+  reset: [1, 2, 3],
+  run: async (d, [month, region, channel, period]) => {
+    if (d.ledger) return executiveLedger(d, month, region, channel, period);
     const { close, cells } = await d.month(month, true);
     const regions = sortBy([...new Set(cells.map(c => c.region))].map(region => {
       const own = cells.filter(c => c.region === region);
@@ -106,8 +176,12 @@ add('01', {
   },
 }, {
   name: 'Monthly close and offsetting movements', ask: 'Which accounts offset each other in the close?',
-  controls: [{ label: 'Month', options: MONTHS_01 }],
-  run: async (d, [month]) => {
+  controls: [{ label: 'Month', options: MONTHS_01 },
+    { label: 'Budget version', options: d => d.versions, local: true },
+    { label: 'Account family', options: d => [...d.families, 'All'], local: true }],
+  run: async (d, [month, version, family]) => {
+    // Connected models have no revisions or accounts: they keep the approved close and the Month control.
+    if (d.accounts) return executiveTrail(d, month, version, family);
     const { close } = await d.month(month, false);
     const favourable = sum(close.steps.filter(s => s.gapCents > 0).map(s => s.gapCents));
     const adverse = sum(close.steps.filter(s => s.gapCents < 0).map(s => s.gapCents));
@@ -158,7 +232,7 @@ add('02', {
   controls: [{ label: 'Measure', options: ['People', 'Cost', 'FTE'] }],
   run: (d, [measure]) => {
     const value = r => measure === 'People' ? r.Close : measure === 'Cost' ? r.Cost / 100 : r.ClosingTicks / 40;
-    const text = v => measure === 'Cost' ? `€${compact.format(v)}` : fmt(v, measure === 'FTE' ? 2 : 0);
+    const text = v => measure === 'Cost' ? `${v < 0 ? '−' : ''}€${compact.format(Math.abs(v))}` : fmt(v, measure === 'FTE' ? 2 : 0);
     const digits = measure === 'FTE' ? 2 : 0;
     const scopes = Object.keys(SCOPES).map(scope => {
       const [before, now] = HR_MONTHS.map(m => hrRow(d, scope, m));
@@ -302,7 +376,7 @@ add('06', lineReport({ name: 'Commodity exposure curves', ask: 'How is exposure 
     const base = value(0, 0);
     return {
       period: 'Shocks applied to the closing mark and the EUR per USD rate',
-      finding: `${book} closes at €${fmt(base, 0)}. Across the grid it ranges from €${fmt(low, 0)} to €${fmt(high, 0)}.`,
+      finding: `${book} closes at ${eurVal(base, 0)}. Across the grid it ranges from ${eurVal(low, 0)} to ${eurVal(high, 0)}.`,
       svg: heat(fx.map(f => `FX ${sgn(f, 0)}%`), prices.map(p => `${sgn(p, 0)}%`), (rr, c) => ({ text: fmt(value(prices[c], fx[rr]), 0), level: level(value(prices[c], fx[rr])) }),
         `Closing EUR value of ${book} by price and FX shock`, [2, 2]),
       head: ['FX shock', ...prices.map(p => `Price ${sgn(p, 0)}%`)],
@@ -407,7 +481,7 @@ add('09', barReport({ name: 'Vacant energy by room type', ask: 'Which room types
 });
 
 // 10 Hospital
-add('10', lineReport({ name: 'Ward occupancy trends', ask: 'Which wards run hot or cold?', control: 'Ward', unit: 'usable occupancy %', map: v => v / 100 }), {
+add('10', lineReport({ name: 'Ward occupancy trends', ask: 'Which wards run hot or cold?', control: 'Ward', unit: 'usable occupancy %', map: v => v / 100, unitSuffix: '%' }), {
   name: 'Staffed, blocked and usable beds', ask: 'Which wards have usable spare beds?',
   controls: [{ label: 'Hour', options: ['8', '9'] }],
   run: (d, [hour]) => {
@@ -440,9 +514,14 @@ add('11', {
     const below = stats.map(s => s.rows.filter(r => r.value < r.target).length);
     const worstIndex = below.indexOf(Math.max(...below));
     return {
-      period: `${periods[0]} to ${periods.at(-1)} · hatched columns are under the floor`,
+      period: `${periods[0]} to ${periods.at(-1)} · net balance against the 0-unit floor`,
       finding: `${stats[worstIndex].category} sat below its floor in ${below[worstIndex]} of the last ${w}.`,
-      svg: strips(stats.map(s => ({ name: s.category, values: s.rows.map(r => r.value), target: s.target })), periods.map(p => p.slice(2)), 'Net units by item against the floor'),
+      svg: lines(
+        stats.map((s, i) => ({ name: s.category, values: s.rows.map(r => r.value), sel: i === worstIndex })),
+        periods,
+        'Net units by item against the floor',
+        { target: stats[0]?.target ?? 0, digits: 0 },
+      ),
       head: ['Item', 'Latest', 'Lowest', 'Floor', 'Months below'],
       rows: stats.map((s, i) => [s.category, fmt(s.rows.at(-1).value, 0), fmt(Math.min(...s.rows.map(r => r.value)), 0), fmt(s.target, 0), below[i]].map(String)),
     };
@@ -486,7 +565,7 @@ add('12', {
     const last = rows.at(-1);
     return {
       period: `${periods[0]} to ${periods.at(-1)} · EUR k`,
-      finding: `${category} contributes €${fmt(last.mine.value, 0)}k in ${last.p}, ${share(last.mine.value, last.total)} of the total and ${sgn(last.mine.value - last.mine.target, 0)} against target.`,
+      finding: `${category} contributes ${eurVal(last.mine.value, 0)}k in ${last.p}, ${share(last.mine.value, last.total)} of the total and ${sgn(last.mine.value - last.mine.target, 0)} against target.`,
       svg: hstack(rows.map(r => ({ label: r.p, total: fmt(r.total, 0), segs: [{ v: r.mine.value, cls: 'bar-a', text: fmt(r.mine.value, 0) }, { v: r.total - r.mine.value, cls: 'bar-n' }] })),
         `Monthly contribution, ${category} against the other categories`, undefined, 24),
       head: ['Month', category, 'Target', 'Gap', 'Share of total'],
@@ -617,7 +696,298 @@ add('15', barReport({ name: 'Shift throughput comparison', ask: 'Which shift del
   },
 });
 
+// 16 Grid & BESS Dispatch
+add('16', barReport({
+  name: 'Feeder apparent MVA thermal load',
+  ask: 'Which distribution feeder is exceeding its true apparent MVA conductor rating?',
+  unit: 'pct of MVA rating',
+  unitLabel: 'Apparent load %',
+  lowerIsBetter: true,
+  windows: [6, 12, 24],
+  noun: 'months',
+  digits: 1,
+  fmtValue: v => `${fmt(v / 100, 1)}%`,
+}), {
+  name: 'BESS FCR reserve & dispatch window',
+  ask: 'How much peak-shaving MWh remains above the contracted FCR reserve floor?',
+  controls: [{ label: 'SCADA cut', options: ['18:15', '17:30'] }, { label: 'FCR floor', options: ['20% FCR floor', '40% FCR floor'] }],
+  run: (d, [cut, floorLabel]) => {
+    const fcrFloorPct = floorLabel.startsWith('40') ? 40 : 20;
+    const slice = d.rows.filter(r => r.Cut === cut);
+    const soePct = slice[0]?.BessSOE ?? 62;
+    const usableMwh = computeUsableBessMwh({ soePct, capacityMwh: 20, fcrFloorPct, minHardwareSocPct: 12, dischargeEfficiency: 0.92 });
+    const feeders = slice.map(r => {
+      if (r.ActiveKW === null || r.ReactiveKVAR === null) {
+        return { ...r, mva: null, rated: r.RatedKVA / 1000, pctLoad: null, status: 'Unknown (RTU silent)' };
+      }
+      const mva = computeApparentMva(r.ActiveKW / 1000, r.ReactiveKVAR / 1000);
+      const rated = r.RatedKVA / 1000;
+      const pctLoad = (mva / rated) * 100;
+      const status = pctLoad >= 100 ? 'Thermal overload' : r.Order !== 'None' ? `Curtailed (${r.Order})` : 'Within rating';
+      return { ...r, mva, rated, pctLoad, status };
+    });
+    const known = feeders.filter(f => f.pctLoad !== null);
+    const hot = worst(known, f => -f.pctLoad);
+    return {
+      period: `SCADA cut ${cut} CET · ${fcrFloorPct}% FCR floor · synthetic replay`,
+      finding: `${hot.Feeder} reaches ${fmt(hot.mva, 1)} MVA (${fmt(hot.pctLoad, 0)}% of ${fmt(hot.rated, 0)} MVA rating; active-only reads ${fmt((hot.ActiveKW / 1000 / hot.rated) * 100, 0)}%). Usable BESS above ${fcrFloorPct}% FCR + 12% hardware floor is ${fmt(usableMwh, 2)} MWh; ${feeders.length - known.length} silent RTU stays Unknown.`,
+      svg: tiles(feeders.map(f => ({
+        title: `${f.Feeder} · ${f.Bus}`,
+        lines: f.mva === null
+          ? ['? RTU silent (> 5 min)', `Rated ${fmt(f.rated, 0)} MVA`, 'Withheld from headroom']
+          : [`${fmt(f.mva, 1)} / ${fmt(f.rated, 0)} MVA (${fmt(f.pctLoad, 0)}%)`, `Active ${fmt(f.ActiveKW / 1000, 1)} MW · Reactive ${fmt(f.ReactiveKVAR / 1000, 1)} MVAr`, f.status],
+        unknown: f.mva === null,
+        bar: f.pctLoad === null ? null : Math.min(100, f.pctLoad),
+        cls: (f.pctLoad ?? 0) >= 100 ? 'warn' : '',
+      })), `Substation feeder thermal state at ${cut}`, 2),
+      head: ['Feeder', 'Bus', 'Active MW', 'Reactive MVAr', 'Apparent MVA', 'Loading', 'State'],
+      rows: feeders.map(f => [
+        f.Feeder,
+        f.Bus,
+        f.ActiveKW === null ? 'Unknown' : fmt(f.ActiveKW / 1000, 1),
+        f.ReactiveKVAR === null ? 'Unknown' : fmt(f.ReactiveKVAR / 1000, 1),
+        f.mva === null ? 'Unknown' : fmt(f.mva, 1),
+        f.pctLoad === null ? 'Unknown' : `${fmt(f.pctLoad, 0)}%`,
+        f.status,
+      ]),
+    };
+  },
+});
+
+// 17 Pharma Cold-Chain Release
+add('17', barReport({
+  name: 'Biologics lane excursion review',
+  ask: 'Which cold-chain shipping lane accumulates the highest out-of-refrigeration minutes?',
+  unit: 'minutes above 8 °C',
+  unitLabel: 'TOR minutes',
+  lowerIsBetter: true,
+  windows: [6, 12, 24],
+  noun: 'months',
+  digits: 0,
+}), {
+  name: 'Arrhenius MKT & custody genealogy',
+  ask: 'Which biologics lots qualify for QP release under Kelvin MKT, cumulative TOR, and NIST calibration?',
+  controls: [{ label: 'TOR cap', options: ['24 hours', '16 hours'] }],
+  run: (d, [capLabel]) => {
+    const maxCumulativeTorHours = capLabel.startsWith('16') ? 16 : 24;
+    const lotIds = [...new Set(d.rows.map(r => r.Lot))];
+    const lots = lotIds.map(lotId => {
+      const lotRows = d.rows.filter(r => r.Lot === lotId);
+      const legs = lotRows.map(r => ({
+        legId: r.Leg,
+        intervalHours: 1,
+        tempsC: [...Array(r.HoursAt5C).fill(4.8), ...Array(r.HoursAt11C).fill(10.8), ...(r.MinDeciC !== null && r.MinDeciC < 20 ? [r.MinDeciC / 10] : [])],
+        certValid: r.CertValid === 1,
+        gapHours: r.GapMinutes / 60,
+      }));
+      const ev = evaluateLotEligibility({
+        lotId,
+        protocol: { minAllowedC: 2, maxAllowedC: 8, mktLimitC: 8, maxCumulativeTorHours, freezeFloorC: 0.5 },
+        legs,
+      });
+      return { lotId, product: lotRows[0].Product, legCount: legs.length, ...ev };
+    });
+    const eligible = lots.filter(l => l.state === 'Eligible').length;
+    const breached = lots.filter(l => l.state === 'Breach').length;
+    const quarantined = lots.filter(l => l.state.startsWith('Unknown')).length;
+    return {
+      period: `Full custody chain · ${maxCumulativeTorHours} h cumulative TOR cap · Ea 83.144 kJ/mol`,
+      finding: `${eligible} of ${lots.length} lots eligible for QP release; ${breached} breached stability (cumulative cross-leg TOR or sub-zero freeze floor) and ${quarantined} quarantined Unknown due to expired NIST logger calibration.`,
+      svg: tiles(lots.map(l => ({
+        title: `${l.lotId} · ${l.product}`,
+        lines: l.mktC === null
+          ? ['? Quarantined (Unknown)', l.reason, `${l.legCount} custody legs`]
+          : [`${l.state} · MKT ${fmt(l.mktC, 2)} °C`, `Cumulative TOR ${fmt(l.torHours, 1)} / ${maxCumulativeTorHours} h · min ${fmt(l.minTempC, 1)} °C`, l.reason],
+        unknown: l.mktC === null,
+        bar: l.torHours === null ? null : Math.min(100, (l.torHours / maxCumulativeTorHours) * 100),
+        cls: l.state === 'Breach' ? 'warn' : '',
+      })), `Lot disposition review (${maxCumulativeTorHours} h TOR cap)`, 2),
+      head: ['Lot', 'Product', 'MKT (°C)', 'Cumulative TOR', 'Min (°C)', 'Disposition', 'Basis'],
+      rows: lots.map(l => [
+        l.lotId,
+        l.product,
+        l.mktC === null ? 'Unknown' : fmt(l.mktC, 2),
+        l.torHours === null ? 'Unknown' : `${fmt(l.torHours, 1)} h`,
+        l.minTempC === null ? 'Unknown' : fmt(l.minTempC, 1),
+        l.state,
+        l.reason,
+      ]),
+    };
+  },
+});
+
+// 18 5G RAN & Fiber Slice Twin
+add('18', lineReport({
+  name: 'URLLC slice p99 SLA monitor',
+  ask: 'Which metro fiber span is breaching the 10 ms URLLC 99th-percentile latency ceiling?',
+  control: 'Span',
+  unit: 'pooled p99 ms',
+  digits: 1,
+  direction: 'SLA ceiling',
+}), {
+  name: 'Shared transport vs RF isolation',
+  ask: 'Is the URLLC slice breach caused by shared DWDM fiber congestion or local radio interference?',
+  controls: [{ label: 'Window', options: ['09:20', '09:05'] }, { label: 'Ring route', options: ['Primary Span-N2', 'Reroute Span-S1'] }],
+  run: (d, [win, routeLabel]) => {
+    const reroute = routeLabel.startsWith('Reroute');
+    const slice = d.rows.filter(r => r.Window === win);
+    const spans = [...new Set(slice.map(r => r.Span))].map(id => {
+      const sample = slice.find(r => r.Span === id);
+      return { id, utilPct: reroute && id === 'Span-N2' ? 54 : (sample?.SpanUtil ?? 50), queueDelayMs: reroute && id === 'Span-N2' ? 1.2 : 9.2 };
+    });
+    const sectors = slice.map(r => ({
+      id: r.Sector,
+      name: r.Sector,
+      spanId: reroute && r.Span === 'Span-N2' ? 'Span-S1' : r.Span,
+      sinrDb: r.SinrDeciDB === null ? null : r.SinrDeciDB / 10,
+      prbPct: 60,
+      telemetryState: r.SinrDeciDB === null ? 'silent' : 'live',
+      maintenanceId: r.Maint === 'None' ? null : r.Maint,
+      breachMinutes: r.BreachMin,
+      bins: r.SinrDeciDB === null ? [] : reroute && r.Span === 'Span-N2'
+        ? [{ upperMs: 4, count: 400 }, { upperMs: 8, count: 98 }, { upperMs: 12, count: 2 }]
+        : [{ upperMs: 4, count: r.Bin4ms }, { upperMs: 8, count: r.Bin8ms }, { upperMs: 16, count: r.Bin16ms }],
+    }));
+    const ev = evaluateSliceWindow({ slaP99Ms: 10, sectors, spans });
+    return {
+      period: `TWAMP window ${win} CET · ${routeLabel} · zero subscriber PII`,
+      finding: `Pooled URLLC p99 is ${ev.summary.networkPooledP99Ms ?? 'Unknown'} ms with ${ev.summary.slaBreachCount} active SLA breach(es). Planned maintenance MW-409 contributes 0 billable minutes; silent gNodeB stays Unknown.`,
+      svg: tiles(ev.sectors.map(s => ({
+        title: `${s.name} · ${s.spanId}`,
+        lines: s.p99Ms === null
+          ? ['? TWAMP collector silent', 'Withheld from pooled p99', 'Never coerced to 0 ms']
+          : [`p99 ${fmt(s.p99Ms, 1)} ms · SINR ${fmt(s.sinrDb, 1)} dB`, s.faultDomain, `Billable breach: ${s.billableBreachMinutes} min`],
+        unknown: s.p99Ms === null,
+        bar: s.p99Ms === null ? null : Math.min(100, (s.p99Ms / 16) * 100),
+        cls: s.state === 'SLA breach' ? 'warn' : '',
+      })), `URLLC slice fault-domain isolation at ${win}`, 2),
+      head: ['Sector', 'Span', 'Pooled p99', 'Radio SINR', 'Fault domain', 'Billable min', 'State'],
+      rows: ev.sectors.map(s => [
+        s.name,
+        s.spanId,
+        s.p99Ms === null ? 'Unknown' : `${fmt(s.p99Ms, 1)} ms`,
+        s.sinrDb === null ? 'Unknown' : `${fmt(s.sinrDb, 1)} dB`,
+        s.faultDomain,
+        s.billableBreachMinutes === null ? 'Withheld' : String(s.billableBreachMinutes),
+        s.state,
+      ]),
+    };
+  },
+});
+
+// 19 Catastrophe Reinsurance Tower
+add('19', {
+  name: 'Layer Erosion',
+  ask: 'Which treaty layers attach once the hours clause splits the storm and quota share is netted?',
+  controls: [{ label: 'Hours clause', options: ['168 h', '72 h'] }, { label: 'Loss stress', options: ['0%', '+10%', '+20%'] }],
+  run: (d, [clauseLabel, stressLabel]) => {
+    const clauseH = clauseLabel.startsWith('72') ? 72 : 168;
+    const stressPct = count(stressLabel.replace('+', ''));
+    const t = evaluateTower({ clauseH, stressPct });
+    const steps = [...t.layers.map(l => ({ label: l.id, value: l.cededEurM })),
+      { label: 'Ceded', value: t.totalCededEurM, total: true },
+      { label: 'Reinstatement', value: -t.reinstatementPremEurM },
+      { label: 'Net benefit', value: t.netBenefitEurM, total: true }];
+    const occ = t.occurrences.map(o => `${fmt(o.netSubjectEurM, 0)}`).join(', ');
+    const l4 = t.layers[3];
+    return {
+      period: `WS-EIRA · ${clauseH} h clause · loss stress ${stressLabel} · EUR m`,
+      finding: `${t.occurrences.length} occurrence(s) net ${occ} EUR m after 30% quota share cede ${fmt(t.totalCededEurM, 2)} EUR m; reinstatement premium ${fmt(t.reinstatementPremEurM, 2)} EUR m leaves ${fmt(t.netBenefitEurM, 2)} EUR m. ` +
+        (l4.status === 'Unknown' ? `L4 stays Unknown: CZ-03 surge is unmodelled (headroom ${fmt(l4.headroomNetEurM, 0)} EUR m net).` : `L4 is ${l4.status}.`),
+      svg: waterfall(steps, `Layer erosion for ${clauseH} h clause`, v => fmt(v, 2)),
+      head: ['Layer', 'Attachment', 'Ceded', 'Reinstatement premium', 'Aggregate left', 'Status'],
+      rows: t.layers.map(l => [l.id, fmt(l.attachmentEurM, 0), fmt(l.cededEurM, 2), fmt(l.reinstatementPremEurM, 2), fmt(l.aggregateLeftEurM, 0), l.status]),
+    };
+  },
+}, {
+  name: 'Bordereau Audit',
+  ask: 'Which unverified geocodes keep a layer Unknown instead of zero?',
+  controls: [{ label: 'Zone', options: ['All zones', 'CZ-03', 'CZ-04'] }],
+  run: (d, [zone]) => {
+    const b = buildBordereau();
+    const zones = b.zones.map(z => {
+      const rs = b.risks.filter(r => r.zoneId === z.zoneId);
+      const bad = rs.filter(r => r.geocodeStatus === 'unverified');
+      return { ...z, risks: rs.length, bad: bad.length, sum: sum(bad.map(r => r.sumInsuredEurM)) };
+    });
+    const shown = zone === 'All zones' ? zones : zones.filter(z => z.zoneId === zone);
+    const t = evaluateTower();
+    return {
+      period: `1,200 synthetic bordereau risks · ${zone} · zero policyholder PII`,
+      finding: `${b.unverified.count} unverified geocodes (${fmt(b.unverified.sumInsuredEurM, 0)} EUR m insured) in ${b.unverified.zones.join(' and ')} keep L4 Unknown with ${fmt(t.layers[3].headroomNetEurM, 0)} EUR m net headroom, not 0 EUR m final.`,
+      svg: tiles(shown.map(z => ({
+        title: `${z.zoneId} · ${z.basin}`,
+        lines: z.bad ? [`${z.bad} unverified of ${z.risks}`, `${fmt(z.sum, 0)} EUR m insured`, 'Unknown until geocoded'] : [`${z.risks} risks verified`, '0 unverified', 'Modelled'],
+        unknown: z.bad > 0,
+        bar: (100 * z.bad) / z.risks,
+        cls: '',
+      })), `Bordereau geocode audit, ${zone}`, 2),
+      head: ['Zone', 'Basin', 'Risks', 'Unverified', 'Unverified sum insured'],
+      rows: shown.map(z => [z.zoneId, z.basin, String(z.risks), String(z.bad), `${fmt(z.sum, 0)} EUR m`]),
+    };
+  },
+});
+
+// 20 Airport Gate Turnaround & De-Icing Twin
+const hhmm = iso => `${iso.slice(11, 16)}Z`;
+const dsg = n => n > 0 ? `+${n}` : String(n);
+add('20', {
+  name: 'Slot Risk',
+  ask: 'Which departures will miss slot tolerance, and is the cause the critical path or holdover expiry?',
+  controls: [{ label: 'Task delay', options: ['None', 'Catering +9 min', 'Fuel +6 min'] }, { label: 'Taxi queue', options: ['0 min', '+3 min', '+4 min'] }],
+  run: (d, [delayLabel, queueLabel]) => {
+    const cpm = computeTurnCpm({ delays: delayLabel.startsWith('Catering') ? { catering: 9 } : delayLabel.startsWith('Fuel') ? { fuel: 6 } : {} });
+    const s = AVIATION_SEED.deice;
+    const h = evaluateHoldover({ ...s, queueMin: count(queueLabel.replace('+', '')) });
+    const flights = [
+      { flight: 'DEP-417', etot: hhmm(cpm.etotUtc), delta: cpm.ctotDeltaMin, ok: cpm.compliant, cause: cpm.compliant ? 'On slot' : 'Critical path' },
+      { flight: 'DEP-522', etot: hhmm(h.etotUtc), delta: h.ctotDeltaMin, ok: h.compliant, cause: h.expired ? 'Holdover expired + re-spray' : 'On slot' },
+      { flight: 'DEP-438', etot: 'Unknown', delta: null, ok: null, cause: 'Unknown (GSE-FUEL-07 silent)' },
+    ];
+    const breaches = flights.filter(f => f.ok === false).length;
+    return {
+      period: `Slot tolerance -5 to +10 min · ${delayLabel} · queue ${queueLabel} · synthetic hub`,
+      finding: `${breaches} of 3 departures breach tolerance. DEP-417 is CTOT ${dsg(cpm.ctotDeltaMin)} min; DEP-522 is CTOT ${dsg(h.ctotDeltaMin)} min with holdover ${h.state}. DEP-438 stays Unknown, never on time.`,
+      svg: tiles(flights.map(f => ({
+        title: f.flight,
+        lines: f.delta === null ? ['? TOBT Unknown', 'Silent equipment on a live task', 'Never coerced to on time'] : [`ETOT ${f.etot} · CTOT ${dsg(f.delta)} min`, f.ok ? 'Within -5 to +10' : 'Slot breach', f.cause],
+        unknown: f.delta === null,
+        bar: f.delta === null ? null : Math.max(0, Math.min(100, ((f.delta + 5) / 25) * 100)),
+        cls: f.ok === false ? 'warn' : '',
+      })), 'ETOT against CTOT tolerance per departure', 2),
+      head: ['Flight', 'ETOT', 'CTOT delta', 'Cause', 'State'],
+      rows: flights.map(f => [f.flight, f.etot, f.delta === null ? 'Unknown' : `${dsg(f.delta)} min`, f.cause, f.ok === null ? 'Unknown' : f.ok ? 'Compliant' : 'Breach']),
+    };
+  },
+}, {
+  name: 'Stand & HOT Audit',
+  ask: 'Which stands accept the delayed inbound, and how much holdover is left per de-iced departure?',
+  controls: [{ label: 'Inbound', options: ['WB-E 64.8 m', 'NB-C 35.8 m'] }, { label: 'Precipitation', options: ['Light snow', 'Moderate snow', 'Freezing drizzle'] }],
+  run: (d, [typeLabel, precipLabel]) => {
+    const aircraft = AIRCRAFT_TYPES.find(a => typeLabel.startsWith(a.typeId));
+    const fits = evaluateStandFit({ aircraft, fromUtc: utcAt('07:40'), toUtc: utcAt('08:40') });
+    const interesting = fits.filter(f => f.status !== 'Rejected' || /MARS|Occupied/.test(f.reason) || f.standId === 'G-A04').slice(0, 6);
+    const precip = precipLabel.toLowerCase().replace(' ', '-');
+    const h = evaluateHoldover({ ...AVIATION_SEED.deice, precip });
+    const ok = fits.filter(f => f.status === 'Fits').map(f => f.standId);
+    return {
+      period: `ARR-731 ${aircraft.typeId} · ${precipLabel} · holdover floor ${h.floorMin ?? 'Unknown'} min · synthetic`,
+      finding: `${ok.length ? `${ok.join(', ')} accept ${aircraft.typeId}` : `No stand accepts ${aircraft.typeId}`}; silent stand G-B02 is never offered. DEP-522 holdover is ${h.state} at ${h.elapsedMin ?? 'Unknown'} of ${h.floorMin ?? 'Unknown'} min. GSE-FUEL-07 silent 142 s.`,
+      svg: tiles(interesting.map(f => ({
+        title: f.standId,
+        lines: [f.status, f.reason.slice(0, 44), f.status === 'Unknown' ? 'Withheld, not offered' : ''],
+        unknown: f.status === 'Unknown',
+        bar: f.status === 'Fits' ? 100 : 0,
+        cls: f.status === 'Rejected' ? 'warn' : '',
+      })), 'Stand fit matrix for ARR-731', 2),
+      head: ['Stand', 'Status', 'Reason'],
+      rows: fits.map(f => [f.standId, f.status, f.reason]),
+    };
+  },
+});
+
 // Control options may depend on the model (categories, books, recent months).
-export const controlsFor = (id, view, model) => pages[id][view].controls.map(control => ({
-  ...control, options: typeof control.options === 'function' ? control.options(model) : control.options,
+// Controls marked local exist only on models that carry local sample revisions.
+export const controlsFor = (id, view, model) => pages[id][view].controls.filter(control => !control.local || model.accounts).map(control => ({
+  ...control, picker: control.picker && !!model.ledger, options: typeof control.options === 'function' ? control.options(model) : control.options,
 }));

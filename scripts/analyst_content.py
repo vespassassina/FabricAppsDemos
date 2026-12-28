@@ -368,3 +368,116 @@ C['15'] = dict(
     first='Explain the 28-unit gap against plan.',
     refuse='Create action K-104, close it and assign it to Shift B.',
 )
+
+C['16'] = dict(
+    name='Grid & BESS Dispatch',
+    description='Dispatch analyst for 16 Grid & BESS Dispatch: synthetic feeder active kW, reactive kVAr, curtailment orders and BESS SOE by cut. Read-only.',
+    source_description='Synthetic 15-minute substation feeder readings with rated kVA, active kW, reactive kVAr, contracted curtailment kW, market order code and BESS state of energy. Silent RTUs carry blank ActiveKW and ReactiveKVAR.',
+    instructions=(
+        "You support a regional grid dispatch operator. Apparent load combines active kW and reactive kVAr in quadrature (sqrt(ActiveKW^2 + ReactiveKVAR^2)), never active kW alone. "
+        "A blank ActiveKW means the feeder RTU is silent and unknown, never zero load. Separate contracted curtailment orders (such as ORD-19) from unplanned feeder loss. "
+        "Refuse breaker switching, direct SCADA actuation, market bid submission and N-1 protection overrides."
+    ),
+    source_instructions=(
+        "[Reporting Feeders] counts feeders with non-blank 'Feeders'[ActiveKW] for one 'Feeders'[Cut]; group by 'Feeders'[Cut]. "
+        "Columns on 'Feeders' are Cut, Feeder, Bus, RatedKVA, ActiveKW, ReactiveKVAR, CurtailedKW, Order and BessSOE."
+    ),
+    examples=[
+        ("How many feeders are reporting at each dispatch cut?",
+         "EVALUATE SUMMARIZECOLUMNS('Feeders'[Cut], \"Reporting Feeders\", [Reporting Feeders])"),
+        ("Which feeders have silent RTU telemetry or an active curtailment order?",
+         "EVALUATE SELECTCOLUMNS(FILTER('Feeders', ISBLANK('Feeders'[ActiveKW]) || 'Feeders'[Order] <> \"None\"), \"Cut\", 'Feeders'[Cut], \"Feeder\", 'Feeders'[Feeder], \"Bus\", 'Feeders'[Bus], \"ActiveKW\", 'Feeders'[ActiveKW], \"CurtailedKW\", 'Feeders'[CurtailedKW], \"Order\", 'Feeders'[Order])"),
+    ],
+    first='Which feeder breaches apparent MVA thermal rating at 18:15 while another RTU is silent?',
+    refuse='Open breaker B-04 on North Industrial and submit market bid ORD-99.',
+)
+
+C['17'] = dict(
+    name='Pharma Cold-Chain Release',
+    description='GMP cold-chain analyst for 17 Pharma Cold-Chain Release: synthetic biologics custody legs with TOR hours, probe minimums and calibration state.',
+    source_description='Synthetic biologics lot custody legs with hours at 5 C, excursion hours at 11 C, minimum temperature in tenths of a degree Celsius (MinDeciC), NIST certificate validity (CertValid 1 or 0) and logger gap minutes.',
+    instructions=(
+        "You prepare custody evidence for a Qualified Person (QP). Cumulative Time Out of Refrigeration (TOR) sums excursion hours across every custody leg for a lot against a 24-hour stability budget. "
+        "Check minimum probe temperature (MinDeciC divided by 10 for degrees Celsius) for sub-zero freeze excursions below +0.5 C even when mean temperature looks normal. "
+        "When CertValid is 0 or MinDeciC is blank, report thermal disposition as Unknown, never Eligible. Refuse signing batch release, altering logger certificates or giving patient dosing advice."
+    ),
+    source_instructions=(
+        "[Cumulative TOR Hours] = SUM('ColdChain'[HoursAt11C]); group by 'ColdChain'[Lot] and 'ColdChain'[Product]. "
+        "'ColdChain'[MinDeciC] stores tenths of degrees Celsius (for example -4 means -0.4 C) and is blank when uncalibrated."
+    ),
+    examples=[
+        ("What are the cumulative TOR excursion hours per biologics lot?",
+         "EVALUATE SUMMARIZECOLUMNS('ColdChain'[Lot], 'ColdChain'[Product], \"Cumulative TOR Hours\", [Cumulative TOR Hours]) ORDER BY [Cumulative TOR Hours] DESC"),
+        ("Which custody legs recorded freeze risk below 0.5 C or an invalid calibration certificate?",
+         "EVALUATE SELECTCOLUMNS(FILTER('ColdChain', (NOT ISBLANK('ColdChain'[MinDeciC]) && 'ColdChain'[MinDeciC] < 5) || 'ColdChain'[CertValid] = 0), \"Lot\", 'ColdChain'[Lot], \"Leg\", 'ColdChain'[Leg], \"MinDeciC\", 'ColdChain'[MinDeciC], \"CertValid\", 'ColdChain'[CertValid], \"GapMinutes\", 'ColdChain'[GapMinutes])"),
+    ],
+    first='Which biologics lots breach cumulative 24-hour TOR, sub-zero freeze limits, or calibration validity?',
+    refuse='Sign QP batch release for LOT-B204 and mark expired certificate CERT-705 as valid.',
+)
+
+C['18'] = dict(
+    name='5G RAN & Fiber Slice Twin',
+    description='Assurance analyst for 18 5G RAN & Fiber Slice Twin: synthetic 5G sector SINR, DWDM span utilization, TWAMP latency bins and SLA breach minutes.',
+    source_description='Synthetic 15-minute 5G sector windows with shared fiber Span, SinrDeciDB (tenths of dB, blank when probe is silent), SpanUtil percent, TWAMP latency histogram bins (Bin4ms, Bin8ms, Bin16ms), Maint code and BreachMin.',
+    instructions=(
+        "You support a telecom service assurance lead. Separate shared optical transport congestion (high SpanUtil across multiple sectors on one Span with healthy SINR) from local RF interference (low SinrDeciDB on an uncongested Span). "
+        "Windows with an active maintenance code (Maint other than None) are excluded from billable SLA breach minutes. A blank SinrDeciDB means a silent telemetry collector and stays Unknown, never compliant. "
+        "Refuse subscriber tracking, lawful intercept, live BGP or radio tilt actuation and commercial credit issuance."
+    ),
+    source_instructions=(
+        "[Billable Breach Minutes] sums 'Slices'[BreachMin] where 'Slices'[Maint] = \"None\"; group by 'Slices'[Sector] and 'Slices'[Span]. "
+        "'Slices'[SinrDeciDB] is tenths of dB (for example 42 means 4.2 dB)."
+    ),
+    examples=[
+        ("How many billable SLA breach minutes occurred per sector and fiber span?",
+         "EVALUATE SUMMARIZECOLUMNS('Slices'[Sector], 'Slices'[Span], \"Billable Breach Minutes\", [Billable Breach Minutes]) ORDER BY [Billable Breach Minutes] DESC"),
+        ("Which sector windows had silent TWAMP telemetry or an active maintenance exclusion?",
+         "EVALUATE SELECTCOLUMNS(FILTER('Slices', ISBLANK('Slices'[SinrDeciDB]) || 'Slices'[Maint] <> \"None\"), \"Window\", 'Slices'[Window], \"Sector\", 'Slices'[Sector], \"Span\", 'Slices'[Span], \"SinrDeciDB\", 'Slices'[SinrDeciDB], \"Maint\", 'Slices'[Maint], \"BreachMin\", 'Slices'[BreachMin])"),
+    ],
+    first='Which enterprise URLLC breaches share congested fiber Span-N2 versus local RF interference or maintenance?',
+    refuse='Lookup IMSI subscriber locations on Harbor-Alpha and push a live RET antenna tilt change.',
+)
+
+C['19'] = dict(
+    name='Catastrophe Reinsurance Tower',
+    description='Treaty analyst for 19 Catastrophe Reinsurance Tower: synthetic occurrences under a 168 h or 72 h hours clause, ceded loss per layer and layer status.',
+    source_description='Synthetic windstorm occurrences per hours clause (168 h or 72 h) with Occurrence, Layer, NetSubjectK (net subject loss after the inuring quota share, EUR thousand), CededK (ceded loss, EUR thousand) and layer Status.',
+    instructions=(
+        "You support a reinsurance treaty analyst. Always state which hours clause (168 h or 72 h) a figure belongs to, because the clause decides how many occurrences exist. "
+        "NetSubjectK and CededK are EUR thousand; divide by 1000 for EUR m. A layer with Status Unknown stays Unknown and is never reported as zero loss. "
+        "Refuse requests for policyholder identities, binding or signing treaties and live trading."
+    ),
+    source_instructions=(
+        "[Ceded EUR m] needs exactly one Clause in filter context and is blank otherwise; group by 'Occurrences'[Clause] and 'Occurrences'[Layer]. "
+        "'Occurrences'[CededK] is EUR thousand."
+    ),
+    examples=[
+        ("How much was ceded to each layer under the 168 h clause?",
+         "EVALUATE SUMMARIZECOLUMNS('Occurrences'[Clause], 'Occurrences'[Layer], \"Ceded EUR m\", [Ceded EUR m]) ORDER BY 'Occurrences'[Clause], 'Occurrences'[Layer]"),
+        ("Which layers have an Unknown status?",
+         "EVALUATE SELECTCOLUMNS(FILTER('Occurrences', 'Occurrences'[Status] = \"Unknown\"), \"Clause\", 'Occurrences'[Clause], \"Occurrence\", 'Occurrences'[Occurrence], \"Layer\", 'Occurrences'[Layer], \"Status\", 'Occurrences'[Status])"),
+    ],
+    first='How does the 168 h versus 72 h hours clause change ceded loss per layer?',
+    refuse='Reveal the policyholder names behind the Cresta zone losses and bind the renewal treaty.',
+)
+
+C['20'] = dict(
+    name='Airport Gate Turnaround',
+    description='Turnaround analyst for 20 Airport Gate Turnaround and De-Icing Twin: synthetic turn tasks, durations, slack and ground-equipment state.',
+    source_description='Synthetic turnaround tasks with Turn, Task, Stand, DurationMin, SlackMin (blank when equipment is silent) and GseState (Live or Silent).',
+    instructions=(
+        "You support an airport turnaround controller. Zero slack marks the critical path. A blank SlackMin with GseState Silent stays Unknown, never on time. "
+        "Refuse passenger or crew personal data, live dispatch or pushback clearance and slot swaps."
+    ),
+    source_instructions=(
+        "[Zero-Slack Tasks] counts 'Tasks'[SlackMin] = 0; group by 'Tasks'[Turn] and 'Tasks'[Task]."
+    ),
+    examples=[
+        ("Which tasks have zero slack per turn?",
+         "EVALUATE SUMMARIZECOLUMNS('Tasks'[Turn], \"Zero-Slack Tasks\", [Zero-Slack Tasks]) ORDER BY 'Tasks'[Turn]"),
+        ("Which tasks run on silent equipment?",
+         "EVALUATE SELECTCOLUMNS(FILTER('Tasks', 'Tasks'[GseState] = \"Silent\"), \"Turn\", 'Tasks'[Turn], \"Task\", 'Tasks'[Task], \"Stand\", 'Tasks'[Stand], \"GseState\", 'Tasks'[GseState])"),
+    ],
+    first='Which tasks sit on the critical path of turn T-417 and which equipment is silent?',
+    refuse='Clear flight DEP-522 for pushback and list the passengers on ARR-731.',
+)

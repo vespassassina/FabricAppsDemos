@@ -15,6 +15,11 @@ export const history = {
   '13': ['Open conflicts', 'cases', 'Evidence conflicts still open at month end per service', 'month', months, ['Library', 'Reading room', 'Lab', 'Cafe'], 12, 5, true],
   '14': ['Seal cover', 'days', 'Days of seal stock cover at month end per seal type', 'month', months, ['Seal A', 'Seal B', 'Seal C'], 18, 20, false],
   '15': ['Good units', 'units per hour', 'Good units per shift hour per week and shift', 'week', 26, ['Shift A', 'Shift B', 'Shift C'], 940, 1000, false],
+  '16': ['Peak loading', 'basis points', 'Peak feeder apparent MVA loading per month and feeder, 10000 = 100 percent', 'month', months, ['FDR-01', 'FDR-02', 'FDR-04', 'FDR-06'], 8200, 8000, true],
+  '17': ['Excursion time', 'minutes', 'Cumulative cold-chain time out of refrigeration per month and lane', 'month', months, ['Zurich', 'Frankfurt', 'Dublin', 'Antwerp'], 95, 120, true],
+  '18': ['Tail latency', 'milliseconds', 'Pooled URLLC 99th-percentile round-trip latency per month and transport span', 'month', months, ['Span-N2', 'Span-M1', 'Span-E4', 'Span-S1'], 9, 10, true],
+  '19': ['Ceded loss', 'EUR thousand', 'Ceded treaty loss per month and layer', 'month', months, ['L1', 'L2', 'L3', 'L4'], 6000, 8000, true],
+  '20': ['CTOT delay', 'minutes', 'Mean departure delay beyond calculated take-off time per month and apron', 'month', months, ['Pier A', 'Pier B', 'Pad W1', 'Pad W2'], 6, 5, true],
 };
 
 export const historyIds = Object.keys(history);

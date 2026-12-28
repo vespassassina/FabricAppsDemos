@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "283ccdf7f44646699e27",
+  "displayName": "Defence Sustainment",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F4F5EF'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "d0310100a5c8fc886a80",
+      "target": "61e7a5d50cd86771dafa",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a8819768b3280153c5fb",
+      "target": "d0310100a5c8fc886a80",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a8819768b3280153c5fb",
+      "target": "61e7a5d50cd86771dafa",
+      "type": "NoFilter"
+    },
+    {
+      "source": "61e7a5d50cd86771dafa",
+      "target": "d0310100a5c8fc886a80",
+      "type": "NoFilter"
+    },
+    {
+      "source": "61e7a5d50cd86771dafa",
+      "target": "a8819768b3280153c5fb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "61e7a5d50cd86771dafa",
+      "target": "569ace14990de26d5298",
+      "type": "NoFilter"
+    },
+    {
+      "source": "569ace14990de26d5298",
+      "target": "d0310100a5c8fc886a80",
+      "type": "NoFilter"
+    },
+    {
+      "source": "569ace14990de26d5298",
+      "target": "a8819768b3280153c5fb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "569ace14990de26d5298",
+      "target": "61e7a5d50cd86771dafa",
+      "type": "NoFilter"
+    }
+  ]
+}

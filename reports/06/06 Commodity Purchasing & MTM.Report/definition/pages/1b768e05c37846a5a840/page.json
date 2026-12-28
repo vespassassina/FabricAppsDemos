@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "1b768e05c37846a5a840",
+  "displayName": "Commodity Purchasing & MTM",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FAF5EC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "ec83792b691f41624157",
+      "target": "da2dd48871dfc7d2d2e8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "4e67d01843b5e2e23cdb",
+      "target": "ec83792b691f41624157",
+      "type": "NoFilter"
+    },
+    {
+      "source": "4e67d01843b5e2e23cdb",
+      "target": "da2dd48871dfc7d2d2e8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "da2dd48871dfc7d2d2e8",
+      "target": "ec83792b691f41624157",
+      "type": "NoFilter"
+    },
+    {
+      "source": "da2dd48871dfc7d2d2e8",
+      "target": "4e67d01843b5e2e23cdb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "da2dd48871dfc7d2d2e8",
+      "target": "545d0d84b0dbdf4c7b76",
+      "type": "NoFilter"
+    },
+    {
+      "source": "545d0d84b0dbdf4c7b76",
+      "target": "ec83792b691f41624157",
+      "type": "NoFilter"
+    },
+    {
+      "source": "545d0d84b0dbdf4c7b76",
+      "target": "4e67d01843b5e2e23cdb",
+      "type": "NoFilter"
+    },
+    {
+      "source": "545d0d84b0dbdf4c7b76",
+      "target": "da2dd48871dfc7d2d2e8",
+      "type": "NoFilter"
+    }
+  ]
+}

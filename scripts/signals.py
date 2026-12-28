@@ -1,4 +1,4 @@
-"""Bounded synthetic Real-Time Intelligence telemetry for 04 Plant, 08 Cars and 09 Building.
+"""Bounded synthetic Real-Time Intelligence telemetry for 04 Plant, 08 Cars, 09 Building, 16 Grid, 18 5G RAN and 20 Aviation.
 
 Each demo owns an Eventhouse F<code>_Events (default KQL database of the same name) and an emitter
 notebook F<code>_Emitter, both in the matching gallery folder. Nothing runs continuously.
@@ -186,11 +186,15 @@ def database(ctx, code):
     if not house:
         raise ValueError('Eventhouse missing. Run create first.')
     confirmed(house, journal / f'signals-{code}.eventhouse.id')
-    dbs = [d for d in ctx['read'](ctx['base'] + '/kqlDatabases')['value']
-           if d['displayName'] == name and d['properties'].get('parentEventhouseItemId') == house['id']]
+    candidates = [
+        ctx['read'](ctx['base'] + '/kqlDatabases/' + str(uuid.UUID(i['id'])))
+        for i in ctx['read'](ctx['base'] + '/items?type=KQLDatabase')['value']
+        if i['displayName'] == name
+    ]
+    dbs = [d for d in candidates if d.get('properties', {}).get('parentEventhouseItemId') == house['id']]
     if len(dbs) != 1:
         raise ValueError('Expected one KQL database under ' + name)
-    return ctx['read'](ctx['base'] + '/kqlDatabases/' + str(uuid.UUID(dbs[0]['id'])))
+    return dbs[0]
 
 
 def kusto(ctx, db, command, mgmt=False):

@@ -1,5 +1,59 @@
 # Product specification
 
+## D44 | Hosted apps
+
+The workspace root contains the gallery and shared seed notebooks. Each
+numbered folder contains a standalone protected app alongside its data,
+model, native report and Analyst. A presenter can open any app without
+visiting the gallery. The gallery lists destinations and forwards links;
+it is not the backend for those apps. Keep the local rehearsal edition
+self-contained. Workspace membership and capacity are not isolated by folders.
+
+## Approved post-v1.2.0 waves (D74-D77)
+
+Per [D74-D77](DECISIONS.md), four sequential waves follow `v1.2.0` in the order `D74 -> D75 -> D76 -> D77`. Fabric capacity F64 stays `Paused` and no wave makes a cloud call. Visual and interaction contracts: [DESIGN.md](DESIGN.md#d74-d77--strict-csp-depth-track-staged-prompts-telemetry-strips-companion-desks-ontology-graph-and-presenter-navigation). Readers: owner, presenters, implementers and reviewers.
+
+| Wave | Contract | Decisive check |
+|---|---|---|
+| `D74` Depth view CSP | `.dp-track` is inline SVG positioned by geometry attributes only; zero `style` attributes and zero `style.setProperty` in `.ip-depth`. `Unknown` draws no mark and sorts last | Opening the disclosure on all `20` `Report` pages yields `0` CSP reports and `0` `style` attributes; existing `tests/depth-view.browser.mjs` contracts still pass |
+| `D74` Offline `Decision` parity | `src/decision-sample.mjs` returns deterministic rows (`6..500`, exactly `DECISION_FIELDS`, at least one `null` `Unknown` row) through `localIndustry(id).depth` for all `20` experiences, labelled `Expanded synthetic snapshot · Not live`. Same seed gives identical rows | Offline `Report` shows `Explore expanded scenario` for `01`..`20`; row count and field-set tests; a failed connected read still never falls back to these rows |
+| `D74` Offline Ask | Without `#iq-question`, `[data-ask-iq]` and `[data-guide-ask]` stage the prompt in `[data-staged-prompt]` (`<= 1000` characters), copy when permitted and announce the approved offline message. `Question loaded for Fabric IQ` appears only when the input exists | Clipboard granted and denied both leave a visible staged prompt and no send claim |
+| `D74` Metadata | `09` `stream: true` (`Signal replay` badge, `Synthetic · replay, not live`). `Home` bar: `20 Interactive 3D Twins`, `6 Live Eventstreams`, `20 Semantic Models & SQL`, `12 V2 Ontologies`, `20 Data Agents & MCP`, `2 Governed Rehearsals`. `missionLenses` counts `{ all: 20, streams: 6, ontology: 12, commercial: 5, critical: 8, rehearsal: 2 }` with `commercial = 01, 02, 06, 12, 19` and `critical = 09, 10, 11, 13, 16, 17, 18, 20` | Catalogue and lens count tests; `streams` lens derives from `stream: true` (`04, 08, 09, 16, 18, 20`) |
+| `D74` Live frames | `mountTwinWorkbench` returns its cleanup function with `onFrame(frame)` and `onStatus(status)` attached and renders `[data-twin-stream]`. `mountConnected` wires `04, 08, 09, 16, 18, 20`. Frames are validated and capped (`<= 64` assets, `<= 10` retained waves) before rendering. `Live` only on healthy Eventhouse status. Silent assets `F-14` / `FDR-06`, `MW-409` / `GNB-09`, `GSE-FUEL-07` stay `Unknown`, never `0`. Direct Lake snapshot provenance stays visible | Adversarial frame tests (oversize, missing fields, out-of-order waves, silent asset); Direct Lake labels unchanged |
+| `D75` Companion desks | `02` `[data-hr-desk="mobility"]`, `06` `[data-mtm-desk="hedge"]`, `07` `[data-ml-desk="drift"]`, `10` `[data-hosp-desk="census"]`, `11` `[data-sust-desk="convoy"]`, `14` `[data-parts-desk="fitment"]`, `15` `[data-kanban-desk="wip"]` via `renderCompanion`, so all `17` `tw-root` experiences have a desk (`04, 08, 09` keep bespoke workbenches). Levers are session-only | Oracles from the [scenario map](#v1-scenario-map): `02` `110.75 -> 108.25 FTE` and no count `< 5`; `06` cocoa `EUR 114`; `07` grade A mix versus drift; `10` incomplete coverage blocks the total; `11` linen `+2 -> -5`; `14` `EUR 96`; `15` gap `28`, `K-104` leaves sealed counts unchanged |
+| `D75` Ontology Graph | `src/ontology-graph.mjs` renders `[data-ontology-graph]` + `[data-ontology-inspector]` from `relationships(id, facts)` (export unchanged) in local and connected modes for `03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`. Deterministic layout, `<= 40` nodes and `<= 80` edges drawn, full edge table kept. Selection highlights the `1-hop` neighbourhood and stages a grounded Ontology MCP prompt | Same input gives identical SVG; keyboard selection; `12` graphs mounted offline; non-ontology apps mount none |
+| `D76` Quick Switcher and rail | `#quick-switcher` (`Ctrl+K` / `Cmd+K`, `[data-open-switcher]`) searches `Home` and `20` experiences by ID, title, industry, persona, capability and surface. `.exp-stepper-rail` steps `01`..`20` without wrap, keeping the surface | Keyboard-only open, search, `Enter`, `Escape`; focus restored to the invoker |
+| `D76` Scenario deep links | `#/<slug>/<page>?key=value&...` parsed by `src/url-state.mjs`: query `<= 128` characters, `<= 6` keys, per-experience allowlisted keys (`step`, `mode`, `stress`, `c0`..`c5`), enum and integer-range validation with clamping, value pattern `[A-Za-z0-9_.-]{1,24}`, invalid keys dropped and counted, no HTML sink. Lever changes update the hash by debounced `history.replaceState` | Adversarial parser tests (oversize, duplicate keys, encoded markup, prototype keys such as `__proto__`, out-of-range numbers); round trip reproduces the same scenario |
+| `D76` Offline replay | `src/offline-waves.mjs` emits deterministic 10-wave frames per streaming experience into the `D74` adapter. `[data-offline-replay]` (`Play` / `Pause`, `Step wave`, `Wave 1..10`) mounts on `Explore` only when not connected, badged `Recorded replay (offline) · Synthetic · Not connected to Fabric`; never shown with a live strip | Identical frames per run; wave `10` stops play; silent assets `Unknown` in every wave; no network request |
+| `D77` Public snapshot | `.worktrees/public-candidate` mirrors `v1.2.0` plus `D74`-`D76` with private GUIDs, emails, `.fabricapps.net` hostnames, environment and Studio IDs and internal runbooks replaced by named placeholders; independent history per `D39` | Sanitization gate and `scripts/check.ps1` exit `0` in the candidate; local commit only, no push |
+
+## Approved v1.2 expansion (D71-D72)
+
+Per [D71](DECISIONS.md), the two `D67` backlog candidates join the local gallery as `19` and `20` (`docs/experiences/19-reinsurance.md`, `20-aviation.md`), expanding `src/catalogue.mjs` from `18` to `20` experiences and the gallery to `21` surfaces (`Home` + `01`..`20`). Fabric capacity F64 stays `Paused`; hosted deployment is the separate proposal `D73`. Each keeps the 4-surface contract, `Unknown`-versus-zero physics, session-only levers and zero PII or operational writes.
+
+| Count | v1.1 | v1.2 |
+|---|---|---|
+| Experiences / gallery surfaces | `18` / `19` | `20` / `21` |
+| 3D CAD twins | `18` | `20` |
+| `Report` and `Detail` workbenches | `36` | `40` |
+| Ontology-backed relationship graphs | `10` | `12` (adds `F19_Relationships`, `F20_Relationships`) |
+| Live stream architectures | `5` (`04, 08, 09, 16, 18`) | `6` (adds `20`, `F20_Events`) |
+
+| v1.2 demo | Domain and persona | Capabilities | Explore, Report and Detail contracts |
+|---|---|---|---|
+| 19 Reinsurance | Insurance and specialty risk · Chief Underwriting Officer · [Brief](experiences/19-reinsurance.md) | Treaty tower 3D twin, **Batch + Graph** (`F19_Facts`, no Eventhouse), bordereau lineage V2 Ontology (`F19_Relationships`) | **Explore:** Cat XL tower over peril footprint (half-open hours-clause occurrences, inuring `QS-30` before `clamp(net - A, 0, L)`, aggregate limit, pro-rata reinstatement premium, `Unknown` surge and geocode gate). **Report:** Layer Erosion. **Detail:** Bordereau Audit. |
+| 20 Aviation | Aviation and ground operations · Hub turnaround coordinator · [Brief](experiences/20-aviation.md) | Pier and de-icing pad 3D twin, surface stream (`F20_Events`, `F20_Emitter`), turnaround lineage V2 Ontology (`F20_Relationships`) | **Explore:** Contact stands and `PAD-W1` (CPM `TOBT`, `[-5, +10] min` slot band, holdover `elapsed > hotFloorMin`, wingspan stand fit, `> 90 s` silent `Unknown`). **Report:** Slot Risk. **Detail:** Stand & HOT Audit. |
+
+## Approved v1.1 expansion (D67-D68)
+
+Per [D67-D68](DECISIONS.md), three non-industrial experiences (`16`-`18`) expand `src/catalogue.mjs` from `15` to `18` (`docs/experiences/16-grid.md`, `17-pharma.md`, `18-telecom.md`). Each preserves the 4-surface contract (`Explore` 3D spatial twin, `Report` and `Detail` two-column Decision & Evidence Workbenches, `Guide` Flight Deck), strict `Unknown`-versus-zero physics, read-only rehearsal levers and zero PII or operational writes:
+
+| v1.1 demo | Domain and persona | Capabilities | Explore, Report and Detail contracts |
+|---|---|---|---|
+| 16 Grid | Energy and utilities · Grid dispatcher · [Brief](experiences/16-grid.md) | Substation 3D twin, SCADA telemetry (`F16_Events`), reactive MVA physics, V2 Ontology (`F16_Relationships`) | **Explore:** 110/20 kV switchyard + containerized BESS twin (`apparentMva = sqrt(P^2 + Q^2)` vs rating, `usableMwh` above `20% FCR` floor). **Report:** Feeder `MVA` vs `MW` thermal vector chart. **Detail:** BESS `SoE` reserve envelope + curtailment vs silent RTU audit. |
+| 17 Pharma | Life sciences · Qualified Person (QP) · [Brief](experiences/17-pharma.md) | Cryo-vault 3D twin, Arrhenius `MKT` kinetics, lot genealogy V2 Ontology (`F17_Relationships`) | **Explore:** GMP `2-8 °C` & `-70 °C` cold-vault + quarantine cage twin (`mktC` in Kelvin, lifetime cumulative `TOR` across legs, `0.5 °C` freeze floor). **Report:** `MKT °C` vs cumulative `TOR` stability envelope. **Detail:** Dual-logger trace + NIST calibration validity bars. |
+| 18 Telecom | Telecoms · RAN performance lead · [Brief](experiences/18-telecom.md) | 5G sector & fiber ring 3D twin, TWAMP packet stream (`F18_Events`), slice lineage V2 Ontology (`F18_Relationships`) | **Explore:** Rooftop Massive-MIMO 3-sector array + DWDM metro fiber ring twin (pooled histogram nearest-rank `p99`, shared backhaul vs radio `SINR` isolation). **Report:** Enterprise slice `p99` hop decomposition. **Detail:** `SINR dB` vs `p99 ms` fault-isolation scatter + maintenance/silence audit. |
+
 ## Industry pages
 
 For each existing persona, `#/<slug>/report` identifies a priority and `#/<slug>/detail` investigates a business case. Both work as direct links. Each provides an interactive visual and a numerical evidence table from the same selection. Reuse the scoped Fabric model in the protected app. Never substitute local samples on a read failure. Label local previews explicitly.
@@ -21,6 +75,11 @@ For each existing persona, `#/<slug>/report` identifies a priority and `#/<slug>
 | 13 Palafabric | Service conflict timeline | Notice sources and corrections |
 | 14 Parts | Seal stock cover | Bearing fit and purchase shortfall |
 | 15 Kanban | Shift throughput comparison | Hourly shortfall and handover |
+| 16 Grid | Feeder MVA versus MW loading | BESS reserve envelope and curtailment audit |
+| 17 Pharma | Kinetic MKT versus cumulative TOR | Custody leg logger and calibration audit |
+| 18 Telecom | Slice p99 hop decomposition | Radio SINR versus shared backhaul isolation |
+| 19 Reinsurance | Layer erosion by occurrence and reinstatement | Bordereau audit of unknown surge and geocodes |
+| 20 Aviation | Departure slot risk by cause | Stand fit, holdover and silent asset audit |
 
 ## V1 scenario map
 
@@ -45,6 +104,11 @@ For presenters and builders. These are the interactive slices, not claims that a
 | 13 Palafabric | Service and notice version at a known time | Advance the correction desk to 10:30. Two disputed services become one. |
 | 14 Parts | Request revision, equipment, stock, contract and receipt | Confirm the seal, inspect the EUR 96 proposal and switch buyer for fictional approval. |
 | 15 Kanban | Shift-hour plan, actual and action history | Explain the 28-unit gap, create K-104 and hand over without changing the count. |
+| 16 Grid | Feeder rated kVA, active kW, reactive kVAr, BESS SoE and curtailment | Compare apparent MVA (`20.0 MVA`) against active MW (`16.0 MW`) on `FDR-04`; `20% FCR` floor caps usable peak-shaving reserve and `FDR-06` stays `Unknown`. |
+| 17 Pharma | Lot custody legs, Arrhenius MKT in Kelvin, cumulative TOR, min temp and logger cert | Inspect `LOT-B204` across tarmac + airlock legs (`TOR = 3.0 h > 2.0 h`), `LOT-B206` freeze breach (`-0.4 °C`) and `LOT-B205` expired logger (`Unknown`). |
+| 18 Telecom | Sector latency histograms, radio SINR, PRB load, DWDM span utilization and maintenance windows | Isolate shared `Span-N2` backhaul contention (`Harbor-Alpha` + `Harbor-Beta`) from `Midtown-Alpha` RF fade; `MW-409` excludes billable SLA breach and `GNB-09` stays `Unknown`. |
+| 19 Reinsurance | Loss notices by UTC and zone, treaty layers, inuring quota share, reinstatement terms and bordereau status in EUR m | Split `WS-EIRA` under `168 h` (`L1 84`, `L2 100`, `L3 94`, `L4 0`; net benefit `261.24`), toggle `72 h` to exhaust `L1` (`100/100`), and keep `L4` `Unknown` while `CZ-03` surge is unmodelled. |
+| 20 Aviation | Turn tasks and dependencies, slot windows, de-icing applications, holdover floors, stand spans and surface pulses | Delay `T-417` catering `+9` (no change) then fuel `+6` (`CTOT +11`, breach); queue `DEP-522` `+4 min` past its `35 min` floor; fit `ARR-731` on `G-B05` only; `T-438` shows `TOBT Unknown`. |
 
 **Planning baseline · 2026-12-17 · gallery build and platform probes under [D22](DECISIONS.md)**
 
@@ -93,8 +157,13 @@ The user approved 01–12 and subsequently requested 13 through 15 on 2026-12-17
 | 13 | Defence | Civil resilience | Tabletop coordinator |
 | 14 | Manufacturing | Purchasing | Buyer |
 | 15 | Manufacturing | Operations | Shift lead |
+| 16 | Energy and utilities | Grid operations, Trading | Grid dispatcher |
+| 17 | Life sciences | Quality assurance, Supply chain | Qualified Person (QP) |
+| 18 | Telecoms | Network operations, Enterprise SLA | RAN performance lead |
+| 19 | Insurance and specialty risk | Underwriting, Reinsurance | Chief Underwriting Officer |
+| 20 | Aviation and ground operations | Ground operations, Slot management | Hub turnaround coordinator |
 
-Manufacturing includes food and chemicals when browsing the parent industry. Healthcare concerns aggregate capacity only. Defence covers fictional non-combat supply support (11) and civil resilience (13). In [Palafabric](experiences/13-palafabric.md), war and hybrid disruption are exercise context only. Investigate contradictory public-service notices and review a session-only tabletop response brief. No real monitoring, operational intelligence or response, attribution, detection methods, cyber techniques, infrastructure vulnerabilities or external action. No clinical advice, personal records, weapons, targeting, investment advice, trading or remote control. Customer inspirations are internal provenance only, not screen copy. See [D13–D15 and D19–D20](DECISIONS.md).
+Manufacturing includes food and chemicals when browsing the parent industry. Healthcare concerns aggregate capacity only. Defence covers fictional non-combat supply support (11) and civil resilience (13). In [Palafabric](experiences/13-palafabric.md), war and hybrid disruption are exercise context only. Investigate contradictory public-service notices and review a session-only tabletop response brief. No real monitoring, operational intelligence or response, attribution, detection methods, cyber techniques, infrastructure vulnerabilities or external action. No clinical advice, personal records, weapons, targeting, investment advice, trading or remote control. No underwriting, pricing or claims advice for a real cedant (19) and no flight dispatch, de-icing or air traffic instruction (20). Customer inspirations are internal provenance only, not screen copy. See [D13–D15 and D19–D20](DECISIONS.md).
 
 ## Scenario contract
 

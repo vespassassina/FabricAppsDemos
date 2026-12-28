@@ -1,12 +1,33 @@
 # Fabric App Demos
 
-Explore 15 business questions in one gallery, from a missed finance target to a delayed shipment. Each experience has its own visual style, interactive scenario and presenter guide. All data is synthetic.
+Explore 20 business questions in one gallery, from a missed finance target to a congested substation feeder, a biologics cold-chain excursion, a reinsurance treaty layer, or a de-icing holdover that expires in the taxi queue. Each experience pairs an interactive 3D spatial twin with two Decision and Evidence Workbenches, a presenter flight deck, and grounded Fabric AI connections. All data is synthetic.
 
-![ML Model Fleet Manager in the local gallery, comparing monthly error rates for three deployments against a ceiling](docs/screenshots/07-ml-report.png)
+The [standalone deployment](docs/DEPLOYMENT.md#standalone-deployments-d44)
+uses a protected gallery at workspace root and one independently hosted
+app per numbered folder. The local preview keeps all 20 together and
+requires no workspace.
 
-| Executive Briefing: regional variance | Plant Live: weekly equipment effectiveness |
+![Fabric App Demos Home mosaic showing 3D CAD blueprints, mission lenses and capability facets across 20 synthetic industry experiences](docs/screenshots/00-home-gallery.png)
+
+| 19 Catastrophe Reinsurance Tower: treaty layers and hours clause | 20 Airport Gate Turnaround: critical path and de-icing holdover |
 |---|---|
-| [![Waterfall chart showing how four regions move the financial close from plan to actual](docs/screenshots/01-executive-report.png)](docs/screenshots/01-executive-report.png) | [![Four production lines compared across four weeks in a heatmap and ranked table](docs/screenshots/04-plant-report.png)](docs/screenshots/04-plant-report.png) |
+| [![Treaty tower over a peril footprint with a 168 hour and 72 hour clause toggle and layer erosion ledger](docs/screenshots/19-reinsurance-explore.png)](docs/screenshots/19-reinsurance-explore.png) | [![Terminal pier and de-icing pad twin with critical-path Gantt, slot tolerance and holdover bar](docs/screenshots/20-aviation-explore.png)](docs/screenshots/20-aviation-explore.png) |
+
+| 16 Grid & BESS Dispatch: substation feeder loading | 17 Pharma Cold-Chain Release: lot eligibility |
+|---|---|
+| [![Switchyard twin with feeder loading and battery reserve desk](docs/screenshots/16-grid-explore.png)](docs/screenshots/16-grid-explore.png) | [![Cold-vault twin with custody chain and QP release rehearsal](docs/screenshots/17-pharma-explore.png)](docs/screenshots/17-pharma-explore.png) |
+
+| 05 Global Logistics: 3D sea-corridor globe and flat map | 09 Building Digital Twin: two-floor BIM cutaway |
+|---|---|
+| [![Orthographic 3D sea-corridor globe paired with an antimeridian-safe flat map and missing-ETA gate](docs/screenshots/05-logistics-explore.png)](docs/screenshots/05-logistics-explore.png) | [![Two-story architectural cutaway of North Block showing evening lighting, room power plaques and unoccupied load](docs/screenshots/09-building-explore.png)](docs/screenshots/09-building-explore.png) |
+
+| 03 Root Cause Investigator: ISA-88 workcells and unioned stops | 07 ML Model Fleet Manager: deployment drift workbench |
+|---|---|
+| [![3D filler and packing workcell cutaway with deduplicated stop intervals and candidate pre-stop signals](docs/screenshots/03-investigator-explore.png)](docs/screenshots/03-investigator-explore.png) | [![Monthly error rates for three deployed models compared against ceiling thresholds with sortable evidence](docs/screenshots/07-ml-report.png)](docs/screenshots/07-ml-report.png) |
+
+| 01 Executive Briefing: regional variance waterfall | 04 Plant Live: weekly equipment effectiveness |
+|---|---|
+| [![Waterfall chart and regional variance table showing how income and cost lines move the close from plan to actual](docs/screenshots/01-executive-report.png)](docs/screenshots/01-executive-report.png) | [![Thirteen-week OEE heatmap across four production lines paired with ranked target gaps](docs/screenshots/04-plant-report.png)](docs/screenshots/04-plant-report.png) |
 
 ## Try it locally
 
@@ -26,12 +47,24 @@ Open the printed `http://127.0.0.1:<port>/` address in your browser. Keep the te
 
 | | Local edition | Connected Fabric edition |
 |---|---|---|
-| Data | Bundled fictional examples and replay data | Synthetic data in your own Fabric workspace |
-| Reads | No sign-in or remote queries | Delegated semantic-model queries; Logistics uses a read-only Lakehouse SQL analytics connector |
-| AI and events | No live agents or emitters | Require separate agent, Functions and event infrastructure with appropriate access |
+| Data | Bundled fictional examples and deterministic replay data | Synthetic data in your own Fabric workspace |
+| Reads | No sign-in or remote queries | Delegated Direct Lake semantic-model queries; Logistics uses a read-only Lakehouse SQL analytics connector |
+| AI, ontologies and events | Local scenario scrubbers, 20/20 bespoke decision desks, 10-wave offline telemetry replay (`04, 08, 09, 16, 18, 20`), 12 interactive SVG Ontology Graphs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), `Ctrl+K` Quick Switcher, validated scenario deep links and copy-ready MCP configs; no live agents or emitters | 20 published Data Agents (`01`..`20`), 12 active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), private Copilot Studio 20-tool draft, and 6 on-demand Spark/Eventhouse streams (`04, 08, 09, 16, 18, 20`) |
 | Installation | Run the preview above | [Build, configure and verify the deployment](docs/DEPLOYMENT.md) |
 
-This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources, credentials or ready-made Power BI reports. Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
+This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources or credentials. Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
+
+## Report templates
+
+[`reports/01` to `reports/20`](reports) hold one Power BI report template per experience, in the PBIP/PBIR preview format. They contain no data or live workspace, tenant or item identifiers. Each `.platform` logical ID identifies a template, not a deployed report.
+
+To use one, work in a copy of the folder:
+
+1. Obtain or build the matching semantic model for the same number from your own external source, for example a Direct Lake model named `NN Measures Direct Lake` with the measures the report uses. This repository does not supply it.
+2. Place that model's `.SemanticModel` folder next to the report folder in your copy, so the relative path `../NN Measures Direct Lake.SemanticModel` in `definition.pbir` resolves. Rename it, or edit the path in your copy, if yours differs.
+3. Open the `.pbip` in Power BI Desktop with the PBIR preview features enabled, then point the model at your own synthetic data.
+
+The templates pass schema validation and bind only by relative path. They need a matching model to open. The inline styles are included, not Microsoft's bundled base theme. The screenshots above show the gallery, not these Power BI reports.
 
 ## Develop and test
 
@@ -49,17 +82,17 @@ The last command creates a new unbound package under `dist` and prints its locat
 
 ## How it fits together
 
-- `src/`: `catalogue.mjs` defines the cards and guides, `app.mjs` selects local or connected routes, and `finance-client.mjs` handles shared authenticated reads.
+- `src/`: `catalogue.mjs` defines the 20 experiences and guides; `cad3d.mjs`, `twin-stage.mjs`, `globe.mjs` and `twins-*.mjs` drive the zero-dependency 3D spatial twins and 20 bespoke companion desks; `ontology-graph.mjs` renders the 12 interactive SVG Ontology Graphs; `offline-waves.mjs` and `url-state.mjs` power deterministic 10-wave offline telemetry replay and validated scenario deep links; `industry.mjs`, `depth-view.mjs` and `decision-sample.mjs` render the 40 Decision and Evidence Workbenches; `shell.mjs`, `app.mjs`, `connected.mjs` and `finance-client.mjs` handle the `Ctrl+K` Quick Switcher, routing and delegated Fabric reads.
 - `fabric/`: synthetic generators and streaming examples. `rayfin/`: hosting manifest, connector schemas and Functions source.
-- `scripts/`: preview, checks, packaging and operator tools. Cloud scripts are **not** part of local installation. Some submit jobs or change capacity; review their prerequisites before use.
-- `tests/`: local contracts and fixtures. `docs/`: [experience map](docs/DEVELOPMENT-MAP.md), designs, implementation notes and remaining verification work. Proposed features in the briefs are not promises of shipped functionality.
+- `scripts/`: preview, local and headless Edge visual gates (`check.ps1`, `visual-gate.mjs`), standalone packaging and operator tools. Cloud scripts are **not** part of local installation. Some submit jobs or change capacity; review their prerequisites before use.
+- `tests/`: local contracts and fixtures. `docs/`: [experience map](docs/DEVELOPMENT-MAP.md), designs, implementation notes and verification records.
 
 ## Read by decision
 
 - What are we promising? [Product specification](docs/SPEC.md) and [decision register](docs/DECISIONS.md).
 - Why would these decisions matter? [Domain research and counterexamples](docs/RESEARCH.md). The proposed briefs take precedence over illustrative research samples.
 - How would it work? [Architecture, evidence and feasibility gates](docs/ARCHITECTURE.md).
-- What would a visitor see? [Home and shared interaction design](docs/DESIGN.md) and the fifteen briefs below.
+- What would a visitor see? [Home and shared interaction design](docs/DESIGN.md) and the twenty briefs below.
 - What comes first? [Roadmap](docs/ROADMAP.md) and [sprint and task plan](docs/PLAN.md).
 - What would count as proof? [Verification](docs/VERIFICATION.md), [licensing](docs/LICENSING.md) and [lessons](docs/LESSONS.md).
 
@@ -82,6 +115,11 @@ The last command creates a new unbound package under `dist` and prints its locat
 | [13 Palafabric](docs/experiences/13-palafabric.md) | Which reported service closures still need clarification? |
 | [14 Spare Parts Assistant](docs/experiences/14-spare-parts.md) | Which bearing fits, and how many should we buy? |
 | [15 Manufacturing Kanban](docs/experiences/15-kanban.md) | Who will follow up on the 28 missing units? |
+| [16 Grid & BESS Dispatch](docs/experiences/16-grid.md) | Which substation feeder will overload before the battery reserve clears? |
+| [17 Pharma Cold-Chain Release](docs/experiences/17-pharma.md) | Which excursion-exposed biologics lots remain eligible for QP release? |
+| [18 5G RAN & Fiber Slice Twin](docs/experiences/18-telecom.md) | Which enterprise 5G slices are breaching SLA from backhaul contention rather than radio fade? |
+| [19 Catastrophe Reinsurance Tower](docs/experiences/19-reinsurance.md) | Which treaty layers attach after hours-clause aggregation and reinstatement erosion? |
+| [20 Airport Gate Turnaround & De-Icing Twin](docs/experiences/20-aviation.md) | Which departures will miss slot tolerance from critical-path turnaround or de-icing holdover expiry? |
 
 ## Licence
 

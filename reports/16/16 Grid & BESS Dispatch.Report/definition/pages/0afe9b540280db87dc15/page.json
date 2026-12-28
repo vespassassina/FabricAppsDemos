@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "0afe9b540280db87dc15",
+  "displayName": "Grid & BESS Dispatch",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EEF6F4'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "bf496cf9bc108a47d3b4",
+      "target": "210b70ec7e171661f720",
+      "type": "NoFilter"
+    },
+    {
+      "source": "d188f04ecec80b30dc35",
+      "target": "bf496cf9bc108a47d3b4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "d188f04ecec80b30dc35",
+      "target": "210b70ec7e171661f720",
+      "type": "NoFilter"
+    },
+    {
+      "source": "210b70ec7e171661f720",
+      "target": "bf496cf9bc108a47d3b4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "210b70ec7e171661f720",
+      "target": "d188f04ecec80b30dc35",
+      "type": "NoFilter"
+    },
+    {
+      "source": "210b70ec7e171661f720",
+      "target": "6316a654fc24868f4870",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6316a654fc24868f4870",
+      "target": "bf496cf9bc108a47d3b4",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6316a654fc24868f4870",
+      "target": "d188f04ecec80b30dc35",
+      "type": "NoFilter"
+    },
+    {
+      "source": "6316a654fc24868f4870",
+      "target": "210b70ec7e171661f720",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "9f7e52b3ba2741209021",
+  "displayName": "Spare Parts Assistant",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F0F4F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "125dde132d9ac84d5344",
+      "target": "2e859d3ecf34c5152605",
+      "type": "NoFilter"
+    },
+    {
+      "source": "8762cb7d58eb468b764b",
+      "target": "125dde132d9ac84d5344",
+      "type": "NoFilter"
+    },
+    {
+      "source": "8762cb7d58eb468b764b",
+      "target": "2e859d3ecf34c5152605",
+      "type": "NoFilter"
+    },
+    {
+      "source": "2e859d3ecf34c5152605",
+      "target": "125dde132d9ac84d5344",
+      "type": "NoFilter"
+    },
+    {
+      "source": "2e859d3ecf34c5152605",
+      "target": "8762cb7d58eb468b764b",
+      "type": "NoFilter"
+    },
+    {
+      "source": "2e859d3ecf34c5152605",
+      "target": "54d2df8c5bb501b89950",
+      "type": "NoFilter"
+    },
+    {
+      "source": "54d2df8c5bb501b89950",
+      "target": "125dde132d9ac84d5344",
+      "type": "NoFilter"
+    },
+    {
+      "source": "54d2df8c5bb501b89950",
+      "target": "8762cb7d58eb468b764b",
+      "type": "NoFilter"
+    },
+    {
+      "source": "54d2df8c5bb501b89950",
+      "target": "2e859d3ecf34c5152605",
+      "type": "NoFilter"
+    }
+  ]
+}

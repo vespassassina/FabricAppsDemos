@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fabric App Demos</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="./gallery.css">
   <link rel="stylesheet" href="./rehearsal.css">
@@ -17,6 +18,7 @@
     <div class="wrap row">
       <a class="brand" href="#/"><span aria-hidden="true"></span>Fabric App Demos</a>
       <span class="notice">Synthetic demos · Local edition</span>
+      <button type="button" id="switcher-btn" class="chip qs-trigger" data-open-switcher aria-label="Search experiences" aria-haspopup="dialog"><span>Search</span><kbd class="qs-kbd">Ctrl K</kbd></button>
       <button id="settings" aria-haspopup="dialog">Settings</button>
     </div>
   </header>
@@ -42,6 +44,17 @@
       <h3 id="connections" tabindex="-1">Connections</h3>
       <div id="connection-state"></div>
     </section>
+  </dialog>
+  <dialog id="quick-switcher" aria-labelledby="qs-title">
+    <div class="row">
+      <h2 id="qs-title">Jump to experience</h2>
+      <button type="button" class="chip" id="qs-close" aria-label="Close search">Close</button>
+    </div>
+    <label for="qs-input" class="visually-hidden">Search experiences, personas, capabilities and surfaces</label>
+    <input id="qs-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="qs-listbox" aria-activedescendant="" maxlength="256" autocomplete="off" spellcheck="false" placeholder="Search by ID, title, industry, persona or capability…">
+    <div id="qs-listbox" class="qs-listbox" role="listbox" aria-label="Experiences and surfaces"></div>
+    <p id="qs-empty" class="qs-empty" role="status" hidden></p>
+    <p class="qs-footer">↑ ↓ to move · Enter to open · Esc to close</p>
   </dialog>
 </body>
 </html>

@@ -1,5 +1,13 @@
 # Rights and service readiness
 
+**2026-12-22: D48.** [websocket-client 1.9.0](https://github.com/websocket-client/websocket-client/blob/v1.9.0/LICENSE)
+uses Apache-2.0 and requires Python 3.9 or later. No extras or mandatory
+runtime dependencies. Install only in the Building notebook session.
+
+**2026-12-21: D47.** [Microsoft azure-eventhub 5.15.1](https://github.com/Azure/azure-sdk-for-python/blob/azure-eventhub_5.15.1/sdk/eventhub/azure-eventhub/LICENSE)
+uses MIT. The approved notebook session install requires Python 3.9+,
+azure-core and typing-extensions. No SDK code is bundled into the site.
+
 **2026-12-20: public source distribution.** The owner approved the [MIT License](../LICENSE) for this project and cleared the original cover illustrations and Palafabric name for public distribution. This supersedes earlier pending checks for those items. Dependency licences, trademarks, tenant permissions and paid service terms remain separate.
 
 **2026-12-20: D38.** Microsoft `@microsoft/rayfin-connector-fabric-graphql` 2.1.0 declares MIT. The isolated SQL schema build uses the registry-integrity-verified package with existing Rayfin 2.1.0 dependencies. The marker is for TypeScript only, not browser redistribution.
@@ -29,7 +37,7 @@ unavailable. Include applicable licences and notices, including Arrow's
 
 The owner supplied two v1.0 PDF briefs dated 2026-12-17. The repository contains original summaries and fictional examples, not the PDFs or customer branding.
 
-`src/photos/01.webp` through `15.webp` are decorative crops of three original AI-generated illustration sheets, 2026-12-18. The first five served as the style reference for the next two sheets. No game artwork, logos or character assets were supplied. The subjects are illustrative, not customers or evidence of deployment. No remote image service is used at runtime. Confirm organisational image-use and redistribution policy before release.
+`src/photos/01.webp` through `15.webp` are decorative crops of three original AI-generated illustration sheets, 2026-12-18. The first five served as the style reference for the next two sheets. `src/photos/16.webp` through `18.webp` (D68, 2026-12-26) and `19.webp` through `20.webp` (D71, 2026-12-26) are original synthetic vector-rendered WebP cover scenes authored directly in this repository without external imagery, third-party fonts or AI image services. No game artwork, logos or character assets were supplied. The subjects are illustrative, not customers or evidence of deployment. No remote image service is used at runtime. Confirm organisational image-use and redistribution policy before release.
 
 **2026-12-17 · development tool assessment under [D23](DECISIONS.md)**
 

@@ -2,6 +2,7 @@
 // Labels can come from Fabric rows, so every string is escaped before it reaches markup.
 // Colour is never the only cue: bars carry signed values and below-target marks are hatched.
 import { esc } from './insights.mjs';
+import { estimateTextBox, boxToTextPoint, placeLabelsGreedy } from './label-layout.mjs';
 
 const W = 420;
 const round = n => Math.round(n * 10) / 10;
@@ -32,14 +33,14 @@ function frame(height, label, body) {
 export function hbars(rows, label, { min = 0, max } = {}) {
   const high = max ?? Math.max(1, ...rows.flatMap(r => [r.value ?? 0, r.mark ?? 0]));
   const low = Math.min(min, ...rows.map(r => r.value ?? 0));
-  const x = scale(low, high, 112, 330);
+  const x = scale(low, high, 112, 276);
   const zero = x(0);
   const step = 32;
   const body = rows.map((row, i) => {
     const y = 6 + i * step;
     let out = text(4, y + 20, row.label);
     if (row.value == null) {
-      out += hatch(112, y + 6, 218, step - 14) + text(416, y + 20, row.text ?? 'Unknown', 'ip-v', 'end');
+      out += hatch(112, y + 6, 164, step - 14) + text(416, y + 20, row.text ?? 'Unknown', 'ip-v', 'end');
     } else {
       out += rect(Math.min(zero, x(row.value)), y + 6, Math.abs(x(row.value) - zero), step - 14, row.cls ?? 'bar-a');
       if (row.mark != null) out += line(x(row.mark), y + 1, x(row.mark), y + step - 3, 'ip-mk');
@@ -83,7 +84,7 @@ export function waterfall(steps, label, money = fmt) {
 }
 
 // Lines. Series: { name, values (null = unknown), sel }. Targets: a number or an array per point.
-export function lines(series, labels, label, { target, height = 180, digits = 1 } = {}) {
+export function lines(series, labels, label, { target, height = 188, digits = 1, unitSuffix = '' } = {}) {
   const all = series.flatMap(s => s.values).filter(v => v != null);
   const goal = [].concat(target ?? []);
   let low = Math.min(...all, ...goal);
@@ -91,16 +92,18 @@ export function lines(series, labels, label, { target, height = 180, digits = 1 
   const pad = (high - low) * 0.1 || 1;
   low -= pad;
   high += pad;
-  const x = scale(0, Math.max(labels.length - 1, 1), 44, 340);
-  const y = scale(low, high, height - 26, 14);
+  const x = scale(0, Math.max(labels.length - 1, 1), 52, 328);
+  const y = scale(low, high, height - 28, 16);
   const dash = ['', '7 4', '2 4', '9 3 2 3'];
-  let body = [low, (low + high) / 2, high].map(v =>
-    line(40, y(v), 346, y(v), 'ip-gd') + text(36, y(v) + 4, fmt(v, digits), 'ip-s', 'end')).join('');
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => low + (high - low) * t);
+  let body = ticks.map((v, idx) =>
+    line(48, y(v), 332, y(v), 'ip-gd') +
+    (height >= 150 || idx % 2 === 0 ? text(44, y(v) + 4, `${fmt(v, digits)}${unitSuffix}`, 'ip-s', 'end') : '')).join('');
   if (goal.length) {
     const path = goal.length === 1 ? [[0, goal[0]], [labels.length - 1, goal[0]]] : goal.map((v, i) => [i, v]);
     body += `<polyline points="${path.map(([i, v]) => `${round(x(i))},${round(y(v))}`).join(' ')}" class="ip-tg"/>`;
   }
-  const ends = [];
+  const endInputs = [];
   series.forEach((s, k) => {
     let d = '';
     s.values.forEach((v, i) => {
@@ -110,37 +113,83 @@ export function lines(series, labels, label, { target, height = 180, digits = 1 
     body += `<path d="${d}" class="${s.sel ? 'ln-sel' : 'ln-oth'}" stroke-dasharray="${s.sel ? '' : dash[k % 4]}"/>`;
     const last = s.values.findLastIndex(v => v != null);
     if (last >= 0) {
-      body += `<circle cx="${round(x(last))}" cy="${round(y(s.values[last]))}" r="${s.sel ? 4 : 3}" class="${s.sel ? 'bar-a' : 'bar-n'}"/>`;
-      ends.push({ name: s.name, at: y(s.values[last]), sel: s.sel });
+      const lx = x(last);
+      const ly = y(s.values[last]);
+      body += `<circle cx="${round(lx)}" cy="${round(ly)}" r="${s.sel ? 4 : 3}" class="${s.sel ? 'bar-a' : 'bar-n'}"/>`;
+      const est = estimateTextBox(344, ly + 4, s.name, { fontSize: 11.5, anchor: 'start', padX: 1, padY: 1 });
+      endInputs.push({
+        id: `end-${k}`,
+        name: s.name,
+        sel: s.sel,
+        dotX: lx,
+        dotY: ly,
+        lockX: true,
+        ...est,
+      });
     }
   });
-  let floor = 0;
-  for (const end of ends.sort((a, b) => a.at - b.at)) {
-    floor = Math.max(end.at, floor + 12);
-    body += text(352, floor + 4, end.name, end.sel ? 'ip-v' : 'ip-s');
+  const placedEnds = placeLabelsGreedy(endInputs, { x: 341, y: 4, width: 77, height: height - 26 }, { gap: 3, pad: 2 });
+  for (const end of placedEnds) {
+    const [tx, ty] = boxToTextPoint(end, { fontSize: 11.5, anchor: 'start', padX: 1, padY: 1 });
+    if (Math.abs((ty - 4) - end.dotY) > 4 || tx - end.dotX > 18) {
+      body += line(end.dotX + 4, end.dotY, tx - 3, ty - 3.5, 'ip-ax');
+    }
+    body += text(tx, ty, end.name, end.sel ? 'ip-v' : 'ip-s');
   }
   [0, Math.floor((labels.length - 1) / 2), labels.length - 1].forEach(i =>
-    body += text(x(i), height - 8, labels[i], 'ip-s', i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'));
+    body += text(x(i), height - 6, labels[i], 'ip-s', i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'));
   return frame(height, label, body);
 }
 
 // Columns with a target. Columns below the target are hatched. `split` draws a divider before that index.
 function columnGroup(values, labels, top, bottom, { target, split, digits = 0 }) {
+  const low = Math.min(0, ...values);
   const high = Math.max(...values, target ?? 0, 1);
-  const y = scale(Math.min(0, ...values), high, bottom, top);
-  const slot = 372 / values.length;
-  let out = values.map((v, i) => {
-    const left = 36 + i * slot + slot * 0.15;
+  const y = scale(low, high, bottom, top);
+  const slot = 308 / values.length;
+  const grid = [0, 0.25, 0.5, 0.75, 1]
+    .map(t => low + (high - low) * t)
+    .map(v => line(26, y(v), 342, y(v), 'ip-gd'))
+    .join('');
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+  const minIdx = values.indexOf(minVal);
+  const maxIdx = values.indexOf(maxVal);
+  const maxLabelLen = labels ? Math.max(1, ...labels.map(l => String(l ?? '').length)) : 1;
+  const tickStride = Math.max(1, Math.ceil((maxLabelLen * 7.2 + 8) / slot));
+
+  const valInputs = [];
+  let out = grid + values.map((v, i) => {
+    const left = 30 + i * slot + slot * 0.15;
+    const cx = left + slot * 0.35;
     const below = target != null && v < target;
     const shape = rect(left, Math.min(y(0), y(v)), slot * 0.7, Math.abs(y(v) - y(0)), 'bar-a') +
       (below ? hatch(left, Math.min(y(0), y(v)), slot * 0.7, Math.abs(y(v) - y(0))) : '');
-    const value = slot > 22 ? text(left + slot * 0.35, Math.min(y(0), y(v)) - 4, fmt(v, digits), 'ip-s', 'middle') : '';
-    const name = labels && (values.length <= 12 || i % Math.ceil(values.length / 8) === 0) ?
-      text(left + slot * 0.35, bottom + 14, labels[i], 'ip-s', 'middle') : '';
-    return shape + value + name;
+    const showVal = slot >= 26 || i === minIdx || i === maxIdx || i === values.length - 1;
+    if (showVal) {
+      const valStr = fmt(v, digits);
+      const est = estimateTextBox(cx, Math.min(y(0), y(v)) - 4, valStr, { fontSize: 11.5, anchor: 'middle', padX: 1, padY: 0.5 });
+      valInputs.push({ id: `cv-${i}`, text: valStr, ...est });
+    }
+    const showTick = labels && (
+      i === values.length - 1 ||
+      (i % tickStride === 0 && (values.length - 1 - i) * slot >= maxLabelLen * 6.8 + 6)
+    );
+    const name = showTick ? text(cx, bottom + 14, labels[i], 'ip-s', 'middle') : '';
+    return shape + name;
   }).join('');
-  if (target != null) out += line(32, y(target), 412, y(target), 'ip-tg') + text(412, y(target) - 3, `Target ${fmt(target, digits)}`, 'ip-s', 'end');
-  if (split != null) out += line(36 + split * slot, top - 8, 36 + split * slot, bottom + 4, 'ip-mk');
+
+  const placedVals = placeLabelsGreedy(valInputs, { x: 24, y: top - 16, width: 320, height: bottom - top + 16 }, { gap: 2, pad: 1 });
+  for (const pv of placedVals) {
+    const [vx, vy] = boxToTextPoint(pv, { fontSize: 11.5, anchor: 'middle', padX: 1, padY: 0.5 });
+    out += text(vx, vy, pv.text, 'ip-s', 'middle');
+  }
+
+  if (target != null) {
+    const ty = Math.max(top + 8, Math.min(bottom - 2, y(target) + 4));
+    out += line(26, y(target), 342, y(target), 'ip-tg') + text(416, ty, `Target ${fmt(target, digits)}`, 'ip-s', 'end');
+  }
+  if (split != null) out += line(30 + split * slot, top - 8, 30 + split * slot, bottom + 4, 'ip-mk');
   return out;
 }
 
@@ -151,32 +200,69 @@ export function columns(values, labels, label, options = {}) {
 // Small multiples: one column strip per named group, sharing the label and target.
 export function strips(groups, labels, label, digits = 0) {
   const body = groups.map((g, i) => {
-    const top = 34 + i * 120;
-    return text(4, top - 14, g.name, 'ip-v') + columnGroup(g.values, labels, top, top + 62, { target: g.target, digits });
+    const top = 36 + i * 124;
+    return text(4, top - 18, g.name, 'ip-v') + columnGroup(g.values, labels, top, top + 62, { target: g.target, digits });
   }).join('');
-  return frame(groups.length * 120 + 20, label, body);
+  return frame(groups.length * 124 + 20, label, body);
 }
 
-// Pareto: descending columns with a cumulative line. Item: { label, value }.
+// Pareto: descending columns with a cumulative line and right-hand 0..100% axis. Item: { label, value }.
 export function pareto(items, label) {
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
-  const y = scale(0, Math.max(...items.map(i => i.value), 1), 150, 36);
-  const share = scale(0, 100, 150, 36);
-  const slot = 360 / items.length;
+  const y = scale(0, Math.max(...items.map(i => i.value), 1), 150, 38);
+  const share = scale(0, 100, 150, 38);
+  const slot = 330 / items.length;
   let cum = 0;
   let path = '';
-  const body = items.map((item, i) => {
-    const left = 30 + i * slot + slot * 0.2;
+  const calloutInputs = [];
+  let shapes = '';
+  items.forEach((item, i) => {
+    const left = 28 + i * slot + slot * 0.18;
+    const barW = slot * 0.64;
     cum += item.value;
-    const cx = left + slot * 0.3;
-    path += `${path ? 'L' : 'M'}${round(cx)},${round(share(100 * cum / total))}`;
-    return rect(left, y(item.value), slot * 0.6, 150 - y(item.value), 'bar-a') +
-      text(cx, y(item.value) - 5, fmt(item.value, 0), 'ip-s', 'middle') +
-      `<circle cx="${round(cx)}" cy="${round(share(100 * cum / total))}" r="4" class="bar-c"/>` +
-      text(cx, share(100 * cum / total) - 8, `${fmt(100 * cum / total, 0)}%`, 'ip-s', 'middle') +
+    const cx = left + barW * 0.5;
+    const pctVal = 100 * cum / total;
+    const barTop = y(item.value);
+    const barH = 150 - barTop;
+    const dotY = share(pctVal);
+    path += `${path ? 'L' : 'M'}${round(cx)},${round(dotY)}`;
+    shapes += rect(left, barTop, barW, barH, 'bar-a') +
+      `<circle cx="${round(cx)}" cy="${round(dotY)}" r="4" class="bar-c"/>` +
       text(cx, 168, item.label, 'ip-s', 'middle');
+
+    const countStr = fmt(item.value, 0);
+    const pctStr = `${fmt(pctVal, 0)}%`;
+    const insideBar = barH >= 26 && Math.abs((barTop + 16) - dotY) > 12;
+    const countY = insideBar ? barTop + 16 : barTop - 5;
+    const countCls = insideBar ? 'ip-s hv' : 'ip-s';
+    const pctY = dotY - 9;
+
+    calloutInputs.push({
+      id: `pct-${i}`,
+      text: pctStr,
+      cls: 'ip-s',
+      ...estimateTextBox(cx, pctY, pctStr, { fontSize: 11.5, anchor: 'middle', padX: 1.5, padY: 1 }),
+    });
+    calloutInputs.push({
+      id: `cnt-${i}`,
+      text: countStr,
+      cls: countCls,
+      ...estimateTextBox(cx, countY, countStr, { fontSize: 11.5, anchor: 'middle', padX: 1.5, padY: 1 }),
+    });
+  });
+
+  const placed = placeLabelsGreedy(calloutInputs, { x: 18, y: 6, width: 348, height: 142 }, { gap: 3, pad: 2 });
+  const labelMarkup = placed.map(p => {
+    const [tx, ty] = boxToTextPoint(p, { fontSize: 11.5, anchor: 'middle', padX: 1.5, padY: 1 });
+    return text(tx, ty, p.text, p.cls, 'middle');
   }).join('');
-  return frame(180, label, `${body}<path d="${path}" class="ln-sel"/>${line(26, 150, 400, 150, 'ip-ax')}`);
+
+  const rightAxis = line(372, 38, 372, 150, 'ip-ax') +
+    text(378, share(100) + 4, '100%', 'ip-s', 'start') +
+    text(378, share(50) + 4, '50%', 'ip-s', 'start') +
+    text(378, share(0), '0%', 'ip-s', 'start');
+
+  return frame(180, label, `${shapes}<path d="${path}" class="ln-sel"/>${labelMarkup}${line(24, 150, 372, 150, 'ip-ax')}${rightAxis}`);
 }
 
 // Heat grid. cell(r, c) returns { text, level 1-4 } or null for unknown. `base` outlines one cell.
@@ -244,15 +330,16 @@ export function dumbbell(rows, label) {
 // Stacked horizontal bars. Row: { label, total text, segs: [{ v, cls, hatch, text }] }.
 export function hstack(rows, label, max, step = 32) {
   const high = max ?? Math.max(...rows.map(r => r.segs.reduce((a, s) => a + s.v, 0)), 1);
-  const x = scale(0, high, 0, 218);
+  const x = scale(0, high, 0, 204);
   const body = rows.map((row, i) => {
     const y = 6 + i * step;
     let at = 112;
     let out = text(4, y + 20, row.label);
     for (const seg of row.segs) {
       const w = x(seg.v);
+      const minW = seg.text ? Math.max(24, String(seg.text).length * 7.5 + 8) : 0;
       out += rect(at, y + 6, w, step - 14, seg.cls) + (seg.hatch ? hatch(at, y + 6, w, step - 14) : '') +
-        (w > 22 && seg.text ? text(at + w / 2, y + 20, seg.text, 'ip-s hv', 'middle') : '');
+        (seg.text && w >= minW ? text(at + w / 2, y + 20, seg.text, 'ip-s hv', 'middle') : '');
       at += w;
     }
     return out + text(416, y + 20, row.total ?? '', 'ip-v', 'end');
@@ -280,7 +367,9 @@ export function tiles(items, label, cols = 2) {
 }
 
 export function table(caption, head, rows) {
-  const cell = (tag, v) => `<${tag}${tag === 'th' ? ' scope="row"' : ''}>${esc(v)}</${tag}>`;
+  // A cell may be { text, drill: [controlIndex, option] }: a button that moves the page to that selection.
+  const body = v => v?.drill ? `<button type="button" class="chip ip-drill" data-drill-control="${v.drill[0]}" data-drill-option="${esc(v.drill[1])}">${esc(v.text)}</button>` : esc(v);
+  const cell = (tag, v) => `<${tag}${tag === 'th' ? ' scope="row"' : ''}>${body(v)}</${tag}>`;
   return `<table><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>` +
     `<tbody>${rows.map(r => `<tr>${r.map((v, i) => cell(i ? 'td' : 'th', v)).join('')}</tr>`).join('')}</tbody></table>`;
 }

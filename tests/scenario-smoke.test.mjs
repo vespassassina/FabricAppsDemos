@@ -5,7 +5,8 @@ import { renderChart } from '../src/insights.mjs';
 import samples from '../src/sample-data.mjs';
 import { relationships } from '../src/studio.mjs';
 import { catalogue } from '../src/catalogue.mjs';
-import { pages } from '../src/industry-pages.mjs';
+import { controlsFor, pages } from '../src/industry-pages.mjs';
+import { localIndustry } from '../src/industry-data.mjs';
 
 // Chart kinds are the literals each scenario passes to view() in src/scenarios.mjs.
 const kinds = {
@@ -62,6 +63,119 @@ test('finance close preserves cents when favourable and adverse movements offset
   assert.match(result.finding, /\+€174\.38.*−€1,011\.50?.*−€837\.12/);
 });
 
+// D41 executive detail. Money cells are formatted EUR; parsing them back to cents keeps every
+// reconciliation exact without asserting the wording or layout of the cells.
+const EUR = /^([+−-]?)€(\d{1,3}(?:,\d{3})*)\.(\d{2})$/;
+function cents(text) {
+  const m = EUR.exec(text);
+  assert.ok(m, `not EUR-formatted: ${JSON.stringify(text)}`);
+  const value = Number(m[2].replace(/,/g, '')) * 100 + Number(m[3]);
+  return m[1] === '−' || m[1] === '-' ? -value : value;
+}
+const sumCol = (rows, i) => rows.reduce((a, r) => a + cents(r[i]), 0);
+
+async function executive() {
+  const model = await localIndustry('01');
+  const controls = controlsFor('01', 'detail', model);
+  const defaults = controls.map(c => c.options.at(-1));
+  const { close } = await model.month(defaults[0], false);
+  return { model, controls, defaults, families: close.steps.map(s => s.family) };
+}
+const runDetail = (model, selection) => pages['01'].detail.run(model, selection);
+
+test('executive detail: Month first, Budget version defaults to Approved, Account family to All', async () => {
+  const { controls, defaults } = await executive();
+  assert.equal(controls.length, 3);
+  assert.match(defaults[0], /^\d{4}-\d{2}$/);
+  assert.deepEqual(controls[1].options, ['Original', 'Approved']);
+  assert.equal(defaults[1], 'Approved');
+  assert.equal(defaults[2], 'All');
+});
+
+test('executive detail: account family options are the close families', async () => {
+  const { controls, families } = await executive();
+  assert.deepEqual(controls[2].options.slice(0, -1).sort(), [...families].sort());
+});
+
+test('executive detail: approved default trail reconciles to the existing close in cents', async () => {
+  const { model, defaults: [month, version, family] } = await executive();
+  const { close } = await model.month(month, true);
+  const result = await runDetail(model, [month, version, family]);
+  assert.ok(result.rows.length > 0, 'trail must have rows');
+  for (const row of result.rows) {
+    assert.equal(row.length, 5, 'account, family, plan, actual, signed gap');
+    assert.equal(typeof row[0], 'string');
+    assert.equal(cents(row[4]), cents(row[3]) - cents(row[2]), `signed gap is actual minus plan: ${row[0]}`);
+  }
+  assert.equal(sumCol(result.rows, 2), close.planCents, 'plan column sums to the close plan');
+  assert.equal(sumCol(result.rows, 3), close.actualCents, 'actual column sums to the close actual');
+  assert.equal(sumCol(result.rows, 4), close.gapCents, 'signed gap column sums to the close gap');
+});
+
+test('executive detail: every account family has at least two accounts in the trail', async () => {
+  const { model, defaults: [month, version, family], families } = await executive();
+  const result = await runDetail(model, [month, version, family]);
+  for (const f of families) {
+    assert.ok(result.rows.filter(r => r[1] === f).length >= 2, `family ${f} needs two accounts`);
+  }
+});
+
+test('executive detail: a family filter narrows only the trail and reconciles to that family step', async () => {
+  const { model, defaults: [month, version], families } = await executive();
+  const all = await runDetail(model, [month, version, 'All']);
+  const { close: approved } = await model.month(month, true);
+  for (const f of families) {
+    const filtered = await runDetail(model, [month, version, f]);
+    assert.equal(filtered.finding, all.finding, `${f}: finding unchanged`);
+    assert.equal(filtered.period, all.period, `${f}: period unchanged`);
+    assert.equal(filtered.svg, all.svg, `${f}: visual unchanged`);
+    assert.ok(filtered.rows.length >= 2 && filtered.rows.length < all.rows.length, `${f}: trail narrowed`);
+    assert.ok(filtered.rows.every(r => r[1] === f), `${f}: only ${f} accounts remain`);
+    const step = approved.steps.find(s => s.family === f);
+    assert.equal(sumCol(filtered.rows, 2), step.planCents, `${f}: plan sums to its step`);
+    assert.equal(sumCol(filtered.rows, 3), step.actualCents, `${f}: actual sums to its step`);
+    assert.equal(sumCol(filtered.rows, 4), step.gapCents, `${f}: gap sums to its step`);
+  }
+});
+
+test('executive detail: resetting the family to All restores the full trail', async () => {
+  const { model, defaults: [month, version, family], families } = await executive();
+  const original = await runDetail(model, [month, version, family]);
+  const filtered = await runDetail(model, [month, version, families[0]]);
+  assert.notDeepEqual(filtered.rows, original.rows, 'the filter must narrow the trail before reset is meaningful');
+  assert.deepEqual(await runDetail(model, [month, version, family]), original);
+});
+
+test('executive detail: the Original archive changes plan, never actual', async () => {
+  const { model, defaults: [month, , family] } = await executive();
+  const approved = await runDetail(model, [month, 'Approved', family]);
+  const original = await runDetail(model, [month, 'Original', family]);
+  assert.equal(original.rows.length, approved.rows.length);
+  const actualByAccount = rows => new Map(rows.map(r => [r[0], r[3]]));
+  assert.deepEqual(actualByAccount(original.rows), actualByAccount(approved.rows), 'actuals are fixed');
+  assert.notEqual(sumCol(original.rows, 2), sumCol(approved.rows, 2), 'the archive plan differs');
+});
+
+test('executive detail: connected models keep only Month and never request a revision', async () => {
+  const local = await localIndustry('01');
+  const connected = { month: local.month };
+  assert.deepEqual(controlsFor('01', 'detail', connected).map(c => c.label), ['Month']);
+  const result = await runDetail(connected, ['2026-11']);
+  assert.equal(result.rows.length, 6);
+  assert.match(result.finding, /−€837\.12/);
+});
+
+test('executive detail: switching version or family leaves the local close unchanged', async () => {
+  const { model, defaults: [month, , family], families } = await executive();
+  const before = structuredClone(await model.month(month, true));
+  const approved = await runDetail(model, [month, 'Approved', family]);
+  const original = await runDetail(model, [month, 'Original', family]);
+  assert.notEqual(sumCol(original.rows, 2), sumCol(approved.rows, 2), 'the Original selection must take effect');
+  await runDetail(model, [month, 'Original', families[0]]);
+  await runDetail(model, [month, 'Approved', families[1]]);
+  assert.deepEqual(await model.month(month, true), before);
+});
+
 const render = (calculate, indices) => renderChart(calculate(indices), 0, 0);
 
 // Each mark is `<g data-point="N">`; the index must match the row it was drawn from.
@@ -113,4 +227,15 @@ test('renderChart: row names are escaped before reaching markup', () => {
   }, 0, 0);
   assert.ok(!svg.includes('<img'));
   assert.ok(svg.includes('&lt;img'));
+});
+
+test('renderChart: 05 globe supports 3D camera {yaw, pitch, zoom} with continents and geodesic arcs', () => {
+  const { calculate, initial } = setup('05');
+  const data = calculate(initial);
+  const base = renderChart(data, 0, { yaw: 0, pitch: 18, zoom: 1 });
+  const tilted = renderChart(data, 0, { yaw: 42, pitch: -24, zoom: 1.5 });
+  assert.notEqual(base, tilted, '3D yaw/pitch/zoom changes projected globe SVG');
+  assert.deepEqual(markIndices(tilted), data.rows.map((_, i) => i), '3D globe keeps one data-point mark per row');
+  assert.match(tilted, /globe-land/, '3D globe projects continent silhouettes');
+  assert.match(tilted, /globe-arc/, '3D globe projects great-circle geodesic corridors');
 });

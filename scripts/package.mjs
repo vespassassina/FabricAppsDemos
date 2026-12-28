@@ -15,7 +15,7 @@ mkdirSync(join(root, 'rayfin'));
 mkdirSync(join(root, 'site', 'photos'), { recursive: true });
 writeFileSync(join(root, 'rayfin', 'rayfin.yml'), config, { flag: 'wx' });
 for (const [name, bytes] of assets) {
-  if (lakes && ['sample-data.mjs','workforce.mjs','industry-data.mjs'].includes(name)) continue;
+  if (lakes && ['sample-data.mjs','workforce.mjs','industry-data.mjs','decision-sample.mjs'].includes(name)) continue;
   writeFileSync(join(root, 'site', name), bytes, { flag: 'wx' });
 }
 const ISC = `Copyright (c) John Chadwick

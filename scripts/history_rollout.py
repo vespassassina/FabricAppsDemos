@@ -8,9 +8,10 @@ Run from the repository ROOT (local .vscode lives there):
   history-verify  read only: frame state, unchanged scenario rows, bounded history queries
 Existing tables are never overwritten or removed. Every submit writes a create-only journal marker first.
 """
-history = json.loads(subprocess.check_output(['node', str(root / 'fabric/generators/history-seed.mjs')], timeout=20))
+_node = globals().get('node_cmd') or 'node'
+history = json.loads(subprocess.check_output([_node, str(root / 'fabric/generators/history-seed.mjs')], timeout=20))
 history = {c: {e: (t['fields'], t['rows']) for e, t in tables.items()} for c, tables in history.items()}
-history_v2 = json.loads(subprocess.check_output(['node', str(root / 'fabric/generators/history-correct-seed.mjs')], timeout=20))
+history_v2 = json.loads(subprocess.check_output([_node, str(root / 'fabric/generators/history-correct-seed.mjs')], timeout=20))
 history_v2 = {c: {e: (t['fields'], t['rows']) for e, t in tables.items()} for c, tables in history_v2.items()}
 
 
@@ -23,13 +24,13 @@ hist_labels = {'History': 'history', 'DimPeriod': 'dimperiod', 'DimCategory': 'd
 hist_ids = [c for c in ids if c != '02']
 hist_labels = {'History': 'history', 'DimPeriod': 'dimperiod', 'DimCategory': 'dimcategory'}
 hist_selected = [c for c in sys.argv[2:] or hist_ids]
-if not set(hist_selected).issubset(hist_ids):
-    sys.exit('History covers 03-15 only.')
-hist_meta = json.loads(subprocess.check_output(['node', '-e', (
+if not set(hist_selected).issubset(hist_ids) or len(set(hist_selected)) != len(hist_selected):
+    sys.exit('History covers 03-20 only.')
+hist_meta = json.loads(subprocess.check_output([_node, '-e', (
     "import('./src/history-schema.mjs').then(m=>console.log(JSON.stringify(Object.fromEntries("
     "m.historyIds.map(i=>[i,{label:m.historyLabel(i),query:m.historyQuery(i),measure:m.history[i][0],"
     "periods:m.periodLabels(i)}])))))")], cwd=root, timeout=20))
-hist_specs = json.loads(subprocess.check_output(['node', str(root / 'fabric/generators/lake-seed.mjs')], timeout=20))
+hist_specs = json.loads(subprocess.check_output([_node, str(root / 'fabric/generators/lake-seed.mjs')], timeout=20))
 hist_nb = 'Gallery_History_V1'
 
 
@@ -195,15 +196,16 @@ def hist_model(code):
 
 if action in ('history-seed', 'history-status', 'history-correct', 'history-correct-status'):
     fix07 = action.startswith('history-correct')
-    gallery, = named(folders, 'Gallery')
     if fix07:
         # Corrected 07 fact only. The original notebook, job and tables stay as submitted.
         definition = hist_notebook(history_v2, "requires = {'07': ['dimperiod', 'dimcategory', 'history']}\n")
         nb_name, job_name = 'Gallery_History_V2_07', 'history2.job'
     else:
-        definition, nb_name, job_name = hist_notebook(), hist_nb, 'history.job'
+        tag = '' if hist_selected == hist_ids else '_' + '_'.join(hist_selected)
+        subset_data = None if hist_selected == hist_ids else {c: history[c] for c in hist_selected}
+        definition, nb_name, job_name = hist_notebook(subset_data), hist_nb + tag, 'history' + tag + '.job'
     submit = action in ('history-seed', 'history-correct')
-    nid = provision(nb_name, 'Notebook', gallery['id'], submit, type='Notebook', definition=definition)
+    nid = provision(nb_name, 'Notebook', None, submit, type='Notebook', definition=definition)
     jobs = base + '/items/' + nid + '/jobs/instances'
     marker = journal / job_name
     if submit:
@@ -227,7 +229,16 @@ if action in ('history-seed', 'history-status', 'history-correct', 'history-corr
 if action == 'history-plan':
     print('Plan covers', len(hist_selected), 'models;', sum(len(hist_fact(c)) for c in hist_selected), 'fact rows')
 elif action in ('history-models', 'history-verify'):
-    gates = [('Gallery_History_V1', 'history.job')] + ([('Gallery_History_V2_07', 'history2.job')] if '07' in hist_selected else [])
+    gates = []
+    if any(int(c) <= 15 for c in hist_selected) or not (
+            (journal / 'Gallery_History_V1_16_17_18.id').exists() or (journal / 'Gallery_History_V1_19_20.id').exists()):
+        gates.append(('Gallery_History_V1', 'history.job'))
+    if any(16 <= int(c) <= 18 for c in hist_selected) and (journal / 'Gallery_History_V1_16_17_18.id').exists():
+        gates.append(('Gallery_History_V1_16_17_18', 'history_16_17_18.job'))
+    if any(int(c) >= 19 for c in hist_selected) and (journal / 'Gallery_History_V1_19_20.id').exists():
+        gates.append(('Gallery_History_V1_19_20', 'history_19_20.job'))
+    if '07' in hist_selected:
+        gates.append(('Gallery_History_V2_07', 'history2.job'))
     for gate, job in gates:
         notebook_id = str(uuid.UUID((journal / (gate + '.id')).read_text()))
         job_id = str(uuid.UUID((journal / job).read_text()))

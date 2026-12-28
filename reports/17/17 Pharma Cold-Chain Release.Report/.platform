@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "17 Pharma Cold-Chain Release"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "289c4501-f5c3-5ef7-90dd-2a9b2b79652c"
+  }
+}

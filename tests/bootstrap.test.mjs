@@ -9,6 +9,7 @@ const briefs = [
   '01-executive', '02-hr', '03-investigator', '04-plant', '05-logistics',
   '06-mtm', '07-ml', '08-cars', '09-building', '10-hospital',
   '11-sustainment', '12-retail', '13-palafabric', '14-spare-parts', '15-kanban',
+  '16-grid', '17-pharma', '18-telecom', '19-reinsurance', '20-aviation',
 ];
 const ids = briefs.map(name => name.slice(0, 2));
 const paths = briefs.map(name => `docs/experiences/${name}.md`);
