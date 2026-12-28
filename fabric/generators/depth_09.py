@@ -230,87 +230,91 @@ def _price(n, off):
 
 
 def _decision(t):
-    # per room after-hours sensor coverage, derived from the reading function
-    stats = {}
     zone_of = {}
     for r in t["space_version"]:
         if r[7] is None:
             zone_of[r[0]] = r[4]
-    for b, f, r in _rooms():
-        off = OFFSETS[b]
-        tot = unk = occ = 0
-        for n in range(N):
-            if _after(n, off):
-                tot += 1
-                v = _read(b, f, r, n)
-                if v is None:
-                    unk += 1
-                elif v:
-                    occ += 1
-        stats[_room(b, f, r)] = (tot, unk, occ)
-    zones = {}
-    for room, z in zone_of.items():
-        a = zones.setdefault(z, [0, 0, 0])
-        for i, v in enumerate(stats[room]):
-            a[i] += v
-    vacant = dict((z, a[2] == 0 and a[1] < UNKNOWN_LIMIT * a[0]) for z, a in zones.items())
     alloc = {}
     for e, z, p in t["serves_zone"]:
         alloc.setdefault(e, []).append((z, p))
-    rows = []   # (group, entity, name, baseline, scenario, evidence, sourcekey)
-    for meter, scope, b, f, equip in _meters():
-        off = OFFSETS[b]
-        kwh = cost = save_kwh = save_cost = 0.0
-        for n in range(N):
-            if not _after(n, off) or _missing(meter, n):
-                continue
-            v = _kwh(meter, scope, b, f, n)
-            pr = _price(n, off)
-            kwh += v
-            cost += v * pr / 1000.0
+
+    def project_window(limit_n, period_label):
+        stats = {}
+        for b, f, r in _rooms():
+            off = OFFSETS[b]
+            tot = unk = occ = 0
+            for n in range(limit_n):
+                if _after(n, off):
+                    tot += 1
+                    v = _read(b, f, r, n)
+                    if v is None:
+                        unk += 1
+                    elif v:
+                        occ += 1
+            stats[_room(b, f, r)] = (tot, unk, occ)
+        zones = {}
+        for room, z in zone_of.items():
+            a = zones.setdefault(z, [0, 0, 0])
+            for i, v in enumerate(stats[room]):
+                a[i] += v
+        vacant = dict((z, a[2] == 0 and a[1] < UNKNOWN_LIMIT * a[0]) for z, a in zones.items())
+        rows = []
+        for meter, scope, b, f, equip in _meters():
+            off = OFFSETS[b]
+            kwh = cost = save_kwh = save_cost = 0.0
+            for n in range(limit_n):
+                if not _after(n, off) or _missing(meter, n):
+                    continue
+                v = _kwh(meter, scope, b, f, n)
+                pr = _price(n, off)
+                kwh += v
+                cost += v * pr / 1000.0
+                if scope == "ahu":
+                    dow, lm = _clock(n, off)
+                    s, e = PROPOSED[_daytype(dow)]
+                    if not (s <= lm < e):
+                        save_kwh += max(0.0, v - STANDBY)
+                        save_cost += max(0.0, v - STANDBY) * pr / 1000.0
             if scope == "ahu":
-                dow, lm = _clock(n, off)
-                s, e = PROPOSED[_daytype(dow)]
-                if not (s <= lm < e):
-                    save_kwh += max(0.0, v - STANDBY)
-                    save_cost += max(0.0, v - STANDBY) * pr / 1000.0
-        if scope == "ahu":
-            zs = alloc[equip]
-            att = sum(p for z, p in zs if z != "UNALLOCATED" and vacant[z])
-            unal = sum(p for z, p in zs if z == "UNALLOCATED")
-            names = [z for z, _ in zs if z != "UNALLOCATED"]
-            share = att / 100.0
-            rooms = [r for r, z in zone_of.items() if z in names]
-            note = ("Shared air handler serving %d zones. By-area allocation attributes %d%% to zones "
-                    "confirmed vacant after hours (no occupied reading, under %d%% unknown); %d%% is "
-                    "unallocated and never claimed; zones with occupancy or weak coverage need more "
-                    "evidence. Scenario: proposed schedule runs 06:30-19:30 on weekdays, off at weekends."
-                    % (len(names), att, int(UNKNOWN_LIMIT * 100), unal))
-            t_, u_ = (sum(stats[r][0] for r in rooms), sum(stats[r][1] for r in rooms))
-            rows.append(("air handler", equip, kwh, kwh - save_kwh * share, cost / 100.0,
-                         (cost - save_cost * share) / 100.0, note, 100.0 * u_ / t_, "meter:" + meter))
-        else:
-            rooms = [_room(b, f, r) for r in range(1, 13)]
-            t_, u_ = (sum(stats[r][0] for r in rooms), sum(stats[r][1] for r in rooms))
-            rows.append(("floor meter", "B%d floor %d" % (b, f), kwh, kwh, cost / 100.0, cost / 100.0,
-                         "Floor meter after hours; the schedule change does not touch it, so the scenario "
-                         "equals the baseline.", 100.0 * u_ / t_, "meter:" + meter))
-    out = []
-    for metric, unit, bi, si in (("afterhours_kwh", "kWh", 2, 3), ("afterhours_cost", "EUR", 4, 5),
-                                 ("unknown_occupancy_share", "percent", 7, 7)):
-        for seg in ("air handler", "floor meter"):
-            for r in sorted((x for x in rows if x[0] == seg), key=lambda x: (-x[bi], x[1])):
-                if metric == "afterhours_cost":
-                    note = ("Measured kWh priced per interval from the tariff bands; money is held as "
-                            "minor units per MWh and converted once. " + r[6])
-                elif metric == "unknown_occupancy_share":
-                    note = ("Share of after-hours room intervals with no usable occupancy reading; "
-                            "unknown is never treated as vacant.")
-                else:
-                    note = ("After hours = weekdays outside 07:00-19:00 local and all weekend; measured "
-                            "meter intervals counted once, missing intervals skipped. " + r[6])
-                out.append(("2026-11-15/2026-12-14", seg, r[1], metric, unit, float(r[bi]),
-                            float(r[si]), note[:500], r[8]))
+                zs = alloc[equip]
+                att = sum(p for z, p in zs if z != "UNALLOCATED" and vacant[z])
+                unal = sum(p for z, p in zs if z == "UNALLOCATED")
+                names = [z for z, _ in zs if z != "UNALLOCATED"]
+                share = att / 100.0
+                rooms = [r for r, z in zone_of.items() if z in names]
+                note = ("Shared air handler serving %d zones. By-area allocation attributes %d%% to zones "
+                        "confirmed vacant after hours (no occupied reading, under %d%% unknown); %d%% is "
+                        "unallocated and never claimed; zones with occupancy or weak coverage need more "
+                        "evidence. Scenario: proposed schedule runs 06:30-19:30 on weekdays, off at weekends."
+                        % (len(names), att, int(UNKNOWN_LIMIT * 100), unal))
+                t_, u_ = (sum(stats[r][0] for r in rooms), sum(stats[r][1] for r in rooms))
+                rows.append(("air handler", equip, kwh, kwh - save_kwh * share, cost / 100.0,
+                             (cost - save_cost * share) / 100.0, note, 100.0 * u_ / t_, "meter:" + meter))
+            else:
+                rooms = [_room(b, f, r) for r in range(1, 13)]
+                t_, u_ = (sum(stats[r][0] for r in rooms), sum(stats[r][1] for r in rooms))
+                rows.append(("floor meter", "B%d floor %d" % (b, f), kwh, kwh, cost / 100.0, cost / 100.0,
+                             "Floor meter after hours; the schedule change does not touch it, so the scenario "
+                             "equals the baseline.", 100.0 * u_ / t_, "meter:" + meter))
+        window_out = []
+        for metric, unit, bi, si in (("afterhours_kwh", "kWh", 2, 3), ("afterhours_cost", "EUR", 4, 5),
+                                     ("unknown_occupancy_share", "percent", 7, 7)):
+            for seg in ("air handler", "floor meter"):
+                for r in sorted((x for x in rows if x[0] == seg), key=lambda x: (-x[bi], x[1])):
+                    if metric == "afterhours_cost":
+                        note = ("Measured kWh priced per interval from the tariff bands; money is held as "
+                                "minor units per MWh and converted once. " + r[6])
+                    elif metric == "unknown_occupancy_share":
+                        note = ("Share of after-hours room intervals with no usable occupancy reading; "
+                                "unknown is never treated as vacant.")
+                    else:
+                        note = ("After hours = weekdays outside 07:00-19:00 local and all weekend; measured "
+                                "meter intervals counted once, missing intervals skipped. " + r[6])
+                    window_out.append((period_label, seg, r[1], metric, unit, float(r[bi]),
+                                       float(r[si]), note[:500], r[8]))
+        return window_out
+
+    out = project_window(N, "2026-11-15/2026-12-14") + project_window(N // 2, "2026-11-15/2026-11-29")
     return [(k + 1,) + r for k, r in enumerate(out)]
 
 

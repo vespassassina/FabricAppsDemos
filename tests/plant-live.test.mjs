@@ -367,7 +367,7 @@ sys.stdout.write(json.dumps({'decision': decision, 'frame': {'runId': 'S20261222
     encoding: 'utf8', timeout: 20000, maxBuffer: 8 * 1024 * 1024,
   });
   const { decision, frame } = JSON.parse(raw);
-  assert.equal(decision.length, 36);
+  assert.equal(decision.length, 72);
   validateShiftPayload({ production: validProductionRows(), decision });
   validatePlantStream(frame);
   const line03 = frame.rows.find(r => r.EntityId === 'Line03' && r.Metric === 'productive_s');

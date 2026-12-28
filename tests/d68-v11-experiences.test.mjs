@@ -187,8 +187,8 @@ test('D68.3 (18 Telecom): pooled histogram p99, shared fiber contention isolatio
   assert.equal(gnb09?.state, 'Unknown');
 });
 
-test('D68.4: 20-experience catalogue, briefs, palettes, bookplates, schemas, scenarios, twins, and workbenches', async () => {
-  assert.equal(validateCatalogueRegistry(catalogue), 20);
+test('D68.4: 22-experience catalogue, briefs, palettes, bookplates, schemas, scenarios, twins, and workbenches', async () => {
+  assert.equal(validateCatalogueRegistry(catalogue), 22);
   assert.deepEqual(catalogue.slice(15, 18).map(e => [e.id, e.slug, e.industry, Boolean(e.stream), e.ontology]), [
     ['16', 'grid', 'Energy and utilities', true, true],
     ['17', 'pharma', 'Life sciences', false, true],
@@ -196,7 +196,7 @@ test('D68.4: 20-experience catalogue, briefs, palettes, bookplates, schemas, sce
   ]);
 
   const lensCounts = Object.fromEntries(missionLenses.map(l => [l.id, catalogue.filter(l.match).length]));
-  assert.deepEqual(lensCounts, { all: 20, streams: 6, ontology: 12, commercial: 5, critical: 8, rehearsal: 2 });
+  assert.deepEqual(lensCounts, { all: 22, streams: 7, ontology: 14, commercial: 6, critical: 9, rehearsal: 2 });
 
   for (const [id, slug] of [['16', 'grid'], ['17', 'pharma'], ['18', 'telecom']]) {
     const briefPath = `docs/experiences/${id}-${slug}.md`;

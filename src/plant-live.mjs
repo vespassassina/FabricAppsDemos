@@ -495,21 +495,23 @@ export function validateShiftPayload(payload) {
     }
   }
   if (decision !== null) {
-    if (!Array.isArray(decision) || decision.length !== 36) {
-      throw new Error('Decision must be null or 36 Shift B rows');
+    if (!Array.isArray(decision) || (decision.length !== 36 && decision.length !== 72)) {
+      throw new Error('Decision must be null or 36/72 shift reference rows');
     }
     const ordinals = new Set();
     const pairs = new Set();
     for (const row of decision) {
       if (!isPlain(row) || !hasExactKeys(row, DECISION_KEYS)) throw new Error('Malformed Decision row');
-      if (!Number.isSafeInteger(row.ordinal) || row.ordinal < 1 || row.ordinal > 36 || ordinals.has(row.ordinal)) {
+      if (!Number.isSafeInteger(row.ordinal) || row.ordinal < 1 || row.ordinal > decision.length || ordinals.has(row.ordinal)) {
         throw new Error('Invalid Decision ordinal');
       }
       ordinals.add(row.ordinal);
-      if (row.period !== '2026-12-20' || row.segment !== 'Shift B') throw new Error('Unexpected Decision shift cut');
+      const validCut = (row.period === '2026-12-20' && row.segment === 'Shift B')
+        || (decision.length === 72 && row.period === '2026-12-19' && row.segment === 'Shift A');
+      if (!validCut) throw new Error('Unexpected Decision shift cut');
       if (!DECISION_ENTITIES.has(row.entity)) throw new Error('Unexpected Decision entity');
       if (DECISION_METRICS.get(row.metric) !== row.unit) throw new Error('Unexpected Decision metric or unit');
-      const key = `${row.entity}|${row.metric}`;
+      const key = `${row.period}|${row.segment}|${row.entity}|${row.metric}`;
       if (pairs.has(key)) throw new Error('Duplicate Decision entity-metric');
       pairs.add(key);
       for (const field of ['evidence', 'sourcekey']) {
@@ -919,18 +921,10 @@ function buildHallScene(onSelect, rig) {
       s('polygon', { class: 'pl-datum-mark', points: `22,${y} 17,${y - 6} 27,${y - 6}` }),
       s('text', { class: 'pl-note', x: 12, y: y - 9 }, text));
 
-    const triad = deco('pl-triad pl-sec',
-      s('line', { class: 'pl-datum-line', x1: 918, y1: 56, x2: 944, y2: 58 }),
-      s('line', { class: 'pl-datum-line', x1: 918, y1: 56, x2: 936, y2: 45 }),
-      s('line', { class: 'pl-datum-line', x1: 918, y1: 56, x2: 918, y2: 30 }),
-      s('text', { class: 'pl-note', x: 914, y: 26 }, 'Z · N'),
-      s('text', { class: 'pl-note', x: 947, y: 61 }, 'X'));
-
     const callouts = deco('pl-callouts',
       datum(UPPER_TOP, 'EAVE +8.4'),
       datum(UPPER_FLOOR, 'MEZZ +4.2'),
-      datum(LOWER_FLOOR, 'FLOOR 0.0'),
-      triad);
+      datum(LOWER_FLOOR, 'FLOOR 0.0'));
 
     const titleBlock = deco('pl-titleblock',
       s('line', { class: 'pl-datum-line', x1: 18, y1: 564, x2: 962, y2: 564 }),
@@ -1584,7 +1578,9 @@ export function mountPlantLive(root, options = {}) {
 
     // Optional Shift B 8-hour loss decomposition from Direct Lake Decision table
     if (shiftData?.decision) {
-      const dRows = shiftData.decision.filter(d => d.entity === sel.meta.decisionId);
+      const dRows = shiftData.decision.filter(
+        d => d.entity === sel.meta.decisionId && d.period === '2026-12-20' && d.segment === 'Shift B',
+      );
       if (dRows.length > 0) {
         const byMetric = new Map(dRows.map(d => [d.metric, d]));
         const oeeRow = byMetric.get('OEE');

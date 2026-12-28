@@ -27,7 +27,7 @@ const recordsFor = id => {
 };
 const entryOf = id => catalogue.find(e => e.id === id);
 const at = index => catalogue[index];
-const STREAM_IDS = ['04', '08', '09', '16', '18', '20'];
+const STREAM_IDS = ['04', '08', '09', '16', '18', '20', '22'];
 const WAVES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const SWITCHER_GROUPS = ['Home', 'Experiences', 'Surfaces'];
 
@@ -142,12 +142,12 @@ test('D76a stepper rail renders Prev as aria-disabled text on experience 01, nev
   assert.match(html, new RegExp(`<a [^>]*href="#/${at(1).slug}/explore"[^>]*>02 Next →</a>`));
 });
 
-test('D76a stepper rail renders Next as aria-disabled text on experience 20, never a link or a wrap', () => {
-  const html = renderStepperRail(catalogue, at(19), 'explore');
+test('D76a stepper rail renders Next as aria-disabled text on experience 22, never a link or a wrap', () => {
+  const html = renderStepperRail(catalogue, at(21), 'explore');
   assert.match(html, /<span [^>]*aria-disabled="true"[^>]*>Next →<\/span>/);
-  assert.ok(!/<a [^>]*>Next →<\/a>/.test(html), 'Next is not a link on 20');
+  assert.ok(!/<a [^>]*>Next →<\/a>/.test(html), 'Next is not a link on 22');
   assert.ok(!html.includes(`#/${at(0).slug}/`), 'Next does not wrap to 01');
-  assert.match(html, new RegExp(`<a [^>]*href="#/${at(18).slug}/explore"[^>]*>← 19 Prev</a>`));
+  assert.match(html, new RegExp(`<a [^>]*href="#/${at(20).slug}/explore"[^>]*>← 21 Prev</a>`));
 });
 
 test('D76a stepper rail returns an empty string in standalone mode', () => {

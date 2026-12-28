@@ -177,21 +177,6 @@ def _decision(revisions):
     def blocked(w, hour):
         return sum(b[3] for b in BLOCKS if b[0] == _key(w) and b[1] <= hour < b[2])
 
-    items = []
-    for w in range(len(BEDS)):
-        if w in PROTECTED:
-            continue
-        a, b = seen(w, CUT_A, KNOWN_A), seen(w, CUT_B, KNOWN_B)
-        if not a or not b or not blocked(w, CUT_B):
-            continue
-        usable_a = _staffed(w, CUT_A // 24) - blocked(w, CUT_A)
-        usable_b = _staffed(w, CUT_B // 24) - blocked(w, CUT_B)
-        if usable_a <= 0 or usable_b <= 0:  # a zero denominator is unavailable, not zero
-            continue
-        items.append({"w": w, "oa": a[5], "ob": b[5], "ua": usable_a, "ub": usable_b,
-                      "sb": _staffed(w, CUT_B // 24), "key": b[0], "blocked": blocked(w, CUT_B)})
-    period = _day_label(CUT_B // 24, CUT_B % 24)
-    start = _day_label(CUT_A // 24, CUT_A % 24)
     metrics = (
         ("occupancy_change_pts_vs_cut_a", "percentage points",
          lambda i: (i["ob"] / i["ub"] - i["oa"] / i["ua"]) * 100.0,
@@ -199,18 +184,38 @@ def _decision(revisions):
         ("occupancy_usable_pct", "percent", lambda i: i["ob"] / i["ub"] * 100.0,
          lambda i: i["ob"] / i["sb"] * 100.0),
         ("headroom_beds", "beds", lambda i: float(i["ub"] - i["ob"]), lambda i: float(i["sb"] - i["ob"])))
-    out = []
-    for metric, unit, base, scen in metrics:
-        for i in sorted(items, key=lambda i: (-abs(scen(i) - base(i)), i["w"])):
-            movement = (i["ob"] - i["oa"]) / i["ua"] * 100.0
-            capacity = (i["ob"] / i["ub"] - i["ob"] / i["ua"]) * 100.0
-            evidence = (f"Occupied counts of staffed beds at {period} against {start}: movement effect "
-                        f"{movement:+.1f} pts, capacity effect {capacity:+.1f} pts. Scenario resolves "
-                        f"{i['blocked']} temporarily blocked beds, so usable equals staffed. Uses the "
-                        f"census revision known at the cut; equipment counts never add beds. "
-                        f"Caveat: aggregate counts, protected wards excluded.")
-            out.append((period, CAMPUS[_campus(i["w"])][1], f"Ward {i['w'] + 1:02d}", metric, unit,
-                        float(base(i)), float(scen(i)), evidence, f"hospital_census_revision:{i['key']}"))
+
+    def project_cut(cut_b, known_b):
+        items = []
+        for w in range(len(BEDS)):
+            if w in PROTECTED:
+                continue
+            a, b = seen(w, CUT_A, KNOWN_A), seen(w, cut_b, known_b)
+            if not a or not b or not blocked(w, cut_b) or b[5] <= 0:
+                continue
+            usable_a = _staffed(w, CUT_A // 24) - blocked(w, CUT_A)
+            usable_b = _staffed(w, cut_b // 24) - blocked(w, cut_b)
+            if usable_a <= 0 or usable_b <= 0:  # a zero denominator is unavailable, not zero
+                continue
+            items.append({"w": w, "oa": a[5], "ob": b[5], "ua": usable_a, "ub": usable_b,
+                          "sb": _staffed(w, cut_b // 24), "key": b[0], "blocked": blocked(w, cut_b)})
+        period = _day_label(cut_b // 24, cut_b % 24)
+        start = _day_label(CUT_A // 24, CUT_A % 24)
+        cut_out = []
+        for metric, unit, base, scen in metrics:
+            for i in sorted(items, key=lambda i: (-abs(scen(i) - base(i)), i["w"])):
+                movement = (i["ob"] - i["oa"]) / i["ua"] * 100.0
+                capacity = (i["ob"] / i["ub"] - i["ob"] / i["ua"]) * 100.0
+                evidence = (f"Occupied counts of staffed beds at {period} against {start}: movement effect "
+                            f"{movement:+.1f} pts, capacity effect {capacity:+.1f} pts. Scenario resolves "
+                            f"{i['blocked']} temporarily blocked beds, so usable equals staffed. Uses the "
+                            f"census revision known at the cut; equipment counts never add beds. "
+                            f"Caveat: aggregate counts, protected wards excluded.")
+                cut_out.append((period, CAMPUS[_campus(i["w"])][1], f"Ward {i['w'] + 1:02d}", metric, unit,
+                                float(base(i)), float(scen(i)), evidence, f"hospital_census_revision:{i['key']}"))
+        return cut_out
+
+    out = project_cut(CUT_B, KNOWN_B) + project_cut(456, 458) + project_cut(420, 422)
     return [(n + 1,) + o for n, o in enumerate(out)]
 
 

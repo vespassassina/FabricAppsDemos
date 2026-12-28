@@ -175,7 +175,7 @@ export async function readHistory(id, { logisticsSql = false } = {}) {
 // D43 expanded snapshot: the Decision table of one experience's own semantic connector (finance for 01).
 // 05 uses its model connector here, not the SQL one. Failures are never replaced by other data.
 export async function readDecision(id) {
-  if (typeof id !== 'string' || !/^(0[1-9]|1[0-9]|20)$/.test(id)) throw Error('Unknown model');
+  if (typeof id !== 'string' || !/^(0[1-9]|1[0-9]|2[0-2])$/.test(id)) throw Error('Unknown model');
   const client = await createClient(id === '01' ? 'finance' : `demo${id}`);
   try {
     return await client.readDecision();

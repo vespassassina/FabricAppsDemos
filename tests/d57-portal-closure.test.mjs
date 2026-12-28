@@ -28,6 +28,8 @@ const ACTIVE_V2_ONTOLOGIES = Object.freeze({
   '18': '00000009-0000-4000-8000-000000000018',
   '19': '00000009-0000-4000-8000-000000000019',
   '20': '00000009-0000-4000-8000-000000000020',
+  '21': '00000009-0000-4000-8000-000000000021',
+  '22': '00000009-0000-4000-8000-000000000022',
 });
 
 function discardRoot(root) {
@@ -39,7 +41,7 @@ function discardRoot(root) {
   rmSync(root, { recursive: true, force: true });
 }
 
-test('D57: all 12 ontology experiences describe active V2 Ontology MCP and Studio connectors without secrets', () => {
+test('D57: all 14 ontology experiences describe active V2 Ontology MCP and Studio connectors without secrets', () => {
   const ontologyEntries = catalogue.filter(entry => entry.ontology);
   assert.deepEqual(ontologyEntries.map(entry => entry.id), Object.keys(ACTIVE_V2_ONTOLOGIES).sort());
 

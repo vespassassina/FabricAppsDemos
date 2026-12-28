@@ -37,6 +37,66 @@ export const signedInt = n => (n < 0 ? `\u2212${Math.abs(n)}` : n > 0 ? `+${n}` 
 export const eurText = cents => `${cents < 0 ? '\u2212' : ''}EUR ${(Math.abs(cents) / 100).toFixed(2)}`;
 export const signedEurText = cents => `${cents > 0 ? '+' : ''}${eurText(cents)}`;
 
+function parseSlotMetricValue(str) {
+  const text = String(str ?? '').trim();
+  if (!text || /\b(?:unknown|suppressed|withheld|silent|missing|unestimated)\b|^< ?5\b/i.test(text)) {
+    return { missing: true, num: null, unit: '', raw: text || 'Unknown' };
+  }
+  const m = /^([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(.*)$/.exec(text.replace(/\u2212/g, '-').replace(/^[€$£]/, ''));
+  if (!m) return { missing: false, num: null, unit: '', raw: text };
+  const num = Number(m[1].replaceAll(',', ''));
+  return Number.isFinite(num)
+    ? { missing: false, num, unit: m[2].trim(), raw: text }
+    : { missing: false, num: null, unit: '', raw: text };
+}
+
+// D80c pure 3-slot KPI comparison matrix. Unknown / silent / <5 cells stay explicit and never coerce to 0.
+export function compareScenarioSlots(slotState = {}, currentKpis = []) {
+  const labels = [];
+  const addLabels = list => {
+    for (const item of list ?? []) {
+      if (item?.label && !labels.includes(item.label)) labels.push(item.label);
+    }
+  };
+  addLabels(slotState.base?.kpis);
+  addLabels(slotState.stress?.kpis);
+  addLabels(slotState.mitigated?.kpis);
+  addLabels(currentKpis);
+
+  const findVal = (snap, label) => {
+    if (!snap || !Array.isArray(snap.kpis)) return 'Not pinned';
+    const hit = snap.kpis.find(k => k.label === label);
+    return hit ? String(hit.value ?? 'Unknown') : 'Unknown';
+  };
+
+  return labels.slice(0, 6).map(label => {
+    const base = findVal(slotState.base, label);
+    const stress = findVal(slotState.stress, label);
+    const mitigated = findVal(slotState.mitigated, label);
+    const curHit = (currentKpis ?? []).find(k => k.label === label);
+    const current = curHit ? String(curHit.value ?? 'Unknown') : 'Unknown';
+
+    let deltaVsBase = 'Pin Base';
+    if (slotState.base) {
+      const targetRaw = slotState.mitigated ? mitigated : current;
+      const a = parseSlotMetricValue(base);
+      const b = parseSlotMetricValue(targetRaw);
+      if (a.missing || b.missing) {
+        deltaVsBase = 'Unknown';
+      } else if (base === targetRaw) {
+        deltaVsBase = '0 (unchanged)';
+      } else if (a.num !== null && b.num !== null && a.unit === b.unit) {
+        const diff = Math.round((b.num - a.num) * 100) / 100;
+        const sign = diff > 0 ? '+' : '';
+        deltaVsBase = `${sign}${diff}${a.unit ? ` ${a.unit}` : ''}`;
+      } else {
+        deltaVsBase = `${base} \u2192 ${targetRaw}`;
+      }
+    }
+    return { label, base, stress, mitigated, current, deltaVsBase };
+  });
+}
+
 export function deskFrame(makeEl, { attr, value, label, title, hint, badges = [] }) {
   const wrap = makeEl('section', { class: 'tw-companion-card tw-d75', [attr]: value, 'aria-label': label });
   const head = makeEl('div', { class: 'tw-companion-head' });
@@ -299,15 +359,16 @@ export function createScenePainter(rig, ox, oy, painterOpts = {}) {
 
   // Vertical faceted 3D cylinder (silos, vessels, turrets, columns, beacons).
   function cylinderV(cu, cv, w, rU, rV, h, opts = {}) {
-    const sides = opts.sides ?? 12;
+    const sides = opts.sides ?? 16;
     const tone = opts.tone ?? 'neutral';
     const nodeId = opts.nodeId;
     const selected = Boolean(opts.selected);
     const hatched = Boolean(opts.hatched);
+    const radV = opts.elliptical ? rV : (rU / (rig.depth || 59));
     const depth = d(cu, cv, w + h * 0.5) + (opts.depthBias ?? 0);
-    if (!opts.noShadow) addGroundShadow(cu - rU, cv - rV, w, rU * 2, rV * 2, h);
-    if (nodeId && stressPct) addStressEnvelope(cu - rU, cv - rV, w, rU * 2, rV * 2, h, depth);
-    if (selected) addReticle(cu - rU, cv - rV, w, rU * 2, rV * 2, h, depth);
+    if (!opts.noShadow) addGroundShadow(cu - rU, cv - radV, w, rU * 2, radV * 2, h);
+    if (nodeId && stressPct) addStressEnvelope(cu - rU, cv - radV, w, rU * 2, radV * 2, h, depth);
+    if (selected) addReticle(cu - rU, cv - radV, w, rU * 2, radV * 2, h, depth);
     addRaw(depth, () => {
       const cls = `tw-solid tw-cyl tw-tone-${tone}${selected ? ' is-selected' : ''}${hatched ? ' is-hatched' : ''}${nodeId ? ' is-interactive' : ''}`;
       const g = makeSvg('g', { class: cls, 'data-node-id': nodeId, ...(opts.attrs ?? {}) });
@@ -316,17 +377,22 @@ export function createScenePainter(rig, ox, oy, painterOpts = {}) {
       for (let i = 0; i < sides; i++) {
         const a = (i / sides) * Math.PI * 2;
         const u = cu + Math.cos(a) * rU;
-        const v = cv + Math.sin(a) * rV;
-        ringBot.push({ u, v, pt: p(u, v, w) });
+        const v = cv + Math.sin(a) * radV;
+        ringBot.push({ u, v, nx: Math.cos(a), ny: Math.sin(a), pt: p(u, v, w) });
         ringTop.push({ u, v, pt: p(u, v, w + h) });
       }
+      const cam = rig.basis ? rig.basis() : null;
       const facets = [];
       for (let i = 0; i < sides; i++) {
         const n = (i + 1) % sides;
         const mu = (ringBot[i].u + ringBot[n].u) * 0.5;
         const mv = (ringBot[i].v + ringBot[n].v) * 0.5;
+        const nx = (ringBot[i].nx + ringBot[n].nx) * 0.5;
+        const ny = (ringBot[i].ny + ringBot[n].ny) * 0.5;
+        if (cam && (nx * cam.Vx + ny * cam.Vy) < -0.15) continue;
         const fd = d(mu, mv, w + h * 0.5);
-        const shade = (ringBot[n].pt[0] - ringBot[i].pt[0]) >= 0 ? 'tw-face-front' : 'tw-face-side';
+        const light = cam ? (nx * cam.Rx - ny * cam.Ry * 0.35) : (ringBot[n].pt[0] - ringBot[i].pt[0]);
+        const shade = light <= 0.15 ? 'tw-face-front' : 'tw-face-side';
         facets.push({
           fd,
           shade,
@@ -710,6 +776,8 @@ const DOMAIN_STRESS_SPECS = {
   '18': { label: 'Enterprise URLLC burst', min: -20, max: 30, step: 5, describe: s => `Packet burst load ${s > 0 ? '+' : ''}${s}% (pooled histogram p99 stress; MW-409 stays excluded)` },
   '19': { label: 'Ground-up loss stress', min: 0, max: 20, step: 10, describe: s => `Gross loss +${s}% (CZ-03 storm surge stays Unknown; unverified risks never become 0)` },
   '20': { label: 'Taxi queue delay', min: 0, max: 8, step: 2, describe: s => `Queue +${s} min (holdover elapsed ${32 + s} of 35 min; protected only while elapsed ≤ floor)` },
+  '21': { label: 'BOPIS ringfence surge', min: 0, max: 25, step: 5, describe: s => `BOPIS reserve +${s}% (STR-04 stale 47 d RFID stays Unknown and excluded from transfer picks)` },
+  '22': { label: 'Long-context prompt surge', min: 0, max: 30, step: 10, describe: s => `Context window +${s}% (HBM KV-cache pressure; silent PDU-SE04 stays Unknown, never 0 kW)` },
 };
 
 // Options for the twin being mounted by mountSystemTwin (initialScenario, onScenarioChange, suppressLiveStrip,
@@ -875,6 +943,33 @@ export function mountTwinWorkbench(root, spec) {
   });
   pinDeltaEl.hidden = true;
 
+  // D80c 3-Slot Scenario Compare (Base, Stress, Mitigated)
+  const slotState = { base: null, stress: null, mitigated: null };
+  const slotDefs = [
+    ['base', 'Base'],
+    ['stress', 'Stress'],
+    ['mitigated', 'Mitigated'],
+  ];
+  const slotGroup = makeEl('div', {
+    class: 'tw-ctrl-group tw-slot-group',
+    role: 'group',
+    'aria-label': 'Scenario comparison slots',
+  });
+  const slotButtons = {};
+  const clearSlotsBtn = makeEl('button', {
+    type: 'button',
+    class: 'btn-ghost tw-slot-clear',
+    'data-slot-clear': 'true',
+  }, 'Clear slots');
+  clearSlotsBtn.hidden = true;
+
+  const scenarioSlotsEl = makeEl('section', {
+    class: 'tw-scenario-slots',
+    'data-scenario-slots': id,
+    'aria-label': '3-slot scenario KPI comparison',
+  });
+  scenarioSlotsEl.hidden = true;
+
   function parseKpiNumber(str) {
     const text = String(str ?? '').trim();
     if (!text || /\b(?:unknown|suppressed|withheld|silent|missing|unestimated)\b|^< ?5\b/i.test(text)) return null;
@@ -909,6 +1004,80 @@ export function mountTwinWorkbench(root, spec) {
     pinDeltaEl.textContent = `Pinned baseline (${pinnedBaseline.stepLabel} · ${pinnedBaseline.stressLabel}) → Current (${nowLabel} · ${nowStress}): ${diffs.join(' · ')}`;
   }
 
+  function updateScenarioSlots() {
+    const activeSlots = slotDefs.filter(([key]) => Boolean(slotState[key]));
+    clearSlotsBtn.hidden = activeSlots.length === 0;
+    for (const [key, label] of slotDefs) {
+      const btn = slotButtons[key];
+      if (!btn) continue;
+      const snap = slotState[key];
+      btn.setAttribute('aria-pressed', String(Boolean(snap)));
+      btn.textContent = snap ? `${label} ✓` : `Pin ${label}`;
+    }
+    if (!activeSlots.length || !currentState) {
+      scenarioSlotsEl.hidden = true;
+      scenarioSlotsEl.replaceChildren();
+      return;
+    }
+    const matrix = compareScenarioSlots(slotState, currentState.kpis ?? []);
+    const headRow = makeEl('tr');
+    headRow.append(
+      makeEl('th', { scope: 'col' }, 'KPI'),
+      makeEl('th', { scope: 'col' }, slotState.base ? `Base (${slotState.base.stepLabel})` : 'Base'),
+      makeEl('th', { scope: 'col' }, slotState.stress ? `Stress (${slotState.stress.stepLabel})` : 'Stress'),
+      makeEl('th', { scope: 'col' }, slotState.mitigated ? `Mitigated (${slotState.mitigated.stepLabel})` : 'Mitigated'),
+      makeEl('th', { scope: 'col' }, 'Current'),
+      makeEl('th', { scope: 'col' }, 'Delta vs Base'),
+    );
+    const thead = makeEl('thead');
+    thead.append(headRow);
+    const tbody = makeEl('tbody');
+    for (const row of matrix) {
+      const tr = makeEl('tr');
+      tr.append(
+        makeEl('th', { scope: 'row' }, row.label),
+        makeEl('td', { 'data-num': 'true' }, row.base),
+        makeEl('td', { 'data-num': 'true' }, row.stress),
+        makeEl('td', { 'data-num': 'true' }, row.mitigated),
+        makeEl('td', { 'data-num': 'true' }, row.current),
+        makeEl('td', { 'data-num': 'true' }, row.deltaVsBase),
+      );
+      tbody.append(tr);
+    }
+    const tbl = makeEl('table', { class: 'tw-slots-table' });
+    tbl.append(thead, tbody);
+    scenarioSlotsEl.hidden = false;
+    scenarioSlotsEl.replaceChildren(tbl);
+  }
+
+  for (const [slotKey, slotLabel] of slotDefs) {
+    const sBtn = makeEl('button', {
+      type: 'button',
+      class: 'chip tw-slot-btn',
+      'data-slot-pin': slotKey,
+      'aria-pressed': 'false',
+    }, `Pin ${slotLabel}`);
+    bindEvent(sBtn, 'click', () => {
+      if (!currentState) return;
+      slotState[slotKey] = {
+        stepLabel: currentState.stepLabel ?? steps[stepIndex]?.label ?? slotLabel,
+        stressLabel: stress === 0 ? '0% shift' : stressSpec.describe(stress),
+        mode,
+        kpis: (currentState.kpis ?? []).map(k => ({ label: k.label, value: k.value })),
+      };
+      updateScenarioSlots();
+    });
+    slotButtons[slotKey] = sBtn;
+    slotGroup.append(sBtn);
+  }
+  bindEvent(clearSlotsBtn, 'click', () => {
+    slotState.base = null;
+    slotState.stress = null;
+    slotState.mitigated = null;
+    updateScenarioSlots();
+  });
+  slotGroup.append(clearSlotsBtn);
+
   bindEvent(pinBtn, 'click', () => {
     if (pinnedBaseline) {
       pinnedBaseline = null;
@@ -925,7 +1094,7 @@ export function mountTwinWorkbench(root, spec) {
     }
     updatePinDelta();
   });
-  controls.append(pinBtn);
+  controls.append(pinBtn, slotGroup);
 
   // KPI strip
   const kpiStrip = makeEl('div', { class: 'tw-kpis' });
@@ -1166,7 +1335,7 @@ export function mountTwinWorkbench(root, spec) {
     listen('fabric-telemetry:frame', detail => onFrame(detail.frame));
     listen('fabric-telemetry:status', detail => onStatus(detail.text));
   }
-  section.append(commandDeck, pinDeltaEl, ...(streamEl ? [streamEl] : []), kpiStrip, workspace);
+  section.append(commandDeck, pinDeltaEl, scenarioSlotsEl, ...(streamEl ? [streamEl] : []), kpiStrip, workspace);
   if (typeof spec.renderCompanion === 'function') {
     companionHost.hidden = false;
     section.append(companionHost);
@@ -1271,6 +1440,7 @@ export function mountTwinWorkbench(root, spec) {
       return card;
     }));
     updatePinDelta();
+    updateScenarioSlots();
 
     // Node wall
     nodeList.replaceChildren(...nodes.map(node => {

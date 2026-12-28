@@ -233,9 +233,10 @@ def _manifest_rows():
 
 
 def _decision(results, heartbeats):
-    """Project the target shift and its prior same-shift history."""
+    """Project the target shift, prior-day Shift B, and their same-shift history."""
     tn = _TARGET_DAY * 3 + _TARGET_S
     tdate = _fmt(tn, 0)[:10]
+    pdate = _fmt((_TARGET_DAY - 1) * 3 + _TARGET_S, 0)[:10]
     by = {}
     for r in results:
         by.setdefault(r[1], []).append(r)
@@ -244,46 +245,52 @@ def _decision(results, heartbeats):
     for h in heartbeats:
         beats[h[2]] = beats.get(h[2], 0) + 1
         first_beat.setdefault(h[2], h[0])
-    rows = []
-    for li in range(_LINES):
-        line = _line(li)
-        tgt = [r for r in by[line] if r[2] == tdate and r[3] == "B"][0]
-        prior = [r for r in by[line] if r[3] == "B" and r[2] != tdate and r[11] is not None]
-        ideal = tgt[10]
-        unknown = tgt[11] is None
-        good = None if unknown else float(tgt[13])
-        order = {2: 0, 3: 1}.get(li, 2 + li)
-        rows.append((order, 0, tdate, "Shift B", line, "Good units", "units", tgt[14], good,
-                     ("Plan is planned time over the ideal cycle. " + (
-                         "Telemetry was lost, so output is unknown, not zero." if unknown else
-                         "The line produced %d good units." % tgt[13])) + _NOTE, "shift_result", tgt[0]))
 
-        def loss(r):
-            ci = r[10]
-            return ((r[7] + r[8]) * 60.0 / ci, r[9] * 60.0 / ci - r[11], float(r[12]))
-        base = [sum(loss(r)[j] for r in prior) / len(prior) for j in range(3)]
-        for j, name in enumerate(("Availability loss", "Speed loss", "Quality loss")):
-            rows.append((order, 1 + j, tdate, "Shift B", line, name, "units", base[j], None if unknown else loss(tgt)[j],
-                         "Lost good units from %s. Baseline is the mean of %d earlier B shifts with "
-                         "telemetry; scenario is the selected shift.%s" % (
-                             name.split()[0].lower(), len(prior),
-                             " Unknown while telemetry is missing." if unknown else "") + _NOTE,
-                         "shift_result", tgt[0]))
-        comp = sum(r[13] * r[10] for r in prior) / sum(r[5] * 60.0 for r in prior) * 100.0
-        rows.append((order, 4, tdate, "Shift B", line, "OEE", "percent", comp,
-                     None if unknown else tgt[13] * ideal / (tgt[5] * 60.0) * 100.0,
-                     "Recomputed from summed good units, ideal cycle and planned time, not by "
-                     "averaging shift percentages." + _NOTE, "shift_result", tgt[0]))
-        sid = tgt[0]
-        full = [r[0] for r in by[line] if r[3] == "B" and r[2] != tdate and r[0] in beats]
-        cover = sum(beats[s] for s in full) / (480.0 * len(full)) * 100.0
-        rows.append((order, 5, tdate, "Shift B", line, "Heartbeat coverage", "percent", cover,
-                     beats.get(sid, 0) / 480.0 * 100.0,
-                     "Share of expected one-minute heartbeats received. Missing heartbeats mean the "
-                     "signal is absent, not that the line stopped." + _NOTE,
-                     "replay_device_heartbeat", first_beat[sid]))
-    rows.sort(key=lambda r: (r[1], r[0]))
-    return [(i + 1,) + r[2:10] + ("%s%s:%s" % (_PREFIX, r[10], r[11]),) for i, r in enumerate(rows)]
+    def project_shift(sdate, scode="B"):
+        seg = "Shift " + scode
+        rows = []
+        for li in range(_LINES):
+            line = _line(li)
+            tgt = [r for r in by[line] if r[2] == sdate and r[3] == scode][0]
+            prior = [r for r in by[line] if r[3] == scode and r[2] != sdate and r[11] is not None]
+            ideal = tgt[10]
+            unknown = tgt[11] is None
+            good = None if unknown else float(tgt[13])
+            order = {2: 0, 3: 1}.get(li, 2 + li)
+            rows.append((order, 0, sdate, seg, line, "Good units", "units", tgt[14], good,
+                         ("Plan is planned time over the ideal cycle. " + (
+                             "Telemetry was lost, so output is unknown, not zero." if unknown else
+                             "The line produced %d good units." % tgt[13])) + _NOTE, "shift_result", tgt[0]))
+
+            def loss(r):
+                ci = r[10]
+                return ((r[7] + r[8]) * 60.0 / ci, r[9] * 60.0 / ci - r[11], float(r[12]))
+            base = [sum(loss(r)[j] for r in prior) / len(prior) for j in range(3)]
+            for j, name in enumerate(("Availability loss", "Speed loss", "Quality loss")):
+                rows.append((order, 1 + j, sdate, seg, line, name, "units", base[j], None if unknown else loss(tgt)[j],
+                             "Lost good units from %s. Baseline is the mean of %d earlier %s shifts with "
+                             "telemetry; scenario is the selected shift.%s" % (
+                                 name.split()[0].lower(), len(prior), scode,
+                                 " Unknown while telemetry is missing." if unknown else "") + _NOTE,
+                             "shift_result", tgt[0]))
+            comp = sum(r[13] * r[10] for r in prior) / sum(r[5] * 60.0 for r in prior) * 100.0
+            rows.append((order, 4, sdate, seg, line, "OEE", "percent", comp,
+                         None if unknown else tgt[13] * ideal / (tgt[5] * 60.0) * 100.0,
+                         "Recomputed from summed good units, ideal cycle and planned time, not by "
+                         "averaging shift percentages." + _NOTE, "shift_result", tgt[0]))
+            sid = tgt[0]
+            full = [r[0] for r in by[line] if r[3] == scode and r[2] != sdate and r[0] in beats]
+            cover = sum(beats[s] for s in full) / (480.0 * len(full)) * 100.0
+            rows.append((order, 5, sdate, seg, line, "Heartbeat coverage", "percent", cover,
+                         beats.get(sid, 0) / 480.0 * 100.0,
+                         "Share of expected one-minute heartbeats received. Missing heartbeats mean the "
+                         "signal is absent, not that the line stopped." + _NOTE,
+                         "replay_device_heartbeat", first_beat[sid]))
+        rows.sort(key=lambda r: (r[1], r[0]))
+        return rows
+
+    combined = project_shift(tdate, "B") + project_shift(pdate, "A")
+    return [(i + 1,) + r[2:10] + ("%s%s:%s" % (_PREFIX, r[10], r[11]),) for i, r in enumerate(combined)]
 
 
 def generate():

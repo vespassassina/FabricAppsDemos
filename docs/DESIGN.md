@@ -1,5 +1,22 @@
 # Home and shared interaction design
 
+## D80-D81 | v1.5.0 Board Slicers, Interactive Agent & MCP Playground, Sticky Tour HUD, 3-Slot Scenario Compare, Print/Markdown Pack, and Experiences 21 & 22
+
+Approved 2026-12-28 ([D80](DECISIONS.md), [D81](DECISIONS.md)). Extends `D79` across `Home` and `01`..`22` (`23` surfaces) in both light and dark themes with zero new CSS custom-property names and strict CSP purity (`0` inline `style` attributes and `0` `style.setProperty` calls across all new UI components).
+
+- **Experiences `21` and `22` Palettes (`src/tokens.css`):**
+  - `[data-id="21"]` (**Retail Omni-Channel Markdown & Allocation**): Light `--canvas: #F7F3EE; --surface: #FFFFFF; --ink: #1E1B18; --secondary: #5B534B; --action: #9A3412; --comparison: #1D4ED8; --focus: #7C2D12`; Dark `--canvas: #161311; --surface: #211C19; --ink: #F5EFE8; --secondary: #C6BCB2; --action: #FDBA74; --comparison: #93C5FD; --focus: #FED7AA`.
+  - `[data-id="22"]` (**AI FinOps, GPU Quota & Carbon Twin**): Light `--canvas: #F1F5F9; --surface: #FFFFFF; --ink: #0F172A; --secondary: #475569; --action: #0F766E; --comparison: #B45309; --focus: #115E59`; Dark `--canvas: #0B111E; --surface: #131C2E; --ink: #E2E8F0; --secondary: #94A3B8; --action: #2DD4BF; --comparison: #FBBF24; --focus: #5EEAD4`.
+- **3D Twins and Companion Desks (`src/twins-v15.mjs`):**
+  - `21` (`[data-retail-desk="markdown"]`): Trimetric flagship merchandising floor, overhead RFID portal arches, BOPIS parcel lockers, inter-store transfer bay and hatched `STR-04` (`Store-Harbor`) cycle-count quarantine zone (`Unknown`). Companion desk controls: Markdown Tier (`0%`, `-20%`, `-30%`), Reallocation (`Hold`, `Reallocate 140u`), and Cannibalisation Halo (`Included`, `Naive SKU-only`).
+  - `22` (`[data-finops-desk="quota"]`): Trimetric liquid-cooled H100 rack row, supply/return coolant manifolds, vertical HBM KV-cache occupancy bars (`80 GB` ceiling), HVDC hydro/thermal grid router and hatched `POD-SE04` (`PDU-SE04` silent `Unknown`). Companion desk controls: Batch Routing (`Pin DE-West`, `Shift SE-Central`, `Force All SE`), Context Ceiling (`16k`, `32k`, `64k`), and Carbon Basis (`Location hourly`, `Naive annual average`).
+- **Interactive Board Slicers and Report Link (`D80a`, `mountBoard`):** `#/<slug>/board` adds `[data-board-slicer]` (synchronised `Report` and `Detail` figure option selectors plus `Decision` period filter), exact PBIR visual count (`16` visuals on `01`, `15` visuals on `02`..`22`), and `[data-open-pbi-report]` (`Open in Power BI` link when `binding?.report` is bound, or honest `PBIR template · 3 pages · publishable` badge offline).
+- **Interactive Agent & Ontology MCP Playground (`D80b`, `src/agent-playground.mjs`, `[data-agent-playground]`):** Mounted in a collapsible `Agent & MCP Rehearsal` disclosure on `Explore` and inline on `Guide` and `Connections` across `01`..`22`. Presents preset grounded questions + governance refusal tests (`02` `<5` cohort suppression, operational writes, silent-sensor `Unknown`) + freeform boundary-classified rehearsal input, multi-turn transcript cards citing exact snapshot rows/measures/ontology hops, and `Copy MCP JSON-RPC` + `Copy Studio YAML` actions. Always badged `Recorded synthetic rehearsal · Not live` offline; dispatches to `#iq-question` when connected.
+- **Sticky Guided Tour HUD, 3-Slot Scenario Compare, and Print/Briefing Export (`D80c`):**
+  - `[data-tour-hud]` persists active Guided Tour state (`sessionStorage` + `?tour=`) across experience routes (`<= 44 px` height, `Stop N/M`, presenter talking point, `Prev stop`, `Next stop`, `End tour`).
+  - `[data-scenario-slots]` upgrades `mountTwinWorkbench` pin baseline to `3` named comparison slots (`Base`, `Stress`, `Mitigated`) rendering a compact side-by-side KPI delta matrix with zero inline `style` attributes.
+  - `@media print` formats `#/<slug>/board` and `01` `Briefing` into clean single/multi-page executive sheets hiding navigation/dialogs, paired with `[data-export-briefing]` (`Export Briefing (.md)`) UTF-8 Markdown download.
+
 ## D79 | v1.4.0 Executive Board Surface, Architecture Matrix, Guided Demo Tours, Snapshot Pin, Query Inspector and 3D Realism
 
 Approved 2026-12-28 ([D79](DECISIONS.md)). Extends `D74`-`D77` across `Home` and `01`..`20` in both themes with zero new CSS tokens and strict CSP purity (`0` `style` attributes and `0` `style.setProperty` calls in `.ip-board`, `.ip-workbench`, `.ip-depth`, `[data-tour-bar]` and `#cards.is-matrix`).

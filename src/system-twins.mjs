@@ -15,6 +15,7 @@ import { mountCarFleet } from './car-fleet.mjs';
 import { mountBuildingTwin } from './building-twin.mjs';
 import { mountGridTwin, mountPharmaTwin, mountTelecomTwin } from './twins-v11.mjs';
 import { mountReinsuranceTwin, mountAviationTwin } from './twins-v12.mjs';
+import { mountMarkdownTwin, mountFinopsTwin } from './twins-v15.mjs';
 import { withTwinOptions } from './twin-stage.mjs';
 
 const ROOMS_09 = ['R101', 'R102', 'R103', 'R201', 'R202', 'R203'];
@@ -61,11 +62,13 @@ const DIRECT_TWINS = {
   '18': mountTelecomTwin,
   '19': mountReinsuranceTwin,
   '20': mountAviationTwin,
+  '21': mountMarkdownTwin,
+  '22': mountFinopsTwin,
 };
 
 const ALL_TWIN_IDS = new Set([
   '01', '02', '03', '04', '05', '06', '07', '08',
-  '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
+  '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22',
 ]);
 
 export function hasSystemTwin(id) {

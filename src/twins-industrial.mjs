@@ -3,6 +3,7 @@
 
 import { formatMoney } from './shell.mjs';
 import { mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot, eurText } from './twin-stage.mjs';
+import { createRcaWorkbenchState, renderRcaWorkbench } from './rca-workbench.mjs';
 
 const moneyEur = cents => formatMoney(cents, { currency: 'EUR' });
 const minus = '\u2212';
@@ -37,14 +38,6 @@ export function mountRcaTwin(root, facts, options = {}) {
     label: `${m >= 0 ? `+${m}` : m} min ${m < 0 ? '(Pre-stop window)' : m === 0 ? '(Stop onset)' : '(Recovery window)'}`,
   }));
 
-  const deskState = {
-    knowledgeCut: 'at-stop',
-    incidentId: 'INC-301',
-    hypothesis: 'HYP-THERM',
-    stance: 'all',
-    expandUpstream: false,
-  };
-
   const INCIDENTS = [
     {
       id: 'INC-301',
@@ -62,73 +55,12 @@ export function mountRcaTwin(root, facts, options = {}) {
     },
   ];
 
-  const EVIDENCE_ROWS = [
-    {
-      id: 'EV-101',
-      line: 'Filler',
-      asset: 'AST-FIL-01',
-      title: 'Heat spike (+4.4 C on drive bearing)',
-      observed: '09:46 UTC (-14m)',
-      recorded: '09:46 UTC',
-      clock: 'PTP synced',
-      hypothesis: 'HYP-THERM',
-      stance: 'supports',
-      lateRecorded: false,
-    },
-    {
-      id: 'EV-102',
-      line: 'Filler',
-      asset: 'AST-UTL-01',
-      title: 'Supply pressure drop (-0.35 bar)',
-      observed: '09:56 UTC (-4m)',
-      recorded: '09:56 UTC',
-      clock: 'PTP synced',
-      hypothesis: 'HYP-PRESS',
-      stance: 'supports',
-      lateRecorded: false,
-    },
-    {
-      id: 'EV-103',
-      line: 'Filler',
-      asset: 'AST-FIL-02',
-      title: 'Turret safety interlock trip',
-      observed: '09:59 UTC (-1m)',
-      recorded: '09:59 UTC',
-      clock: 'PLC seq 4412',
-      hypothesis: 'HYP-THERM',
-      stance: 'supports',
-      lateRecorded: false,
-    },
-    {
-      id: 'INSP-0950',
-      line: 'Filler',
-      asset: 'AST-FIL-01',
-      title: 'Manual seal wear check (observed before stop, logged next shift)',
-      observed: '09:50 UTC (-10m)',
-      recorded: 'Next day 08:15 UTC',
-      clock: 'Handheld log (late)',
-      hypothesis: 'HYP-THERM',
-      stance: 'supports',
-      lateRecorded: true,
-    },
-    {
-      id: 'RUN-CTRL-088',
-      line: 'Filler',
-      asset: 'AST-FIL-01',
-      title: 'Matched normal run (same SKU & 30m duration): routine +4.1 C heat spike with 0m stop',
-      observed: 'Prior shift 02:00..02:30 UTC',
-      recorded: 'Prior shift 02:31 UTC',
-      clock: 'PTP synced',
-      hypothesis: 'ALL',
-      stance: 'contradicts',
-      lateRecorded: false,
-    },
-  ];
+  const deskState = createRcaWorkbenchState(INCIDENTS);
 
   return mountTwinWorkbench(root, {
     id: '03',
-    cadTitle: 'FILLER & PACKING WORKCELLS · PRECURSOR VS UNIONED DOWNTIME',
-    cadSubtitle: 'ISA-88 Stop Tree · Candidate Signals [-15m..0m] · Non-Additive Merged Stops',
+    cadTitle: 'NORTH WORKS · HALL B ASEPTIC FILLING, SEALING & QA HOLD CELLS',
+    cadSubtitle: 'True 3D Packaging Plant · Plant OEE 73.7% · Unioned Downtime & Batch B-04 Hold',
     taxonomyLabel: 'ISA-88 Equipment & Event Tree',
     sliderLabel: 'Incident replay minute',
     initialStep: timelineTicks.length - 1,
@@ -137,11 +69,11 @@ export function mountRcaTwin(root, facts, options = {}) {
       { id: 'onset', label: 'Freeze at stop onset (0m)' },
     ],
     legend: [
-      ['warn', 'Active stop / merged hold'],
-      ['action', 'Running equipment / cleared check'],
-      ['neutral', 'Candidate precursor signal (unproven)'],
+      ['warn', 'Active stop / QA hold batch'],
+      ['action', 'Running cell / released pallets'],
+      ['neutral', 'Upstream CIP & inline QC'],
     ],
-    rigConfig: { originX: 168, datumY: 322, sy: 0.23, dx: -52, dy: -28, pivot: [275, 45, 76] },
+    rigConfig: { originX: 176, datumY: 334, sy: 0.18, dx: -56, dy: -30, pivot: [265, 58, 56] },
     steps,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -169,15 +101,15 @@ export function mountRcaTwin(root, facts, options = {}) {
           label: `${lineName} workcell`,
           badge: `${unioned.minutes}m stop`,
           tone: unioned.minutes > 0 || capMinute === 0 ? 'warn' : 'action',
-          summary: `${precursors.map(p => p.Event).join(', ') || 'No signals yet'} · Raw ${rawStop}m → Unioned ${unioned.minutes}m`,
-          path: `Plant → PackagingArea → ${lineName}Cell → StopIntervalUnion`,
+          summary: `${precursors.map(p => p.Event).join(', ') || 'No signals yet'} · Raw ${rawStop}m \u2192 Unioned ${unioned.minutes}m`,
+          path: `Plant \u2192 PackagingArea \u2192 ${lineName}Cell \u2192 StopIntervalUnion`,
           facts: [
+            ['Cell OEE', lineName === 'Filler' ? '68.4% (A 81.6% x P 86.2% x Q 92.1%)' : '76.2% (A 86.8% x P 91.2% x Q 96.2%)'],
             ['Unioned stop time', `${unioned.minutes} min (raw overlapping sum: ${rawStop} min)`],
             ['Pre-stop candidates', precursors.map(p => `${p.Event} (${p.StartMinute}..${p.EndMinute}m)`).join(' · ') || 'None in window'],
             ['Post-onset checks', mode === 'onset' ? 'Withheld at 0m cut' : (postSignals.map(p => `${p.Event} (+${p.StartMinute}m)`).join(' · ') || 'None')],
-            ['Causation status', 'Candidate temporal correlation only — mechanical inspection required'],
           ],
-          rule: 'Overlapping stops (e.g. Filler Stop [0..20m] ∪ Reset hold [10..30m] = 30m) are unioned before totalling. Precursor timing never asserts proven causation.',
+          rule: 'Overlapping stops (Filler Stop [0..20m] U Reset hold [10..30m] = 30m) are unioned before totalling. Precursor timing never asserts proven causation.',
         };
       });
 
@@ -190,322 +122,109 @@ export function mountRcaTwin(root, facts, options = {}) {
         capMinute,
         lines,
         kpis: [
-          { label: 'Filler unioned stop', value: `${lines[0].unionedMinutes} min`, sub: `Raw sum ${lines[0].rawStop} min`, alert: lines[0].unionedMinutes > 0 },
-          { label: 'Packing unioned stop', value: `${lines[1].unionedMinutes} min`, sub: `Raw sum ${lines[1].rawStop} min`, alert: lines[1].unionedMinutes > 0 },
-          { label: 'Overlap deduplicated', value: `${totalRaw - totalUnioned} min`, sub: 'Prevented double-count' },
-          { label: 'Candidate signals', value: `${allSignals.length}`, sub: mode === 'onset' ? 'Pre-stop [-15..0m] only' : 'Observed up to cursor' },
+          { label: 'Filler unioned stop', value: `${lines[0].unionedMinutes} min`, sub: `Filler OEE 68.4% · Raw ${lines[0].rawStop}m`, alert: lines[0].unionedMinutes > 0 },
+          { label: 'Packing unioned stop', value: `${lines[1].unionedMinutes} min`, sub: `Packing OEE 76.2% · Raw ${lines[1].rawStop}m`, alert: lines[1].unionedMinutes > 0 },
+          { label: 'Overlap deduplicated', value: `${totalRaw - totalUnioned} min`, sub: 'Plant OEE 73.7% (Target 85%)' },
+          { label: 'Candidate signals', value: `${allSignals.length}`, sub: mode === 'onset' ? 'Pre-stop [-15..0m] only' : 'Batch B-04 QA Hold (68.4)' },
         ],
         nodes: lines,
       };
     },
     drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
+      const filler = state.lines[0];
+      const packing = state.lines[1];
+      const selFiller = selectedId === filler.id;
+      const selPacking = selectedId === packing.id;
 
-      // Back lane: FILLER LINE (v = 1.28), Front lane: PACKING LINE (v = 0.18)
-      state.lines.forEach((line, idx) => {
-        const v = idx === 0 ? 1.28 : 0.18;
-        const selected = selectedId === line.id;
-        // Infeed Drive Motor
-        painter.box(0, v, 0, 56, 0.56, 46, { tone: line.precursors.length ? 'neutral' : 'action', nodeId: line.id, selected });
-        // Main Rotary Turret (Filler) or Case Packer (Packing)
-        if (idx === 0) {
-          painter.cylinderV(124, v + 0.28, 0, 38, 0.34, 82, { tone: line.tone, nodeId: line.id, selected });
-          painter.box(184, v + 0.04, 0, 52, 0.48, 54, { tone: line.halted ? 'warn' : 'neutral', nodeId: line.id, selected });
-        } else {
-          painter.box(92, v, 0, 88, 0.56, 66, { tone: line.tone, nodeId: line.id, selected });
-          painter.box(200, v + 0.06, 0, 44, 0.44, 42, { tone: line.halted ? 'warn' : 'neutral', nodeId: line.id, selected });
-        }
-        painter.pipe([[56, v + 0.28, 22], [248, v + 0.28, 22]], {
-          tone: line.halted ? 'warn' : 'action',
-          pulse: !line.halted,
-          thick: true,
-        });
-        painter.badge([124, v + 0.28, idx === 0 ? 86 : 70], line.lineName.toUpperCase(), `${line.unionedMinutes}m unioned`, {
-          tone: line.tone,
-          nodeId: line.id,
-          selected,
-          lift: 15,
-        });
+      // Industrial epoxy hall floor slab + back structural MCC electrical cabinets (depth-cued)
+      painter.slab(-24, -0.28, 576, 2.52, 10, 68, 0.85);
+      for (let i = 0; i < 4; i++) {
+        painter.box(24 + i * 142, 1.92, 0, 58, 0.22, 86, { tone: 'neutral' });
+      }
 
-        // Right half (u = 278..548): 3D Extruded Timeline (-15m .. +30m => 45m span = 270u, 6u/min)
-        const uOf = min => 278 + (min + 15) * 6;
-        // Baseline rail + 0m Stop Onset datum gate
-        painter.pipe([[uOf(-15), v + 0.28, 8], [uOf(30), v + 0.28, 8]], { tone: 'neutral' });
-        painter.box(uOf(0) - 2, v + 0.04, 0, 4, 0.48, 56, { tone: 'warn' });
+      // ZONE 1 (u = -6..82): Upstream CIP Tank, Plate Heat Exchanger & Air Manifold Skid (AST-UTL-01)
+      painter.box(-6, 0.55, 0, 88, 0.98, 12, { tone: 'neutral', nodeId: filler.id });
+      painter.cylinderV(34, 1.18, 12, 26, 0.44, 78, { tone: 'neutral', nodeId: filler.id });
+      painter.box(10, 0.64, 12, 46, 0.34, 42, { tone: filler.precursors.length ? 'warn' : 'action', nodeId: filler.id });
+      painter.badge([34, 1.18, 94], 'AST-UTL-01', 'CIP · 5.7b dip', { tone: 'neutral', lift: 10 });
 
-        // Precursor signals as elevated CAD blocks
-        for (const sig of line.precursors) {
-          const su = uOf(sig.StartMinute);
-          const sw = Math.max(10, (Math.min(sig.EndMinute, state.capMinute) - sig.StartMinute) * 6);
-          painter.box(su, v + 0.14, 12, sw, 0.28, 22, { tone: 'neutral', nodeId: line.id });
-        }
-        // Unioned Stop Intervals as solid crimson/comparison CAD monoliths (no double-height stacking!)
-        for (const [sMin, eMin] of line.mergedSpans) {
-          const su = uOf(sMin);
-          const sw = Math.max(8, (eMin - sMin) * 6);
-          painter.box(su, v + 0.08, 0, sw, 0.42, 42, { tone: 'warn', nodeId: line.id, selected });
-        }
+      // Overhead sanitary supply header feeding Filler & Packing lanes
+      painter.pipe([[34, 1.18, 76], [218, 1.34, 76], [336, 1.34, 62]], {
+        tone: filler.halted ? 'warn' : 'action',
+        pulse: !filler.halted,
+        thick: true,
+      });
+      painter.pipe([[34, 0.80, 52], [116, 0.36, 52], [236, 0.36, 52]], {
+        tone: packing.halted ? 'warn' : 'action',
+        pulse: !packing.halted,
       });
 
-      // Scrubber cursor gate across both lines
-      const cu = 278 + (state.capMinute + 15) * 6;
-      // fault-onset: 0 min datum gate on the upstream propagation path
-      painter.pipe([[278 + 15 * 6, 0.1, 58], [278 + 15 * 6, 1.85, 58]], { tone: 'warn' });
-      painter.badge([278 + 15 * 6, 1.85, 60], 'FAULT ONSET', '0 min datum', { tone: 'warn', lift: 12 });
-      // downtime-bracket: unioned span across the alarm cascade (never the naive per-line sum)
+      // ZONE 2 (Back Lane v = 1.16, u = 108..366): Bottle Starwheel (AST-FIL-01) -> 24-Head Rotary Turret (AST-FIL-02) -> Checkweigher (AST-CHK-01)
+      painter.box(108, 1.14, 0, 64, 0.52, 48, { tone: 'action', nodeId: filler.id, selected: selFiller });
+      painter.box(188, 1.04, 0, 92, 0.72, 18, { tone: filler.tone, nodeId: filler.id, selected: selFiller });
+      painter.cylinderV(234, 1.40, 18, 36, 0.60, 70, { tone: filler.tone, nodeId: filler.id, selected: selFiller });
+      painter.cylinderV(234, 1.40, 88, 16, 0.27, 16, { tone: 'neutral', nodeId: filler.id, noShadow: true });
+      painter.box(298, 1.16, 0, 66, 0.48, 44, { tone: filler.halted ? 'warn' : 'neutral', nodeId: filler.id, selected: selFiller });
+      painter.pipe([[104, 1.38, 24], [378, 1.38, 24]], {
+        tone: filler.halted ? 'warn' : 'action',
+        pulse: !filler.halted,
+        thick: true,
+      });
+      painter.badge([234, 1.40, 108], 'FILLER · OEE 68.4%', `${filler.unionedMinutes}m unioned`, {
+        tone: filler.tone,
+        nodeId: filler.id,
+        selected: selFiller,
+        lift: 14,
+      });
+
+      // ZONE 3 (Front Lane v = 0.14, u = 108..366): Induction Foil Sealer Tunnel + Robotic Case Packer (AST-PAK-01)
+      painter.box(108, 0.14, 0, 86, 0.50, 52, { tone: packing.tone, nodeId: packing.id, selected: selPacking });
+      painter.box(126, 0.20, 52, 50, 0.38, 16, { tone: 'neutral', nodeId: packing.id, noShadow: true });
+      painter.box(214, 0.10, 0, 96, 0.58, 66, { tone: packing.tone, nodeId: packing.id, selected: selPacking });
+      painter.box(326, 0.18, 0, 44, 0.42, 38, { tone: packing.halted ? 'warn' : 'action', nodeId: packing.id, selected: selPacking });
+      painter.pipe([[104, 0.38, 22], [382, 0.38, 22]], {
+        tone: packing.halted ? 'warn' : 'action',
+        pulse: !packing.halted,
+        thick: true,
+      });
+      painter.badge([262, 0.38, 72], 'PACKING · OEE 76.2%', `${packing.unionedMinutes}m unioned`, {
+        tone: packing.tone,
+        nodeId: packing.id,
+        selected: selPacking,
+        lift: 14,
+      });
+
+      // ZONE 4 (u = 398..532): End-of-Line Stretch Palletiser (AST-PAL-01) & Batch B-04 QA Hold Cage
+      painter.box(398, 0.62, 0, 62, 0.68, 76, { tone: 'neutral', nodeId: packing.id });
+      // Released good pallets (front-right) vs Quarantined Low-Quality Batch B-04 pallets (back-right)
+      painter.box(476, 0.14, 0, 46, 0.46, 36, { tone: 'action', nodeId: packing.id });
+      painter.box(476, 1.14, 0, 48, 0.50, 42, { tone: 'warn', hatched: true, nodeId: filler.id });
+      painter.badge([500, 1.38, 48], 'BATCH B-04 HOLD', 'Q 68.4 · 1,420 u', { tone: 'warn', lift: 12 });
+
+      // fault-onset: 0 min datum marker on AST-FIL-02 rotary union + replay scrubber callout
+      painter.pipe([[234, 0.92, 6], [234, 1.82, 6]], { tone: 'warn', dashed: true });
+      painter.badge([154, 1.78, 56], 'FAULT ONSET', `T = ${state.capMinute >= 0 ? `+${state.capMinute}` : state.capMinute}m`, {
+        tone: 'warn',
+        lift: 10,
+      });
+
+      // downtime-bracket: unioned span across the Hall B cell cascade (never naive per-line sum)
       const plant = unionStopMinutes(facts, state.capMinute);
       if (plant.merged.length) {
-        const bs = 278 + (plant.merged[0][0] + 15) * 6;
-        const be = 278 + (plant.merged[plant.merged.length - 1][1] + 15) * 6;
-        painter.dimension([bs, 1.95, 74], [be, 1.95, 74], `Unioned downtime ${plant.minutes} min`);
+        painter.dimension([108, 1.98, 92], [364, 1.98, 92], `Unioned downtime ${plant.minutes} min`);
       }
-      painter.pipe([[cu, 0.1, 62], [cu, 1.85, 62]], { tone: 'action', dashed: true });
-      painter.badge([cu, 0.98, 66], `T = ${state.capMinute >= 0 ? `+${state.capMinute}` : state.capMinute}m`, 'Replay cursor', {
-        tone: 'action',
-        lift: 12,
-      });
     },
     renderCompanion({ host, makeEl, makeSvg, state, pickNode, requestRender }) {
-      let wrap = host.childNodes?.[0];
-      if (!wrap || wrap.getAttribute?.('data-rca-desk') !== 'investigation') {
-        wrap = makeEl('section', {
-          class: 'tw-companion-card tw-rca-desk',
-          'data-rca-desk': 'investigation',
-          'aria-label': 'Root cause investigation desk',
-        });
-        host.replaceChildren(wrap);
-      } else {
-        wrap.replaceChildren();
-      }
-
-      const head = makeEl('div', { class: 'tw-companion-head' });
-      head.append(
-        makeEl('strong', {}, 'Investigation Desk · Knowledge Cut & Two-Sided Evidence'),
-        makeEl('span', { class: 'tw-companion-hint' }, 'Temporal proximity is a lead to review, never proof of causation'),
-      );
-      wrap.append(head);
-
-      // Toolbar: Knowledge cut (At stop vs At review) + 1-hop upstream neighbour toggle
-      const bar = makeEl('div', { class: 'tw-desk-toolbar' });
-      const cutGroup = makeEl('div', { class: 'tw-ctrl-group', role: 'group', 'aria-label': 'Knowledge cut' });
-      [
-        ['at-stop', 'At stop (10:00 UTC)'],
-        ['at-review', 'At review (Next-day snapshot)'],
-      ].forEach(([id, label]) => {
-        const active = deskState.knowledgeCut === id;
-        const btn = makeEl('button', {
-          type: 'button',
-          class: `chip tw-desk-btn${active ? ' is-active' : ''}`,
-          'data-rca-cut': id,
-          'aria-pressed': active ? 'true' : 'false',
-        }, label);
-        btn.addEventListener('click', () => {
-          deskState.knowledgeCut = id;
-          requestRender();
-        });
-        cutGroup.append(btn);
+      renderRcaWorkbench({
+        host,
+        makeEl,
+        makeSvg,
+        state,
+        deskState,
+        incidents: INCIDENTS,
+        pickNode,
+        requestRender,
       });
-
-      const hopBtn = makeEl('button', {
-        type: 'button',
-        class: `chip tw-desk-btn${deskState.expandUpstream ? ' is-active' : ''}`,
-        'data-rca-expand-hop': 'upstream',
-        'aria-pressed': deskState.expandUpstream ? 'true' : 'false',
-      }, deskState.expandUpstream ? 'Upstream manifold expanded (1 hop)' : 'Expand 1-hop upstream');
-      hopBtn.addEventListener('click', () => {
-        deskState.expandUpstream = !deskState.expandUpstream;
-        requestRender();
-      });
-      bar.append(cutGroup, hopBtn);
-      wrap.append(bar);
-
-      // 3-pane workbench: Incident queue | Directed causal graph + relative lanes | Hypothesis notebook
-      const grid = makeEl('div', { class: 'tw-desk-grid' });
-
-      // 1) Closed-incident queue
-      const queueCol = makeEl('div', { class: 'tw-desk-pane' });
-      queueCol.append(makeEl('h4', { class: 'tw-desk-title' }, 'Closed-incident queue'));
-      for (const inc of INCIDENTS) {
-        const active = deskState.incidentId === inc.id;
-        const card = makeEl('button', {
-          type: 'button',
-          class: `tw-desk-item${active ? ' is-selected' : ''}`,
-          'data-incident-id': inc.id,
-          'aria-pressed': active ? 'true' : 'false',
-        });
-        card.append(
-          makeEl('strong', {}, `${inc.id} · ${inc.line}`),
-          makeEl('span', { class: 'tw-desk-meta' }, `${inc.asset} · ${inc.window}`),
-          makeEl('span', { class: 'tw-desk-sub' }, inc.raw),
-        );
-        card.addEventListener('click', () => {
-          deskState.incidentId = inc.id;
-          pickNode(`line-${inc.line}`);
-        });
-        queueCol.append(card);
-      }
-
-      // 2) Centre causal graph + shared relative-minute lanes
-      const graphCol = makeEl('div', { class: 'tw-desk-pane' });
-      graphCol.append(makeEl('h4', { class: 'tw-desk-title' }, 'Directed asset topology (categorical nodes, cycle-capped)'));
-      const gSvg = makeSvg('svg', {
-        class: 'tw-desk-svg',
-        viewBox: '0 0 460 168',
-        role: 'img',
-        'aria-label': 'Directed equipment topology and valid links at active knowledge cut',
-        'data-rca-graph': 'causal',
-      });
-      // Directed edges (categorical nodes, equal 124x36 size)
-      gSvg.append(
-        makeSvg('line', { x1: 136, y1: 36, x2: 168, y2: 36, class: 'tw-desk-edge' }),
-        makeSvg('line', { x1: 292, y1: 36, x2: 324, y2: 36, class: 'tw-desk-edge is-alert' }),
-        makeSvg('line', { x1: 386, y1: 54, x2: 386, y2: 96, class: 'tw-desk-edge' }),
-        makeSvg('path', {
-          d: 'M 324 114 C 260 114 230 88 230 54',
-          class: 'tw-desk-edge is-dashed',
-          'data-edge-cycle': 'visited-cap',
-        }),
-      );
-      const drawGraphNode = (x, y, code, sub, mod = '') => {
-        const g = makeSvg('g', { class: `tw-desk-gnode ${mod}`.trim() });
-        g.append(
-          makeSvg('rect', { x, y, width: 124, height: 36, rx: 6, class: 'tw-desk-gbox' }),
-          makeSvg('text', { x: x + 62, y: y + 23, 'text-anchor': 'middle', class: 'tw-desk-gtext' }, code),
-        );
-        if (sub) g.setAttribute('aria-label', `${code}: ${sub}`);
-        gSvg.append(g);
-      };
-      drawGraphNode(12, 18, deskState.expandUpstream ? 'AST-UTL-01' : '+1 Upstream', 'Manifold', deskState.expandUpstream ? 'is-active' : 'is-muted');
-      drawGraphNode(168, 18, 'AST-FIL-01', 'Infeed Drive', 'is-active');
-      drawGraphNode(324, 18, 'AST-FIL-02', 'Rotary Turret', 'is-warn');
-      drawGraphNode(324, 96, 'AST-PAK-01', 'Case Packer', 'is-warn');
-      if (deskState.knowledgeCut === 'at-review') {
-        gSvg.append(makeSvg('line', { x1: 136, y1: 114, x2: 196, y2: 54, class: 'tw-desk-edge is-dashed' }));
-        drawGraphNode(12, 96, 'INSP-0950', 'Late seal log', 'is-muted');
-      } else {
-        gSvg.append(
-          makeSvg('text', { x: 18, y: 120, class: 'tw-desk-gsub' }, 'Cut = 10:00 UTC (stop)'),
-        );
-      }
-      gSvg.append(makeSvg('text', { x: 18, y: 156, class: 'tw-desk-gsub' }, 'Cycle return capped at 1 visit'));
-      graphCol.append(gSvg);
-
-      const tSvg = makeSvg('svg', {
-        class: 'tw-desk-svg',
-        viewBox: '0 0 460 148',
-        role: 'img',
-        'aria-label': 'Relative-minute precursor ticks and unioned stop intervals by line',
-        'data-rca-timeline': 'lanes',
-      });
-      const xMin = m => Math.round(108 + ((m + 15) / 45) * 332);
-      tSvg.append(
-        makeSvg('line', { x1: xMin(0), y1: 28, x2: xMin(0), y2: 134, class: 'tw-desk-datum' }),
-        makeSvg('text', { x: xMin(-15), y: 20, class: 'tw-desk-gsub' }, '-15m'),
-        makeSvg('text', { x: xMin(0) - 10, y: 20, class: 'tw-desk-gtext' }, '0m'),
-        makeSvg('text', { x: xMin(30) - 34, y: 20, class: 'tw-desk-gsub' }, '+30m'),
-        makeSvg('text', { x: 12, y: 66, class: 'tw-desk-gtext' }, 'Filler'),
-        makeSvg('text', { x: 12, y: 114, class: 'tw-desk-gtext' }, 'Packing'),
-        makeSvg('line', { x1: xMin(-15), y1: 60, x2: xMin(30), y2: 60, class: 'tw-desk-rail' }),
-        makeSvg('line', { x1: xMin(-15), y1: 108, x2: xMin(30), y2: 108, class: 'tw-desk-rail' }),
-      );
-      for (const m of [-14, -4, -1]) {
-        tSvg.append(makeSvg('circle', { cx: xMin(m), cy: 60, r: 4.5, class: 'tw-desk-tick' }));
-      }
-      for (const m of [-9, -2]) {
-        tSvg.append(makeSvg('circle', { cx: xMin(m), cy: 108, r: 4.5, class: 'tw-desk-tick' }));
-      }
-      const fillerMerged = state.lines[0]?.mergedSpans ?? [[0, 30]];
-      for (const [s, e] of fillerMerged) {
-        tSvg.append(makeSvg('rect', {
-          x: xMin(s),
-          y: 48,
-          width: Math.max(6, xMin(e) - xMin(s)),
-          height: 22,
-          rx: 4,
-          class: 'tw-desk-stopbar',
-        }));
-      }
-      const packingMerged = state.lines[1]?.mergedSpans ?? [[0, 12], [16, 26]];
-      for (const [s, e] of packingMerged) {
-        tSvg.append(makeSvg('rect', {
-          x: xMin(s),
-          y: 96,
-          width: Math.max(6, xMin(e) - xMin(s)),
-          height: 22,
-          rx: 4,
-          class: 'tw-desk-stopbar',
-        }));
-      }
-      graphCol.append(tSvg);
-
-      // 3) Evidence notebook with hypothesis + Supports / Contradicts stance partition
-      const noteCol = makeEl('div', { class: 'tw-desk-pane' });
-      noteCol.append(makeEl('h4', { class: 'tw-desk-title' }, 'Read-only evidence notebook'));
-
-      const hypRow = makeEl('div', { class: 'tw-ctrl-group', role: 'group', 'aria-label': 'Hypothesis' });
-      [
-        ['HYP-THERM', 'Thermal excursion'],
-        ['HYP-PRESS', 'Manifold pressure'],
-      ].forEach(([id, label]) => {
-        const active = deskState.hypothesis === id;
-        const btn = makeEl('button', {
-          type: 'button',
-          class: `chip tw-desk-btn${active ? ' is-active' : ''}`,
-          'data-rca-hypothesis': id,
-          'aria-pressed': active ? 'true' : 'false',
-        }, label);
-        btn.addEventListener('click', () => {
-          deskState.hypothesis = id;
-          requestRender();
-        });
-        hypRow.append(btn);
-      });
-
-      const stanceRow = makeEl('div', { class: 'tw-ctrl-group', role: 'group', 'aria-label': 'Assessment stance' });
-      [
-        ['all', 'All'],
-        ['supports', 'Supports'],
-        ['contradicts', 'Contradicts'],
-      ].forEach(([id, label]) => {
-        const active = deskState.stance === id;
-        const btn = makeEl('button', {
-          type: 'button',
-          class: `chip tw-desk-btn${active ? ' is-active' : ''}`,
-          'data-rca-stance': id,
-          'aria-pressed': active ? 'true' : 'false',
-        }, label);
-        btn.addEventListener('click', () => {
-          deskState.stance = id;
-          requestRender();
-        });
-        stanceRow.append(btn);
-      });
-      noteCol.append(hypRow, stanceRow);
-
-      const visibleEvidence = EVIDENCE_ROWS.filter(ev => {
-        if (ev.lateRecorded && deskState.knowledgeCut === 'at-stop') return false;
-        if (ev.hypothesis !== 'ALL' && ev.hypothesis !== deskState.hypothesis && deskState.stance !== 'all') return false;
-        if (deskState.stance !== 'all' && ev.stance !== deskState.stance) return false;
-        return true;
-      });
-
-      const evList = makeEl('div', { class: 'tw-desk-list' });
-      for (const ev of visibleEvidence) {
-        const item = makeEl('div', {
-          class: `tw-desk-ev is-${ev.stance}`,
-          'data-evidence-id': ev.id,
-        });
-        item.append(
-          makeEl('strong', {}, `${ev.id} · ${ev.stance === 'contradicts' ? 'Contradicts' : 'Supports'}`),
-          makeEl('span', { class: 'tw-desk-meta' }, ev.title),
-          makeEl('span', { class: 'tw-desk-sub' }, `Observed ${ev.observed} · Recorded ${ev.recorded} · ${ev.clock}`),
-        );
-        evList.append(item);
-      }
-      noteCol.append(evList);
-
-      grid.append(queueCol, graphCol, noteCol);
-      wrap.append(grid);
     },
   });
 }

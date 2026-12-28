@@ -158,11 +158,14 @@ function field(label, options, selected, onchange) {
   return wrap;
 }
 
-// RFC-4180 CSV serializer with OWASP formula-injection neutralization (=, +, -, @, tab, CR).
+// RFC-4180 CSV serializer with OWASP formula-injection neutralization (=, +, -, @, tab, CR),
+// while preserving plain negative numbers (/^-?\d+(?:\.\d+)?$/) as numeric cells (D80a).
+const PLAIN_CSV_NUMBER_RE = /^-?\d+(?:\.\d+)?$/;
 export function serializeSafeCsv(headers = [], rows = []) {
   const escCell = raw => {
     const str = raw === null || raw === undefined ? '' : String(raw);
-    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    const needsPrefix = !PLAIN_CSV_NUMBER_RE.test(str) && /^[=+\-@\t\r]/.test(str);
+    const safe = needsPrefix ? `'${str}` : str;
     if (safe !== str || /[",\r\n]/.test(safe)) {
       return `"${safe.replaceAll('"', '""')}"`;
     }

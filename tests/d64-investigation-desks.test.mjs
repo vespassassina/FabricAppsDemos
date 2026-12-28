@@ -250,3 +250,51 @@ test('D64.2: 13 Palafabric Correction Desk withholds later cut at 09:30, underli
 
   dispose();
 });
+
+test('D80+: 03 RCA Workbench delivers Plant OEE & Six Big Losses breakdown, 12-batch stream selection, CMMS/Invoice/Past-RCA dossier, and CAPA queue persistence', () => {
+  const body = installDom();
+  const host = new FakeNode('div');
+  body.appendChild(host);
+  const dispose = mountSystemTwin(host, '03', recordsFor('03'));
+
+  const desk = findAll(host, n => n.getAttribute?.('data-rca-desk') === 'investigation')[0];
+  assert.ok(desk, '03 RCA workbench mounted');
+
+  // 1) Visual Plant OEE + Six Big Losses section
+  const oeeSec = findAll(desk, n => n.getAttribute?.('data-rca-oee') === 'plant')[0];
+  assert.ok(oeeSec, 'Plant OEE visual breakdown section must render');
+  assert.ok(oeeSec.textContent.includes('73.7%'), 'Plant OEE 73.7% shown');
+  assert.ok(findAll(oeeSec, n => n.getAttribute?.('data-rca-eq-map') === 'AST-FIL-02')[0], 'Equipment OEE map shows AST-FIL-02');
+  assert.ok(oeeSec.textContent.includes('336m'), 'Six Big Losses waterfall reconciles to 336m valuable operating time');
+
+  // 2) Stream & 12-batch quality explorer defaults to low-quality batch B-2026-1218-04 (68.4) and switches to B-2026-1218-09 (74.2)
+  const streamSec = findAll(desk, n => n.getAttribute?.('data-rca-stream') === 'batches')[0];
+  assert.ok(streamSec.textContent.includes('B-2026-1218-04') && streamSec.textContent.includes('68.4'));
+  const b09Pill = findAll(desk, n => n.getAttribute?.('data-rca-batch-pill') === 'B-2026-1218-09')[0];
+  assert.ok(b09Pill, 'Low-quality rework batch B-2026-1218-09 pill must be selectable');
+  b09Pill.click();
+  const updatedStream = findAll(desk, n => n.getAttribute?.('data-rca-stream') === 'batches')[0];
+  assert.ok(updatedStream.textContent.includes('ACTIVE: B-2026-1218-09 (74.2)'), 'Selecting B09 updates synchronized batch stream');
+
+  // 3) Supporting Dossier exposes Maintenance Slips (MWO-8841), Parts Invoices (INV-2026-9912), and Equipment Past RCAs (RCA-2026-089)
+  assert.ok(desk.textContent.includes('MWO-8841'), 'CMMS maintenance slip MWO-8841 present');
+  assert.ok(desk.textContent.includes('INV-2026-9912'), 'Parts invoice INV-2026-9912 present');
+  assert.ok(desk.textContent.includes('RCA-2026-089'), 'Connected past equipment RCA-2026-089 present');
+
+  const pakEqBtn = findAll(desk, n => n.getAttribute?.('data-rca-eq-filter') === 'AST-PAK-01')[0];
+  pakEqBtn.click();
+  const histBox = findAll(desk, n => n.getAttribute?.('data-rca-history') === 'equipment')[0];
+  assert.ok(histBox.textContent.includes('RCA-2026-112') && !histBox.textContent.includes('RCA-2026-089'),
+    'Equipment filter isolates past RCAs connected to AST-PAK-01');
+
+  // 4) Formulate RCA + CAPA proposals and save to queue
+  const queueBefore = findAll(desk, n => n.getAttribute?.('data-rca-queued-id') !== null).length;
+  const submitBtn = findAll(desk, n => n.getAttribute?.('data-rca-submit') === 'queue')[0];
+  assert.ok(submitBtn, 'Save RCA & Proposals to Queue button exists');
+  submitBtn.click();
+  const queueAfter = findAll(desk, n => n.getAttribute?.('data-rca-queued-id') !== null).length;
+  assert.equal(queueAfter, queueBefore + 1, 'Submitting RCA appends new CAPA package to governance queue');
+  assert.ok(desk.textContent.includes('QUEUED FOR QA & RELIABILITY SIGN-OFF'));
+
+  dispose();
+});

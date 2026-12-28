@@ -200,7 +200,8 @@ class Logistics(Contract, unittest.TestCase):
             if r[4] != "on_time_rate":
                 continue
             ck = r[9].split(":")[1]
-            e = [prom[k] for k, s in ship.items() if s[3] == ck and prom[k][4] == 1]
+            e = [prom[k] for k, s in ship.items()
+                 if s[3] == ck and prom[k][4] == 1 and (r[1].endswith("11-29") or s[6] <= "2026-10-16T00:00:00Z")]
             self.assertAlmostEqual(r[6], 100.0 * sum(p[5] for p in e) / len(e), places=9)
 
     def test_unknown_etas_stay_unknown(self):
@@ -263,18 +264,23 @@ class Logistics(Contract, unittest.TestCase):
             self.assertGreater(c[3], 0)
             self.assertIn(c[2], legs)
         carriers = {c[0]: c for c in self.rows("carrier")}
+        ship = {s[0]: s for s in self.rows("shipment")}
         cw = [w for w in self.rows("connection_window") if w[10] == 1 and w[9] <= 120]
         hubs = {h[0]: h[1] for h in self.rows("hub")}
         for r in self.rows("decision"):
             if r[4] == "extra_cost":
                 hk = r[9].split(":")[1]
-                want = sum(w[9] * carriers[w[5]][3] // 60 for w in cw if w[2] == hk) / 100.0
+                end_iso = r[1].split("/")[1] + "T23:59:59Z"
+                cut_rows = [w for w in cw if w[2] == hk and (r[1].endswith("11-29") or ship[w[1]][6] <= "2026-10-16T00:00:00Z")]
+                _ = end_iso
+                want = sum(w[9] * carriers[w[5]][3] // 60 for w in cut_rows) / 100.0
                 self.assertAlmostEqual(r[7], want, places=9)
 
     def test_first_decision_group_is_most_useful(self):
         d = self.rows("decision")
         self.assertEqual(d[0][4], "missed_connections")
-        group = [r for r in d if r[4] == "missed_connections"]
+        first_period = d[0][1]
+        group = [r for r in d if r[4] == "missed_connections" and r[1] == first_period]
         base = [r[6] for r in group]
         self.assertEqual(base, sorted(base, reverse=True))
         for r in group:
@@ -540,7 +546,7 @@ class Building(Contract, unittest.TestCase):
 
     def test_shared_load_claims_only_the_attributable_share(self):
         mod, tables = load("09")
-        d = {(r[3], r[4]): r for r in self.rows("decision")}
+        d = {(r[3], r[4]): r for r in self.rows("decision") if r[1] == "2026-11-15/2026-12-14"}
         kwh1, kwh2 = d[("AHU-B1-1", "afterhours_kwh")], d[("AHU-B1-2", "afterhours_kwh")]
         frac1 = (kwh1[6] - kwh1[7]) / kwh1[6]
         frac2 = (kwh2[6] - kwh2[7]) / kwh2[6]
@@ -560,23 +566,28 @@ class Building(Contract, unittest.TestCase):
         tables = mod.generate()
         bld = {r[0]: r for r in self.rows("building")}
         meters = {r[0]: r for r in self.rows("meter")}
-        sums = {}
+        sums_full, sums_half = {}, {}
+        half_cut = minutes("2026-11-30T00:00:00Z")
         for meter, ts, reg, kwh, reset in tables[PREFIX + "meter_interval"][1]:
             if kwh is None:
                 continue
             off = bld[meters[meter][2]][3]
-            local = minutes(ts) + off
+            m_utc = minutes(ts)
+            local = m_utc + off
             dow = (local // 1440 + 3) % 7  # 1970-01-01 was a Thursday; Monday is 0
             mod_ = local % 1440
             after = dow >= 5 or not (7 * 60 <= mod_ < 19 * 60)
             if after:
-                sums[meter] = sums.get(meter, 0.0) + kwh
+                sums_full[meter] = sums_full.get(meter, 0.0) + kwh
+                if m_utc < half_cut:
+                    sums_half[meter] = sums_half.get(meter, 0.0) + kwh
         seen = 0
         for r in self.rows("decision"):
             if r[4] == "afterhours_kwh":
                 seen += 1
-                self.assertAlmostEqual(r[6], sums[r[9].split(":")[1]], places=3)
-        self.assertEqual(seen, 14)
+                target = sums_full if r[1] == "2026-11-15/2026-12-14" else sums_half
+                self.assertAlmostEqual(r[6], target[r[9].split(":")[1]], places=3)
+        self.assertEqual(seen, 28)
 
     def test_unknown_occupancy_is_not_vacant_in_projection(self):
         ms = [r for r in self.rows("decision") if r[4] == "unknown_occupancy_share"]

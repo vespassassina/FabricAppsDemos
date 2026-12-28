@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 MODULE = pathlib.Path(__file__).resolve().parents[1] / 'scripts' / 'depth_models.py'
-CODES = [f'{i:02}' for i in range(1, 21)]
+CODES = [f'{i:02}' for i in range(1, 23)]
 WID = '00000000-0000-4000-8000-0000000000a1'
 SCHEMA = ('ordinal long,period string,segment string,entity string,metric string,unit string,'
           'baseline double,scenario double,evidence string,sourcekey string')
@@ -203,7 +203,7 @@ class DepthModels(unittest.TestCase):
         self.assertEqual(self.f.mutations(), [])
 
     def test_selection_is_validated_before_any_call(self):
-        for bad in (['21'], ['00'], ['03', '03'], ['x']):
+        for bad in (['23'], ['00'], ['03', '03'], ['x']):
             status, _ = self.f.execute('depth-models', *bad)
             self.assertIsInstance(status, str)
         self.assertEqual(self.f.calls, [])
@@ -434,10 +434,10 @@ class DepthModels(unittest.TestCase):
     def test_all_eighteen_apply_and_verify(self):
         status, _ = self.apply()
         self.assertIsNone(status)
-        self.assertEqual(len([c for c in self.f.mutations() if c[1] == 'updateDefinition']), 21)
+        self.assertEqual(len([c for c in self.f.mutations() if c[1] == 'updateDefinition']), 23)
         status, out = self.f.execute('depth-verify')
         self.assertIsNone(status)
-        self.assertEqual(out.count('depth verified'), 20)
+        self.assertEqual(out.count('depth verified'), 22)
 
     # Logistics 05 Forecast Coverage correction
     def fc_measures(self):

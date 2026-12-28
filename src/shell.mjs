@@ -21,6 +21,7 @@ export const pageNames = {
   '13': ['Conflicts', 'Notices'], '14': ['Cover', 'Shortfall'], '15': ['Throughput', 'Handover'],
   '16': ['Thermal MVA', 'Reserve Audit'], '17': ['Stability', 'Logger Audit'], '18': ['Slice Hop', 'Fault Isolation'],
   '19': ['Layer Erosion', 'Bordereau Audit'], '20': ['Slot Risk', 'Stand & HOT Audit'],
+  '21': ['Margin Bridge', 'Ringfence & RFID Audit'], '22': ['Spillover & Carbon', 'KV-Cache & PDU Audit'],
 };
 
 export function filterCatalogue(entries, options = {}) {
@@ -93,7 +94,7 @@ export function rankSwitcherItems(entries, query = '', context = {}) {
 
   const home = [];
   if (!context.standalone && (!text || matches(['home', 'gallery', 'index', 'all', 'mosaic', 'overview']))) {
-    home.push({ id: 'home', group: 'Home', label: 'Gallery Home', subtitle: '20 Fabric app demos · mosaic and filters', badges: [], href: '#/' });
+    home.push({ id: 'home', group: 'Home', label: 'Gallery Home', subtitle: '22 Fabric app demos · mosaic and filters', badges: [], href: '#/' });
   }
 
   const ranked = [];
@@ -168,6 +169,7 @@ export const guidedTours = [
       { id: '02', slug: 'hr', surface: 'explore', cue: 'Inspect k-anonymized (<5) workforce movements in 3D' },
       { id: '06', slug: 'mtm', surface: 'board', cue: 'Stress-test cocoa forward MTM exposure and physical cover' },
       { id: '12', slug: 'retail', surface: 'report', cue: 'Trace omnichannel return shock on contribution margin' },
+      { id: '21', slug: 'markdown', surface: 'explore', cue: 'Compare -30% clearance vs 140-unit backroom reallocation' },
       { id: '19', slug: 'reinsurance', surface: 'explore', cue: 'Audit catastrophe treaty layer erosion while preserving Unknowns' },
     ],
   },
@@ -181,6 +183,7 @@ export const guidedTours = [
       { id: '16', slug: 'grid', surface: 'board', cue: 'Inspect N-1 substation MVA headroom and silent RTUs' },
       { id: '18', slug: 'telecom', surface: 'explore', cue: 'Isolate 5G URLLC backhaul p99 latency hops' },
       { id: '20', slug: 'aviation', surface: 'board', cue: 'Monitor hub turnaround critical path and holdover margins' },
+      { id: '22', slug: 'finops', surface: 'explore', cue: 'Shift batch GenAI tokens from Frankfurt KV-cache roof to Nordic hydro' },
     ],
   },
   {
@@ -196,6 +199,53 @@ export const guidedTours = [
     ],
   },
 ];
+
+export const TOUR_STORAGE_KEY = 'fabric-demo-tour';
+
+export function parseTourState(raw, tours = guidedTours) {
+  if (typeof raw !== 'string' || !raw.trim() || raw.length > 256 || !Array.isArray(tours)) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const tour = tours.find(t => t.id === parsed.id);
+    if (!tour || !Array.isArray(tour.stops) || !tour.stops.length) return null;
+    const idx = Number.isInteger(parsed.index) ? Math.max(0, Math.min(tour.stops.length - 1, parsed.index)) : 0;
+    return { id: tour.id, index: idx };
+  } catch {
+    return null;
+  }
+}
+
+export function serializeTourState(activeTour, tours = guidedTours) {
+  if (!activeTour || typeof activeTour !== 'object') return '';
+  const tour = Array.isArray(tours) ? tours.find(t => t.id === activeTour.id) : null;
+  if (!tour) return '';
+  const idx = Number.isInteger(activeTour.index) ? Math.max(0, Math.min(tour.stops.length - 1, activeTour.index)) : 0;
+  return JSON.stringify({ id: tour.id, index: idx });
+}
+
+export function renderTourHud(activeTour, tours = guidedTours) {
+  if (!activeTour || !Array.isArray(tours)) return '';
+  const tour = tours.find(t => t.id === activeTour.id);
+  if (!tour || !Array.isArray(tour.stops) || !tour.stops.length) return '';
+  const idx = Math.max(0, Math.min(tour.stops.length - 1, activeTour.index));
+  const stop = tour.stops[idx];
+  const prevDisabled = idx <= 0 ? ' disabled' : '';
+  const nextDisabled = idx >= tour.stops.length - 1 ? ' disabled' : '';
+  const stepsHtml = tour.stops.map((s, i) =>
+    `<button type="button" class="chip tour-step-pill" data-tour-jump="${i}" aria-label="Stop ${i + 1}: ${escXml(s.id)} ${escXml(s.surface)}"${i === idx ? ' aria-current="step"' : ''}>${escXml(s.id)}</button>`
+  ).join('');
+  return `<aside class="tour-bar tour-hud" data-tour-bar="${escXml(tour.id)}" data-tour-hud="${escXml(tour.id)}" aria-label="Guided demo tour">` +
+    `<span class="tour-badge">${escXml(tour.title)} · Stop ${idx + 1}/${tour.stops.length}</span>` +
+    `<div class="tour-steps" role="group" aria-label="Tour stops">${stepsHtml}</div>` +
+    `<span class="tour-note">${escXml(stop.cue)}</span>` +
+    `<div class="tour-actions">` +
+      `<button type="button" class="chip" data-tour-step="-1"${prevDisabled}>← Prev stop</button>` +
+      `<button type="button" class="chip" data-tour-step="1"${nextDisabled}>Next stop →</button>` +
+      `<button type="button" class="btn-ghost" data-tour-exit="true">Exit tour ×</button>` +
+    `</div>` +
+  `</aside>`;
+}
 
 // Validates registry entries so staging a new experience fails fast on duplicate IDs, slugs or missing contracts.
 export function validateCatalogueRegistry(entries) {
@@ -241,8 +291,8 @@ export const missionLenses = [
   { id: 'all', label: 'All', match: () => true },
   { id: 'streams', label: 'Live Streams', match: e => Boolean(e.stream) },
   { id: 'ontology', label: 'Ontology Graph', match: e => Boolean(e.ontology) },
-  { id: 'commercial', label: 'Finance & Commercial', match: e => ['01', '02', '06', '12', '19'].includes(e.id) },
-  { id: 'critical', label: 'Critical Infrastructure', match: e => ['09', '10', '11', '13', '16', '17', '18', '20'].includes(e.id) },
+  { id: 'commercial', label: 'Finance & Commercial', match: e => ['01', '02', '06', '12', '19', '21'].includes(e.id) },
+  { id: 'critical', label: 'Critical Infrastructure', match: e => ['09', '10', '11', '13', '16', '17', '18', '20', '22'].includes(e.id) },
   { id: 'rehearsal', label: 'Workflow Rehearsals', match: e => Boolean(e.rehearsal) },
 ];
 
@@ -339,7 +389,7 @@ export function connectionChannelState(value) {
 // Token-pure inline SVG architecture and data-lineage blueprint tailored to each experience's real Fabric stack.
 export function guidePipelineSvg(entry) {
   const id = entry.id;
-  const isStream = ['04', '08', '09', '16', '18', '20'].includes(id);
+  const isStream = ['04', '08', '09', '16', '18', '20', '22'].includes(id);
   const isSql = id === '05';
   const isHr = id === '02';
   const isBitemporal = id === '13';

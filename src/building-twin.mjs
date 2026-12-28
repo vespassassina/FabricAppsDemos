@@ -554,15 +554,15 @@ function buildRoom(id, index) {
     solid('bt-glint', seg(q(18, 1, 112), q(34, 1, 58)) + seg(q(60, 1, 112), q(76, 1, 62))),
     text3d({class: 'bt-zone-meta bt-sec', 'text-anchor': 'end'}, mPt, 0, 0, `${areaM2} m²`));
 
-  // Sleek low-profile 3D perimeter trench/finned convector under rear sill (rx + 125..163), with clean upward
-  // BIM thermal chevron plumes instead of cartoon waves.
+  // Sleek low-profile 3D perimeter trench/finned convector under rear sill (u = 42..72), with clean upward
+  // BIM thermal chevron plumes clear of primary floor furniture.
   const radiator = group({class: 'bt-rad'},
-    poly('bt-rad-top', [q(18, .92, 19), q(48, .92, 19), q(48, .99, 19), q(18, .99, 19)]),
-    poly('bt-rad-side', [q(48, .92, 5), q(48, .99, 5), q(48, .99, 19), q(48, .92, 19)]),
-    poly('bt-rad-body', [q(18, .92, 5), q(48, .92, 5), q(48, .92, 19), q(18, .92, 19)]));
-  for (const u of [23, 28, 33, 38, 43]) radiator.append(line('bt-fin', q(u, .92, 6.5), q(u, .92, 17.5)));
+    poly('bt-rad-top', [q(42, .92, 19), q(72, .92, 19), q(72, .99, 19), q(42, .99, 19)]),
+    poly('bt-rad-side', [q(72, .92, 5), q(72, .99, 5), q(72, .99, 19), q(72, .92, 19)]),
+    poly('bt-rad-body', [q(42, .92, 5), q(72, .92, 5), q(72, .92, 19), q(42, .92, 19)]));
+  for (const u of [47, 52, 57, 62, 67]) radiator.append(line('bt-fin', q(u, .92, 6.5), q(u, .92, 17.5)));
   const waves = group({class: 'bt-waves'});
-  for (const u of [22, 31, 40]) {
+  for (const u of [46, 55, 64]) {
     const wAnchor = q(u, .95, 24);
     const wavePath = s('path', {d: ''});
     const setWave = ([wx, wy], z = 1) => wavePath.setAttribute('d',
@@ -830,15 +830,11 @@ function buildScene(rooms) {
     poly('bt-earth', earthPts),
     line('bt-grade', earthPts[0], earthPts[1]));
 
-  // Chained structural bay ticks along top datum line + 3D orientation triad in top-right corner.
+  // Chained structural bay ticks along top datum line.
   const dimTicks = deco('bt-dims bt-sec',
     line('bt-datum-line', [X0 - 3, 60], [RIGHT - 3, 60]),
     ...[0, 1, 2, 3].map(k => line('bt-rail', [X0 + k * W - 7, 64], [X0 + k * W + 1, 56])),
-    ...[0, 1, 2].map(k => s('text', {class: 'bt-note', x: X0 + k * W + W / 2 - 3, y: 56, 'text-anchor': 'middle'}, `BAY ${k + 1}`)),
-    // 3D orientation gizmo (X / Y / Z + N).
-    line('bt-leader', [904, 62], [930, 65]), line('bt-leader', [904, 62], [924, 49]), line('bt-leader', [904, 62], [904, 38]),
-    poly('bt-datum-mark', [[924, 49], [917, 50], [921, 55]]),
-    s('text', {class: 'bt-note', x: 928, y: 50}, 'N'));
+    ...[0, 1, 2].map(k => s('text', {class: 'bt-note', x: X0 + k * W + W / 2 - 3, y: 56, 'text-anchor': 'middle'}, `BAY ${k + 1}`)));
 
   const shadowPts = [
     screenPt3d(28, coy + SLAB + 16, 0),

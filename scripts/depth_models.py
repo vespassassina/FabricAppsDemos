@@ -12,10 +12,10 @@ import itertools
 import math
 import re
 
-depth_codes = [f'{i:02}' for i in range(1, 21)]
+depth_codes = [f'{i:02}' for i in range(1, 23)]
 depth_selected = sys.argv[2:] or depth_codes
 if not set(depth_selected) <= set(depth_codes) or len(set(depth_selected)) != len(depth_selected):
-    sys.exit('Depth models cover 01-20, each once.')
+    sys.exit('Depth models cover 01-22, each once.')
 if action not in ('depth-model-plan', 'depth-models', 'depth-verify'):
     sys.exit('Use depth-model-plan, depth-models or depth-verify.')
 # (model column, TMSL type, generator type). The physical column is the lowercase name.

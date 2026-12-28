@@ -25,7 +25,7 @@ hist_ids = [c for c in ids if c != '02']
 hist_labels = {'History': 'history', 'DimPeriod': 'dimperiod', 'DimCategory': 'dimcategory'}
 hist_selected = [c for c in sys.argv[2:] or hist_ids]
 if not set(hist_selected).issubset(hist_ids) or len(set(hist_selected)) != len(hist_selected):
-    sys.exit('History covers 03-20 only.')
+    sys.exit('History covers 03-22 only.')
 hist_meta = json.loads(subprocess.check_output([_node, '-e', (
     "import('./src/history-schema.mjs').then(m=>console.log(JSON.stringify(Object.fromEntries("
     "m.historyIds.map(i=>[i,{label:m.historyLabel(i),query:m.historyQuery(i),measure:m.history[i][0],"
@@ -235,8 +235,10 @@ elif action in ('history-models', 'history-verify'):
         gates.append(('Gallery_History_V1', 'history.job'))
     if any(16 <= int(c) <= 18 for c in hist_selected) and (journal / 'Gallery_History_V1_16_17_18.id').exists():
         gates.append(('Gallery_History_V1_16_17_18', 'history_16_17_18.job'))
-    if any(int(c) >= 19 for c in hist_selected) and (journal / 'Gallery_History_V1_19_20.id').exists():
+    if any(19 <= int(c) <= 20 for c in hist_selected) and (journal / 'Gallery_History_V1_19_20.id').exists():
         gates.append(('Gallery_History_V1_19_20', 'history_19_20.job'))
+    if any(int(c) >= 21 for c in hist_selected) and (journal / 'Gallery_History_V1_21_22.id').exists():
+        gates.append(('Gallery_History_V1_21_22', 'history_21_22.job'))
     if '07' in hist_selected:
         gates.append(('Gallery_History_V2_07', 'history2.job'))
     for gate, job in gates:

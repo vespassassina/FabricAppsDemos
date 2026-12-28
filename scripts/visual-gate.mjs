@@ -1,4 +1,4 @@
-// Headless Microsoft Edge CDP visual and DOM gate across all 21 surfaces (Home plus 01 to 20).
+// Headless Microsoft Edge CDP visual and DOM gate across all 23 surfaces (Home plus 01 to 22).
 // Uses only Node built-ins and an isolated temp profile; never touches user browser sessions.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -457,6 +457,8 @@ async function main() {
       '#/telecom/detail',
       '#/reinsurance/detail',
       '#/aviation/detail',
+      '#/markdown/detail',
+      '#/finops/detail',
     ];
     for (const r of routes390) {
       await navigateHash(r, 'light');
@@ -596,6 +598,30 @@ async function main() {
           if (fuel) fuel.click();
           const text = document.querySelector('[data-aviation-desk="turnaround"]')?.textContent || '';
           return Boolean(desk) && text.includes('CTOT +11');
+        })()`,
+      },
+      {
+        hash: '#/markdown/explore',
+        shot: '21-retail-markdown-1366-light.png',
+        act: `(() => {
+          const desk = document.querySelector('[data-retail-desk]');
+          const slotPin = document.querySelector('[data-slot-pin="base"]');
+          if (slotPin) slotPin.click();
+          const pgPreset = document.querySelector('[data-pg-preset]');
+          if (pgPreset) pgPreset.click();
+          return Boolean(desk && document.querySelector('[data-scenario-slots]') && document.querySelector('[data-agent-playground]'));
+        })()`,
+      },
+      {
+        hash: '#/finops/explore',
+        shot: '22-finops-gpu-1366-light.png',
+        act: `(() => {
+          const desk = document.querySelector('[data-finops-desk]');
+          const slotPin = document.querySelector('[data-slot-pin="base"]');
+          if (slotPin) slotPin.click();
+          const pgPreset = document.querySelector('[data-pg-preset]');
+          if (pgPreset) pgPreset.click();
+          return Boolean(desk && document.querySelector('[data-scenario-slots]') && document.querySelector('[data-agent-playground]'));
         })()`,
       },
     ];
@@ -901,7 +927,7 @@ async function main() {
           const barOk = Boolean(bar) && !bar.hidden && bar.querySelectorAll('[style]').length === 0;
           document.querySelector('[data-tour-exit]')?.click(); await wait(40);
           const closedOk = !document.querySelector('[data-tour-bar]') || document.querySelector('[data-tour-bar]').hidden;
-          return { ok: rows === 20 && matrixStyled === 0 && barOk && closedOk, rows, matrixStyled, barOk, closedOk };
+          return { ok: rows === ${catalogue.length} && matrixStyled === 0 && barOk && closedOk, rows, matrixStyled, barOk, closedOk };
         })()
       `);
       if (!homeD79.ok) findings.push({ route: `#/ @ D79-home-${vw}-${vtheme}`, code: 'd79-home-failed', detail: JSON.stringify(homeD79) });

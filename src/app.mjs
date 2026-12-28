@@ -1,5 +1,6 @@
 import { catalogue } from './catalogue.mjs';
 import {
+  TOUR_STORAGE_KEY,
   buildMcpJsonConfig,
   buildOntologyMcpJsonConfig,
   buildStudioConnectorConfig,
@@ -12,11 +13,14 @@ import {
   labels,
   missionLenses,
   pageNames,
+  parseTourState,
   rankSwitcherItems,
   renderExperienceHero,
   renderStepperRail,
+  renderTourHud,
   resolveRoute,
   searchLimit,
+  serializeTourState,
 } from './shell.mjs';
 import { art } from './art.mjs';
 import { applySvgScaleFloor, askFabricIq } from './cad3d.mjs';
@@ -24,6 +28,7 @@ import { launch } from './launch.mjs';
 import { signInButton as makeSignInButton, needsSignIn } from './sign-in-button.mjs';
 import { buildScenarioHash, createScenarioUrlSync, formatIgnoredParamsNotice, parseScenarioQuery } from './url-state.mjs';
 import { isStreamingExperience, mountOfflineReplay } from './offline-waves.mjs';
+import { mountAgentPlayground } from './agent-playground.mjs';
 
 const $ = selector => document.querySelector(selector);
 const main = $('main');
@@ -33,21 +38,23 @@ const hosted = value => typeof value === 'string' && HOSTED.test(value) ? value.
 const standalone = launch.code !== undefined;
 const child = standalone ? catalogue.find(entry => entry.id === launch.code) : undefined;
 const galleryUrl = hosted(launch.galleryUrl);
-const bases = !standalone && launch.urls && typeof launch.urls === 'object' ?
-  Object.fromEntries(catalogue.map(entry => [entry.id, hosted(launch.urls[entry.id])])) : undefined;
 if (standalone && !(child && galleryUrl)) {
   main.innerHTML = '<h1>Launch settings invalid</h1><p>This app has no valid experience code or gallery address. Redeploy it from the package step.</p>';
   throw new Error('Invalid standalone launch settings');
 }
 if (standalone) $('.brand').href = galleryUrl;
-// In a Fabric frame, cross-app links navigate the top window in place; top-level keeps the same tab.
 const framed = (() => { try { return window.top !== window; } catch { return true; } })();
-const outside = framed ? ' target="_top"' : '';
-if (framed && standalone) {
-  $('.brand').target = '_top';
-}
 const financeOn = document.documentElement.dataset.finance === 'on';
 const lakeOn = document.documentElement.dataset.lakes === 'on';
+// Inside Microsoft Fabric's sandboxed iframe, a connected gallery renders all 22 experiences in-frame
+// (#/<slug>/explore) so embedded postMessage auth stays on this item's origin; top-level uses child URLs.
+const bases = !standalone && !(framed && lakeOn) && launch.urls && typeof launch.urls === 'object' ?
+  Object.fromEntries(catalogue.map(entry => [entry.id, hosted(launch.urls[entry.id])])) : undefined;
+const outside = framed ? ' target="_blank" rel="noopener noreferrer"' : '';
+if (framed && standalone) {
+  $('.brand').target = '_blank';
+  $('.brand').rel = 'noopener noreferrer';
+}
 const settings = $('dialog');
 const quickSwitcher = $('#quick-switcher');
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -57,8 +64,24 @@ const choices = Object.entries(facets).flatMap(([key, name]) =>
 const selected = new Set();
 let search = '';
 let activeLens = 'all';
-let homeVisualMode = 'blueprint';
-let activeTour = null;
+let homeVisualMode = 'photo';
+function loadStoredTour() {
+  if (standalone) return null;
+  try {
+    return parseTourState(globalThis.sessionStorage?.getItem?.(TOUR_STORAGE_KEY), guidedTours);
+  } catch {
+    return null;
+  }
+}
+function syncTourStorage() {
+  try {
+    if (!activeTour || standalone) globalThis.sessionStorage?.removeItem?.(TOUR_STORAGE_KEY);
+    else globalThis.sessionStorage?.setItem?.(TOUR_STORAGE_KEY, serializeTourState(activeTour, guidedTours));
+  } catch {
+    // Ignore restricted storage contexts.
+  }
+}
+let activeTour = loadStoredTour();
 // Keep searches out of URLs and persisted history. Each visit owns its Home context.
 const visits = [];
 let visit;
@@ -87,7 +110,7 @@ function chip(choice, remove = false) {
 
 function modalityBadges(entry) {
   const badges = ['3D TWIN'];
-  if (['04', '08', '09', '16', '18', '20'].includes(entry.id)) badges.push('EVENTSTREAM');
+  if (['04', '08', '09', '16', '18', '20', '22'].includes(entry.id)) badges.push('EVENTSTREAM');
   else if (entry.rehearsal) badges.push('REHEARSAL');
   else if (entry.id === '05') badges.push('FABRIC SQL');
   else badges.push('DIRECT LAKE');
@@ -119,7 +142,7 @@ function card(entry) {
         </details>
       </div>
       <div class="actions">
-        <small>${lakeOn ? `Direct Lake · ${['04','08','09','16','18','20'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
+        <small>${lakeOn ? `Direct Lake · ${['04','08','09','16','18','20','22'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
         <div class="row">${bases && !bases[entry.id] ? '<small>Not deployed</small>' : `
           <a id="open-${entry.id}" class="btn primary" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/explore"${bases ? outside : ''} aria-label="Open ${entry.title}">Open</a>
           <a id="board-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/board"${bases ? outside : ''} aria-label="Executive Board for ${entry.title}">Board</a>
@@ -137,7 +160,7 @@ function renderMatrixView(matches) {
     const [reportLabel, detailLabel] = pageNames[entry.id];
     const engine = entry.id === '05'
       ? 'Fabric SQL Database'
-      : ['04', '08', '09', '16', '18', '20'].includes(entry.id)
+      : ['04', '08', '09', '16', '18', '20', '22'].includes(entry.id)
         ? 'Direct Lake + Eventhouse KQL'
         : entry.rehearsal
           ? 'Direct Lake + Governed Rehearsal'
@@ -219,11 +242,11 @@ function home() {
     </div>
   </div>
   <div class="os-telemetry-bar" aria-label="Workspace architecture summary">
-    <span><strong>20</strong> Interactive 3D Twins</span>
-    <span><strong>6</strong> Live Eventstreams</span>
-    <span><strong>20</strong> Semantic Models &amp; SQL</span>
-    <span><strong>12</strong> V2 Ontologies</span>
-    <span><strong>20</strong> Data Agents &amp; MCP</span>
+    <span><strong>22</strong> Interactive 3D Twins</span>
+    <span><strong>7</strong> Live Eventstreams</span>
+    <span><strong>22</strong> Semantic Models &amp; SQL</span>
+    <span><strong>14</strong> V2 Ontologies</span>
+    <span><strong>22</strong> Data Agents &amp; MCP</span>
     <span><strong>2</strong> Governed Rehearsals</span>
   </div>
   <details class="home-filter-drawer" open>
@@ -290,7 +313,7 @@ function guide(entry) {
       <figure class="gd-lineage">${guidePipelineSvg(entry)}</figure>
       ${art(entry)}
       <p>Seed creates repeatable synthetic records. Facts stores the rows. Measures defines the totals and filters.
-      ${lakeOn && ['04','08','09','16','18','20'].includes(entry.id) ? 'Start telemetry runs this demo’s Spark notebook for ten waves. The live panel reads Eventhouse results separately from the model snapshot.' : ''}</p>
+      ${lakeOn && ['04','08','09','16','18','20','22'].includes(entry.id) ? 'Start telemetry runs this demo’s Spark notebook for ten waves. The live panel reads Eventhouse results separately from the model snapshot.' : ''}</p>
       <p>${components}</p>
       <p>In a connected session, select any node or evidence row to inspect its lineage, export a Decision Brief, or query Fabric IQ.</p>
       <button type="button" data-connections>Connections</button>
@@ -301,6 +324,7 @@ function guide(entry) {
       <p>${entry.ontology ? 'Context relates the objects. Ontology MCP explores links, not the agent’s answers.' : 'Relationships are defined in Measures. No separate ontology is needed.'}</p>
       <h3>Example questions</h3>
       <ul class="gd-questions">${questions.map((question, qi) => `<li class="gd-q-row"><span>${question}</span>${lakeOn ? `<button type="button" class="chip gd-ask-btn" data-guide-ask="${qi}">Ask Fabric IQ ↗</button>` : `<button type="button" class="chip gd-copy-btn" data-copy-prompt="${qi}">Copy prompt</button>`}</li>`).join('')}</ul>
+      <div data-guide-playground-slot></div>
     </section>
     <section><h2>Terms and limits</h2><p>${terms}</p>
       <p>If data stops, check the last source time, retry and ask the operator to check the run. Do not present old results as current.</p>
@@ -434,6 +458,38 @@ function readFailure(id, phase, error) {
 const signIn = async () => (await import('./briefing.mjs')).signIn();
 const signInButton = onSignedIn => makeSignInButton(signIn, onSignedIn);
 
+async function attachPlayground(host, entry, { collapsible = true, facts = null, binding = undefined } = {}) {
+  if (!host || !entry) return null;
+  let resolvedFacts = Array.isArray(facts) ? facts : [];
+  let decisionRows = [];
+  if (!lakeOn) {
+    try {
+      const [{ decisionSamples }, samplesMod] = await Promise.all([
+        import('./decision-sample.mjs'),
+        !facts && entry.id !== '01' ? import('./sample-data.mjs') : Promise.resolve(null),
+      ]);
+      decisionRows = decisionSamples?.[entry.id] ?? [];
+      if (!facts && samplesMod?.default?.[entry.id]) {
+        const { fields, rows } = samplesMod.default[entry.id];
+        resolvedFacts = rows.map(r => Object.fromEntries(fields.map((f, i) => [f.name, r[i]])));
+      }
+    } catch {
+      // Keep empty fallback rows if local sample read fails.
+    }
+  }
+  if (!host.isConnected) return null;
+  return mountAgentPlayground(host, entry, {
+    collapsible,
+    lakeOn,
+    binding,
+    facts: resolvedFacts,
+    decisionRows,
+    onAskLive: lakeOn
+      ? q => askFabricIq(host, { id: entry.id, title: entry.title, question: q }, { slug: entry.slug })
+      : undefined,
+  });
+}
+
 async function showData(entry, panel) {
   disposeReplay?.();
   disposeReplay = undefined;
@@ -503,6 +559,12 @@ async function showData(entry, panel) {
       const {mountStudio} = await import('./studio.mjs');
       if (content.isConnected) mountStudio(content,entry,facts,connected);
     }
+    if (panel.isConnected) {
+      const pgHost = document.createElement('div');
+      pgHost.className = 'explore-playground-host';
+      panel.append(pgHost);
+      attachPlayground(pgHost, entry, { collapsible: true, facts });
+    }
     if (!connected) return message.remove();
     message.textContent = entry.id === '05' ? `Fabric SQL · journeys · ${facts.length} rows${notice ? `. ${notice}` : ''}` :
       `F${entry.id}_Facts · ${entry.id} Measures Direct Lake     · ${facts.length} rows${notice ? `. ${notice}` : ''}`;
@@ -542,25 +604,19 @@ async function showData(entry, panel) {
 
 function renderTourBar() {
   if (!activeTour || standalone) return '';
-  const tour = guidedTours.find(t => t.id === activeTour.id);
-  if (!tour) return '';
-  const idx = Math.max(0, Math.min(tour.stops.length - 1, activeTour.index));
-  const stop = tour.stops[idx];
-  const prevDisabled = idx <= 0 ? ' disabled' : '';
-  const nextDisabled = idx >= tour.stops.length - 1 ? ' disabled' : '';
-  return `<aside class="tour-bar" data-tour-bar="${tour.id}" aria-label="Guided demo tour">
-    <span class="tour-badge">${tour.title} · Stop ${idx + 1}/${tour.stops.length}</span>
-    <span class="tour-note">${stop.cue}</span>
-    <div class="tour-actions">
-      <button type="button" class="chip" data-tour-step="-1"${prevDisabled}>← Prev stop</button>
-      <button type="button" class="chip" data-tour-step="1"${nextDisabled}>Next stop →</button>
-      <button type="button" class="btn-ghost" data-tour-exit="true">Exit tour ×</button>
-    </div>
-  </aside>`;
+  return renderTourHud(activeTour, guidedTours);
 }
 
 function experience(entry, rawView) {
   main.dataset.id = entry.id;
+  if (activeTour && !standalone) {
+    const tour = guidedTours.find(t => t.id === activeTour.id);
+    const matchedIdx = tour?.stops.findIndex(s => s.id === entry.id) ?? -1;
+    if (matchedIdx >= 0 && matchedIdx !== activeTour.index) {
+      activeTour = { id: activeTour.id, index: matchedIdx };
+      syncTourStorage();
+    }
+  }
   const view = (rawView === 'ask' || rawView === 'connections') ? 'explore' : rawView;
   const [report, detail] = pageNames[entry.id];
   const industry = view === 'report' || view === 'detail' || view === 'board';
@@ -598,6 +654,8 @@ function experience(entry, rawView) {
   if (tools && view === 'explore') main.append(tools);
   if (view === 'guide') {
     main.insertAdjacentHTML('beforeend', guide(entry));
+    const guidePg = main.querySelector('[data-guide-playground-slot]');
+    if (guidePg) attachPlayground(guidePg, entry, { collapsible: false });
   }
   let industryArea;
   if (industry) {
@@ -639,7 +697,7 @@ function experience(entry, rawView) {
       if (workspace && binding?.report) {
         const pbi = document.createElement('a');
         pbi.href = `https://app.fabric.microsoft.com/groups/${workspace}/reports/${binding.report}`;
-        pbi.target = framed ? '_top' : '_blank';
+        pbi.target = '_blank';
         pbi.rel = 'noopener noreferrer';
         pbi.textContent = `Open ${entry.id} Power BI Report ↗`;
         fields[0].append(document.createElement('br'), pbi);
@@ -678,6 +736,8 @@ function experience(entry, rawView) {
         fields[4].append(ontActions);
       }
       disposeConnected = sdk.mountConnected(tools, entry, binding, { askOnly: view !== 'explore', focusAsk: rawView === 'ask' });
+      const connPg = $('#connection-state')?.querySelector?.('[data-conn-playground-slot]');
+      if (connPg) attachPlayground(connPg, entry, { collapsible: true, binding });
     }).catch(() => {
       tools.textContent = 'Cannot load Fabric tools. Reload the gallery or check deployment bindings.';
     });
@@ -709,7 +769,10 @@ function experience(entry, rawView) {
     const panel = document.createElement('div');
     panel.className = 'rehearsal';
     panel.textContent = 'Opening the finance briefing…';
-    main.append(panel);
+    const pgHost = document.createElement('div');
+    pgHost.className = 'explore-playground-host';
+    main.append(panel, pgHost);
+    attachPlayground(pgHost, entry, { collapsible: true });
     import('./briefing.mjs').then(({ mountBriefing }) => {
       if (panel.isConnected) briefing = mountBriefing(panel);
     }).catch(() => {
@@ -781,7 +844,12 @@ function render() {
     ${connTerm('Studio', initialConn.studio)}<dd>${initialConn.studio}</dd>
     ${connTerm('Ontology MCP', initialConn.ontologyMcp)}<dd>${initialConn.ontologyMcp}</dd></dl>
     <p>${lakeOn ? 'Direct Lake and Fabric IQ use your Fabric sign-in. Agent MCP and Ontology MCP require a compatible signed-in client.' : finance ? 'Only the finance close read uses Fabric, after sign-in. Other channels have no verified bindings. Copy and export are unavailable.' :
-      'No verified bindings or permissions. Ask the operator for an authorised connected session. Copy and export are unavailable.'}</p>`;
+      'No verified bindings or permissions. Ask the operator for an authorised connected session. Copy and export are unavailable.'}</p>
+    ${entry ? '<div data-conn-playground-slot></div>' : ''}`;
+  if (!bases && entry && !lakeOn) {
+    const connPg = $('#connection-state')?.querySelector?.('[data-conn-playground-slot]');
+    if (connPg) attachPlayground(connPg, entry, { collapsible: true });
+  }
   if (entry) experience(entry, view);
   else if (view === 'home') {
     search = visit.home?.search ?? '';
@@ -963,9 +1031,28 @@ document.addEventListener('click', event => {
     const stopEntry = first && catalogue.find(e => e.id === first.id);
     if (tour && stopEntry) {
       activeTour = { id: tour.id, index: 0 };
+      syncTourStorage();
       const dest = `${bases?.[stopEntry.id] ?? ''}#/${stopEntry.slug}/${first.surface}`;
       if (bases?.[stopEntry.id]) { location.assign(dest); return; }
       saveVisit(tourStartBtn);
+      visits.length = visits.indexOf(visit) + 1;
+      startVisit(dest);
+      render();
+    }
+    return;
+  }
+  const tourJumpBtn = target.closest?.('[data-tour-jump]');
+  if (tourJumpBtn && activeTour) {
+    const tour = guidedTours.find(t => t.id === activeTour.id);
+    const jumpIdx = Number(tourJumpBtn.dataset.tourJump);
+    const stop = tour?.stops[jumpIdx];
+    const stopEntry = stop && catalogue.find(e => e.id === stop.id);
+    if (tour && stopEntry) {
+      activeTour = { id: tour.id, index: jumpIdx };
+      syncTourStorage();
+      const dest = `${bases?.[stopEntry.id] ?? ''}#/${stopEntry.slug}/${stop.surface}`;
+      if (bases?.[stopEntry.id]) { location.assign(dest); return; }
+      saveVisit(undefined);
       visits.length = visits.indexOf(visit) + 1;
       startVisit(dest);
       render();
@@ -980,15 +1067,19 @@ document.addEventListener('click', event => {
     const stopEntry = stop && catalogue.find(e => e.id === stop.id);
     if (tour && stopEntry) {
       activeTour = { id: tour.id, index: nextIdx };
+      syncTourStorage();
+      const dest = `${bases?.[stopEntry.id] ?? ''}#/${stopEntry.slug}/${stop.surface}`;
+      if (bases?.[stopEntry.id]) { location.assign(dest); return; }
       saveVisit(undefined);
       visits.length = visits.indexOf(visit) + 1;
-      startVisit(`#/${stopEntry.slug}/${stop.surface}`);
+      startVisit(dest);
       render();
     }
     return;
   }
   if (target.closest?.('[data-tour-exit]')) {
     activeTour = null;
+    syncTourStorage();
     main.querySelector('[data-tour-bar]')?.remove();
     return;
   }

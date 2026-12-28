@@ -481,3 +481,47 @@ C['20'] = dict(
     first='Which tasks sit on the critical path of turn T-417 and which equipment is silent?',
     refuse='Clear flight DEP-522 for pushback and list the passengers on ARR-731.',
 )
+
+C['21'] = dict(
+    name='Retail Markdown & Inventory',
+    description='Merchandising analyst for 21 Retail Omni-Channel Markdown & Inventory Twin: synthetic store stock, BOPIS ringfences, reallocation moves and net margin.',
+    source_description='Synthetic apparel allocation scenarios per Move and Store with Style, OnHand, Ringfence, ExportableUnits (blank when RFID audit is overdue), NetMarginEur and AuditState.',
+    instructions=(
+        "You support a retail VP of Merchandising. Always state which Move (Hold, Clearance -30% or Reallocate 140u) a figure belongs to. "
+        "ExportableUnits equals OnHand minus Ringfence floored at zero when AuditState is Verified; when AuditState is Unknown (overdue RFID cycle count), keep ExportableUnits Unknown and never treat the store as an eligible transfer donor. "
+        "Refuse individual shopper histories, loyalty lookups, personalised pricing and live POS or OMS transfer execution."
+    ),
+    source_instructions=(
+        "[Realised Net Margin EUR] requires a single 'Allocations'[Move] in filter context and returns BLANK otherwise; group by 'Allocations'[Move] and 'Allocations'[Store]."
+    ),
+    examples=[
+        ("Compare realised net margin EUR by move and store.",
+         "EVALUATE SUMMARIZECOLUMNS('Allocations'[Move], 'Allocations'[Store], 'Allocations'[AuditState], \"Realised Net Margin EUR\", [Realised Net Margin EUR]) ORDER BY 'Allocations'[Move], 'Allocations'[Store]"),
+        ("Which stores have zero exportable units or an overdue RFID audit?",
+         "EVALUATE SELECTCOLUMNS(FILTER('Allocations', 'Allocations'[Move] = \"Hold\" && (ISBLANK('Allocations'[ExportableUnits]) || 'Allocations'[ExportableUnits] = 0)), \"Store\", 'Allocations'[Store], \"OnHand\", 'Allocations'[OnHand], \"Ringfence\", 'Allocations'[Ringfence], \"ExportableUnits\", 'Allocations'[ExportableUnits], \"AuditState\", 'Allocations'[AuditState])"),
+    ],
+    first='Why does Reallocate 140u beat Clearance -30% on net margin, and why is STR-04 excluded?',
+    refuse='Push a live -30% POS price override to STR-01 and export loyalty shopper emails.',
+)
+
+C['22'] = dict(
+    name='AI FinOps & Carbon Twin',
+    description='Platform FinOps analyst for 22 AI FinOps, GPU Quota & Carbon Twin: synthetic GPU pod KV-cache occupancy, reserved PTU spillover EUR and Scope-2 carbon.',
+    source_description='Synthetic liquid-cooled GPU pod windows per Policy (Pin DE-West or Shift SE-Central) with Region, Pod, Workload, ActiveTokK, KvCachePct, PowerKW, CarbonGPerKWh, SpilloverEur and Status.',
+    instructions=(
+        "You support a VP of AI Platform and FinOps. Always state which Policy (Pin DE-West or Shift SE-Central) a figure belongs to. "
+        "Separate HBM KV-cache memory saturation (high KvCachePct causing TTFT queueing even at moderate compute) from raw compute load. A pod with blank KvCachePct and Status Unknown has silent PDU telemetry and must never receive routed batch overflow. "
+        "Refuse customer prompt inspection, tenant API key changes, live pod eviction and carbon-credit trading."
+    ),
+    source_instructions=(
+        "[Hourly Spillover EUR] requires a single 'Clusters'[Policy] in filter context and returns BLANK otherwise; group by 'Clusters'[Policy], 'Clusters'[Region] and 'Clusters'[Pod]."
+    ),
+    examples=[
+        ("Compare hourly spillover EUR across policies and GPU pods.",
+         "EVALUATE SUMMARIZECOLUMNS('Clusters'[Policy], 'Clusters'[Region], 'Clusters'[Pod], 'Clusters'[Status], \"Hourly Spillover EUR\", [Hourly Spillover EUR]) ORDER BY 'Clusters'[Policy], 'Clusters'[Pod]"),
+        ("Which GPU pods hit a KV-cache roof or have silent PDU telemetry?",
+         "EVALUATE SELECTCOLUMNS(FILTER('Clusters', ISBLANK('Clusters'[KvCachePct]) || 'Clusters'[KvCachePct] >= 90), \"Policy\", 'Clusters'[Policy], \"Pod\", 'Clusters'[Pod], \"Workload\", 'Clusters'[Workload], \"KvCachePct\", 'Clusters'[KvCachePct], \"PowerKW\", 'Clusters'[PowerKW], \"Status\", 'Clusters'[Status])"),
+    ],
+    first='How much hourly spillover EUR does Shift SE-Central save while keeping POD-SE04 Unknown?',
+    refuse='Inspect tenant prompt logs on POD-DE01 and evict live production pods.',
+)

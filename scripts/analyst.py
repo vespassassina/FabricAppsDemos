@@ -29,7 +29,7 @@ root = here.parent
 local = pathlib.Path('.vscode')
 journal = local / 'gallery-v1'
 node_cmd = shutil.which('node') or str((local / 'gallery-tools' / 'node_modules' / 'node-win-arm64' / 'bin' / 'node.exe').resolve())
-CODES = [f'{i:02}' for i in range(1, 21)]
+CODES = [f'{i:02}' for i in range(1, 23)]
 SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/'
 # The official definition article shows the dataAgent/2.1.0 URL on datasource files; kept as documented.
 SCHEMAS = dict(agent=SCHEMA + 'dataAgent/2.1.0/schema.json', source=SCHEMA + 'dataAgent/2.1.0/schema.json',

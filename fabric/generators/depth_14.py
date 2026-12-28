@@ -242,7 +242,7 @@ def _demand_rows():
 
 
 @functools.lru_cache(maxsize=None)
-def _ix():
+def _ix(asof=ASOF):
     lots, resv, subs = {}, {}, {}
     for _, st, pn, q, _d in _lots():
         lots[(st, pn)] = lots.get((st, pn), 0) + q
@@ -258,13 +258,14 @@ def _ix():
             exact.setdefault((shaft, seal), []).append(_pn(i))
     quotes = {}
     for i in range(1, PARTS + 1):
-        quotes[_pn(i)] = [(s, t, lead) for s, t, lead, exp in _quotes_of(i) if not exp]  # valid on ASOF only
+        quotes[_pn(i)] = [(s, t, lead) for s, t, lead, exp in _quotes_of(i)
+                          if "2026-01-01" <= asof <= ("2026-09-30" if exp else "2026-12-31")]
     return lots, resv, subs, exact, quotes
 
 
-def _offer(pn, need, store):
+def _offer(pn, need, store, asof=ASOF):
     """Best valid offer for one part: (landed cents, quotekey, qty, leaddays, shortfall, onhand, available)."""
-    lots, resv, _, _, quotes = ix = _ix()
+    lots, resv, _, _, quotes = _ix(asof)
     onhand = lots.get((store, pn), 0)
     avail = max(0, onhand - resv.get((store, pn), 0))
     short = max(0, need - avail)
@@ -279,16 +280,16 @@ def _offer(pn, need, store):
     return None if best is None else best + (short, onhand, avail)
 
 
-def _solve(rev):
+def _solve(rev, asof=ASOF):
     """Winner and the cheapest-list-price option on the same shaft, or None when blocked."""
     k, shaft, seal, need, store = rev
     if shaft is None or seal is None:
         return None
-    _, _, subs, exact, quotes = _ix()
+    _, _, subs, exact, quotes = _ix(asof)
     cands = set(exact.get((shaft, seal), ()))
     for p in list(cands):
         cands |= subs.get(p, set())
-    offers = [(o[0], pn, o) for pn in sorted(cands) for o in [_offer(pn, need, store)] if o]
+    offers = [(o[0], pn, o) for pn in sorted(cands) for o in [_offer(pn, need, store, asof)] if o]
     if not offers:
         return None
     win = min(offers, key=lambda x: (x[0], x[1]))
@@ -298,7 +299,7 @@ def _solve(rev):
             key = (min(tiers)[1], _qkey(i, s))
             if lp is None or key < lp[0]:
                 lp = (key, _pn(i))
-    cheap = _offer(lp[1], need, store) if lp else None
+    cheap = _offer(lp[1], need, store, asof) if lp else None
     return win[1], win[2], cheap
 
 
@@ -307,43 +308,48 @@ def _current(k):
 
 
 def _decision():
-    rows = {"landed cost": [], "order quantity": [], "lead time": [], "stock available": []}
     units = {"landed cost": "EUR", "order quantity": "units", "lead time": "days", "stock available": "units"}
-    for k in range(1, REQUESTS + 1):
-        rev = _current(k)
-        store = rev[4]
-        res = _solve((k, rev[6], rev[7], rev[8], store))
-        if rev[7] is None:
-            ev = ("Specification incomplete: the seal class is missing, so fit is unknown and no part is approved. "
-                  "Enter the specification to continue.")
-            vals = {m: (None, None, ev, rev[0]) for m in rows}
-        elif res is None:
-            ev = "No approved compatible part has a valid quote on the reporting date."
-            vals = {m: (None, None, ev, rev[0]) for m in rows}
-        else:
-            pn, w, cheap = res
-            ws = f"{pn} from {w[1]}"
-            base = "Cheapest list-price quote on the same shaft, ignoring seal fit"
-            common = (f"Need {rev[8]} at {store}; offer {ws}. Expired quotes and unknown fit are excluded; "
-                      "quantity is rounded up to the pack size; no order is placed. ")
-            vals = {
-                "landed cost": (None if cheap is None else cheap[0] / 100, w[0] / 100,
-                                common + base + ": baseline is its landed cost (goods plus freight)."
-                                if cheap else common, w[1]),
-                "order quantity": (float(w[4]), float(w[2]),
-                                   common + "Baseline is the shortfall after reservations; scenario is pack-rounded.",
-                                   w[1]),
-                "lead time": (None if cheap is None else float(cheap[3]), float(w[3]),
-                              common + "Supplier lead time in days from the chosen and the cheapest quote.", w[1]),
-                "stock available": (float(w[5]), float(w[6]),
-                                    common + "On-hand versus net of reservations at the store.", w[1]),
-            }
-        for m, (b, s, ev, src) in vals.items():
-            rows[m].append((store, f"REQ-{k:03d}", b, s, ev, src))
-    out = []
-    for m in rows:
-        for seg, ent, b, s, ev, src in sorted(rows[m], key=lambda r: (r[0], r[1])):
-            out.append((ASOF, seg, ent, m, units[m], b, s, ev, src))
+
+    def project_asof(asof):
+        rows = {"landed cost": [], "order quantity": [], "lead time": [], "stock available": []}
+        for k in range(1, REQUESTS + 1):
+            rev = _current(k)
+            store = rev[4]
+            res = _solve((k, rev[6], rev[7], rev[8], store), asof)
+            if rev[7] is None:
+                ev = ("Specification incomplete: the seal class is missing, so fit is unknown and no part is approved. "
+                      "Enter the specification to continue.")
+                vals = {m: (None, None, ev, rev[0]) for m in rows}
+            elif res is None:
+                ev = "No approved compatible part has a valid quote on the reporting date."
+                vals = {m: (None, None, ev, rev[0]) for m in rows}
+            else:
+                pn, w, cheap = res
+                ws = f"{pn} from {w[1]}"
+                base = "Cheapest list-price quote on the same shaft, ignoring seal fit"
+                common = (f"Need {rev[8]} at {store}; offer {ws}. Expired quotes and unknown fit are excluded; "
+                          "quantity is rounded up to the pack size; no order is placed. ")
+                vals = {
+                    "landed cost": (None if cheap is None else cheap[0] / 100, w[0] / 100,
+                                    common + base + ": baseline is its landed cost (goods plus freight)."
+                                    if cheap else common, w[1]),
+                    "order quantity": (float(w[4]), float(w[2]),
+                                       common + "Baseline is the shortfall after reservations; scenario is pack-rounded.",
+                                       w[1]),
+                    "lead time": (None if cheap is None else float(cheap[3]), float(w[3]),
+                                  common + "Supplier lead time in days from the chosen and the cheapest quote.", w[1]),
+                    "stock available": (float(w[5]), float(w[6]),
+                                        common + "On-hand versus net of reservations at the store.", w[1]),
+                }
+            for m, (b, s, ev, src) in vals.items():
+                rows[m].append((store, f"REQ-{k:03d}", b, s, ev, src))
+        asof_out = []
+        for m in rows:
+            for seg, ent, b, s, ev, src in sorted(rows[m], key=lambda r: (r[0], r[1])):
+                asof_out.append((asof, seg, ent, m, units[m], b, s, ev, src))
+        return asof_out
+
+    out = project_asof(ASOF) + project_asof("2026-09-15")
     return [(i + 1,) + r for i, r in enumerate(out)]
 
 

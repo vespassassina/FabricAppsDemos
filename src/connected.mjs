@@ -24,7 +24,7 @@ function createSystemTwinAdapter(domain) {
   };
 }
 
-const domains = {'04':'plant','08':'cars','09':'building','16':'grid','18':'telecom','20':'aviation'};
+const domains = {'04':'plant','08':'cars','09':'building','16':'grid','18':'telecom','20':'aviation','22':'finops'};
 const metrics = {
   plant: {productive_s:'Productive seconds', rejects:'Rejects', heartbeat:'Heartbeat'},
   cars: {battery_pct:'Battery %', pickups:'Pickups', state:'State code'},
@@ -32,6 +32,7 @@ const metrics = {
   grid: {apparent_mva:'Apparent MVA', load_pct:'Thermal loading %', bess_soe_pct:'BESS SOE %'},
   telecom: {p99_ms:'Slice p99 ms', sinr_db:'Radio SINR dB', span_util_pct:'Span util %'},
   aviation: {turn_progress_pct:'Turn progress %', holdover_remaining_min:'Holdover remaining min', gse_battery_pct:'GSE battery %'},
+  finops: {kv_cache_pct:'KV-cache %', power_kw:'Rack power kW', ttft_ms:'p95 TTFT ms'},
 };
 
 // Same shapes as rayfin/functions/src/function_app.ts; anything else is never shown or sent back.
@@ -339,6 +340,7 @@ export function mountConnected(root, entry, binding, options = {}) {
     } else if (entry.id === '16') twin = createSystemTwinAdapter('grid');
     else if (entry.id === '18') twin = createSystemTwinAdapter('telecom');
     else if (entry.id === '20') twin = createSystemTwinAdapter('aviation');
+    else if (entry.id === '22') twin = createSystemTwinAdapter('finops');
     if (domains[entry.id] && binding.telemetry) telemetry(streamSlot,entry.id,acquire,signal,twin);
   }
   const panel = element('details','');

@@ -6,7 +6,7 @@ const guid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const pending = new Set<string>();
 
 function source(code: string) {
-  if (code !== '04' && code !== '08' && code !== '09' && code !== '16' && code !== '18' && code !== '20') throw Error('Unsupported demo');
+  if (code !== '04' && code !== '08' && code !== '09' && code !== '16' && code !== '18' && code !== '20' && code !== '22') throw Error('Unsupported demo');
   const binding = sources[code];
   if (!binding || ![workspace, binding.notebook, binding.lake].every(id => guid.test(id))) throw Error('Missing binding');
   return binding;

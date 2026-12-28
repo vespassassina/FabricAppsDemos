@@ -216,11 +216,11 @@ def _requirement_rows():
                 yield (_dk(p[0]), _ik(p[1]), _day(FUTURE0, k), q, "planned")
 
 
-def _balance(s, with_receipts):
-    if any(q is None for q in s["plan"]):
+def _balance(s, with_receipts, days=HORIZON):
+    if any(q is None for q in s["plan"][:days]):
         return None
     run, out = s["avail"], []
-    for k, q in enumerate(s["plan"]):
+    for k, q in enumerate(s["plan"][:days]):
         run -= q
         if with_receipts:
             run += sum(x[1] for x in s["inbound"] if x[0] == _day(FUTURE0, k))
@@ -235,7 +235,6 @@ def _first_short(bal):
 def _decision():
     st = _state()
     names = {p: f"{_dk(p[0])} / {ITEMS[p[1] - 1][0]}" for p in _pairs()}
-    period = "2026-12-01 to 2026-12-14"
     supply = [p for p in _pairs() if st[p]["inbound"] or st[p]["pending"]]
     inbound = [p for p in supply if st[p]["inbound"]]
 
@@ -243,42 +242,47 @@ def _decision():
         return st[p]["inbound"][0][2] if st[p]["inbound"] else next(
             t[0] for t in _tranches() if t[1] == p and t[4] == "arrived")
 
-    rows = []
-    for p in inbound:
-        s = st[p]
-        w, wo = _balance(s, True), _balance(s, False)
-        if w is None:
-            rows.append(("closing balance, day 14", "units", p, None, None,
-                         "Demand is missing for some planned days, so a complete projection is blocked. "
-                         "Restore the demand plan before relying on a balance."))
-        else:
-            rows.append(("closing balance, day 14", "units", p, float(w[-1]), float(wo[-1]),
-                         f"Available {s['avail']} now, minus 14 days of planned demand. Baseline includes the "
-                         "expected receipt; scenario excludes it, so nothing is counted as both stock and supply."))
-    for p in inbound:
-        s = st[p]
-        wo = _balance(s, False)
-        if wo is None or _first_short(wo) is None:
-            continue
-        w = _first_short(_balance(s, True))
-        rows.append(("first shortage day", "day of horizon", p, None if w is None else float(w),
-                     float(_first_short(wo)),
-                     "Day 1 is 2026-12-01. Baseline includes the expected receipt, scenario excludes it."
-                     + (" No shortage appears within 14 days with the receipt." if w is None else "")))
-    for p in supply:
-        s = st[p]
-        rows.append(("bookable units", "units", p, float(s["onhand"]), float(s["avail"]),
-                     f"On hand {s['onhand']} less {_unserv(p)} unserviceable and {_resv(p)} reserved. "
-                     f"{s['pending']} units awaiting acceptance at the dock are not bookable until accepted."))
-    out, order, seen = [], {}, []
-    for m, u, p, b, sc, ev in rows:
-        if m not in order:
-            order[m] = []
-            seen.append(m)
-        order[m].append((p, u, b, sc, ev))
-    for m in seen:
-        for p, u, b, sc, ev in sorted(order[m]):
-            out.append((period, _dk(p[0]), names[p], m, u, b, sc, ev, src(p)))
+    def project_horizon(days, period, close_metric):
+        rows = []
+        for p in inbound:
+            s = st[p]
+            w, wo = _balance(s, True, days), _balance(s, False, days)
+            if w is None:
+                rows.append((close_metric, "units", p, None, None,
+                             "Demand is missing for some planned days, so a complete projection is blocked. "
+                             "Restore the demand plan before relying on a balance."))
+            else:
+                rows.append((close_metric, "units", p, float(w[-1]), float(wo[-1]),
+                             f"Available {s['avail']} now, minus {days} days of planned demand. Baseline includes the "
+                             "expected receipt; scenario excludes it, so nothing is counted as both stock and supply."))
+        for p in inbound:
+            s = st[p]
+            wo = _balance(s, False, days)
+            if wo is None or _first_short(wo) is None:
+                continue
+            w = _first_short(_balance(s, True, days))
+            rows.append(("first shortage day", "day of horizon", p, None if w is None else float(w),
+                         float(_first_short(wo)),
+                         f"Day 1 is 2026-12-01. Baseline includes the expected receipt, scenario excludes it."
+                         + (f" No shortage appears within {days} days with the receipt." if w is None else "")))
+        for p in supply:
+            s = st[p]
+            rows.append(("bookable units", "units", p, float(s["onhand"]), float(s["avail"]),
+                         f"On hand {s['onhand']} less {_unserv(p)} unserviceable and {_resv(p)} reserved. "
+                         f"{s['pending']} units awaiting acceptance at the dock are not bookable until accepted."))
+        horizon_out, order, seen = [], {}, []
+        for m, u, p, b, sc, ev in rows:
+            if m not in order:
+                order[m] = []
+                seen.append(m)
+            order[m].append((p, u, b, sc, ev))
+        for m in seen:
+            for p, u, b, sc, ev in sorted(order[m]):
+                horizon_out.append((period, _dk(p[0]), names[p], m, u, b, sc, ev, src(p)))
+        return horizon_out
+
+    out = (project_horizon(14, "2026-12-01 to 2026-12-14", "closing balance, day 14")
+           + project_horizon(7, "2026-12-01 to 2026-12-07", "closing balance, day 7"))
     return [(i + 1,) + r for i, r in enumerate(out)]
 
 

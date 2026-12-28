@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "21 Retail Omni-Channel Markdown & Inventory Twin"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "5ce7a351-95ac-5cdd-90e5-2e7d21fca5ac"
+  }
+}

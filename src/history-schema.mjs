@@ -20,6 +20,8 @@ export const history = {
   '18': ['Tail latency', 'milliseconds', 'Pooled URLLC 99th-percentile round-trip latency per month and transport span', 'month', months, ['Span-N2', 'Span-M1', 'Span-E4', 'Span-S1'], 9, 10, true],
   '19': ['Ceded loss', 'EUR thousand', 'Ceded treaty loss per month and layer', 'month', months, ['L1', 'L2', 'L3', 'L4'], 6000, 8000, true],
   '20': ['CTOT delay', 'minutes', 'Mean departure delay beyond calculated take-off time per month and apron', 'month', months, ['Pier A', 'Pier B', 'Pad W1', 'Pad W2'], 6, 5, true],
+  '21': ['Realised margin', 'basis points', 'Realised net margin after markdowns, returns and transfers per month and store, 10000 = 100 percent', 'month', months, ['STR-01', 'STR-02', 'STR-03', 'STR-04'], 5200, 5600, false],
+  '22': ['Carbon intensity', 'gCO2 per MTok', 'Scope-2 operational carbon per million served tokens per month and region', 'month', months, ['DE-West', 'SE-Central', 'NL-West', 'FI-South'], 180, 120, true],
 };
 
 export const historyIds = Object.keys(history);

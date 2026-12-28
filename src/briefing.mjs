@@ -195,6 +195,59 @@ function el(tag, className, text) {
   return node;
 }
 
+const CLOSE_GUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const cleanCloseMd = val => String(val ?? '')
+  .replace(/\u2014/g, '-')
+  .replace(CLOSE_GUID_RE, '<redacted-id>')
+  .replace(/[\r\n|]+/g, ' ')
+  .trim();
+
+export function serializeCloseBriefingMarkdown(close, recoveryPct = 0) {
+  if (!close || typeof close !== 'object') return '';
+  const pct = Math.max(0, Math.min(100, Number(recoveryPct) || 0));
+  const steps = Array.isArray(close.steps) ? close.steps : [];
+  const adverseSum = steps.reduce((sum, s) => sum + Math.max(0, -(Number.isFinite(s?.gapCents) ? s.gapCents : 0)), 0);
+  const uplift = Math.round(adverseSum * pct / 100);
+  const actualStr = Number.isFinite(close.actualCents) ? `${cleanCloseMd(compactEur(close.actualCents))} | ${cleanCloseMd(money(close.actualCents))}` : 'Unknown | Unknown';
+  const planStr = Number.isFinite(close.planCents) ? `${cleanCloseMd(compactEur(close.planCents))} | ${cleanCloseMd(money(close.planCents))}` : 'Unknown | Unknown';
+  const gapStr = Number.isFinite(close.gapCents) ? `${cleanCloseMd(compactEur(close.gapCents, true))} | ${cleanCloseMd(signed(close.gapCents))}` : 'Unknown | Unknown';
+  const recovStr = Number.isFinite(close.gapCents) ? `${cleanCloseMd(compactEur(uplift, true))} | ${cleanCloseMd(signed(close.gapCents + uplift))} scenario gap` : 'Unknown | Unknown';
+  const lines = [
+    `# 01 Executive Variance & Close - Signed Close Briefing (${cleanCloseMd(close.month || 'Unknown')})`,
+    '',
+    '- **Experience ID:** 01',
+    `- **Signed Close Month:** ${cleanCloseMd(close.month || 'Unknown')}`,
+    `- **Close Run Reference:** ${cleanCloseMd(close.runId ?? 'synthetic-close')}`,
+    '- **Provenance:** Synthetic signed monthly close · Read-only executive briefing',
+    '',
+    '## Headline Close Figures',
+    '',
+    '| Measure | Compact | Exact EUR |',
+    '| --- | --- | --- |',
+    `| Actual | ${actualStr} |`,
+    `| Plan | ${planStr} |`,
+    `| Signed Gap | ${gapStr} |`,
+    `| Rehearsal Recovery (${pct}%) | ${recovStr} |`,
+    '',
+    '## Account Family Bridge',
+    '',
+    '| Account Family | Actual | Plan | Variance Gap |',
+    '| --- | --- | --- | --- |',
+  ];
+  for (const step of steps) {
+    lines.push(`| ${cleanCloseMd(step.family)} | ${cleanCloseMd(money(step.actualCents))} | ${cleanCloseMd(money(step.planCents))} | ${cleanCloseMd(signed(step.gapCents))} |`);
+  }
+  lines.push(
+    '',
+    '## Governance & Provenance Guardrails',
+    '',
+    '- Signed close figures are read-only; recovery slider values remain session-only rehearsals.',
+    '- Zero tenant identifiers, tokens, or credentials are included in this briefing.',
+    '',
+  );
+  return lines.join('\n');
+}
+
 export function mountBriefing(panel) {
   panel.textContent = '';
   panel.classList.add('fb');
@@ -207,13 +260,36 @@ export function mountBriefing(panel) {
   select.value = DEFAULT_MONTH;
   const refresh = el('button', 'fb-refresh', 'Refresh');
   refresh.type = 'button';
-  head.append(label, select, refresh);
+  const exportMd = el('button', 'chip fb-export-briefing', 'Export Briefing (.md)');
+  exportMd.type = 'button';
+  exportMd.setAttribute('data-export-briefing', '01');
+  exportMd.disabled = true;
+  head.append(label, select, refresh, exportMd);
   const status = el('p', 'fb-status');
   status.setAttribute('role', 'status');
   const body = el('div', 'fb-body');
   panel.append(head, status, body);
 
   let choice;
+  let currentClose = null;
+  let currentRecoveryPct = 0;
+  exportMd.onclick = () => {
+    if (!currentClose) return;
+    const md = serializeCloseBriefingMarkdown(currentClose, currentRecoveryPct);
+    if (typeof document !== 'undefined' && typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function') {
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `fabric-demo-01-close-${currentClose.month}.md`;
+      a.rel = 'noopener';
+      document.body?.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL?.(href), 0);
+    }
+    exportMd.textContent = 'Exported Briefing ✓';
+  };
   let disposed = false;
   // Bumped whenever the explorer's context changes, so a late ledger read cannot draw.
   let exploreId = 0;
@@ -386,8 +462,9 @@ export function mountBriefing(panel) {
     const recovery = el('label', 'row', 'What if we recovered part of the adverse variance?');
     recovery.append(slider);
     const simulate = () => {
+      currentRecoveryPct = Number(slider.value) || 0;
       const adverse = close.steps.reduce((sum, s) => sum + Math.max(0, -s.gapCents), 0);
-      const gain = Math.round(adverse * Number(slider.value) / 100);
+      const gain = Math.round(adverse * currentRecoveryPct / 100);
       summary.textContent = `${slider.value}% recovery · ${money(gain)} uplift · Scenario gap ${signed(close.gapCents + gain)}`;
     };
     slider.oninput = simulate;
@@ -429,9 +506,13 @@ export function mountBriefing(panel) {
     signInControl?.remove();
     signInControl = undefined;
     if (view.state === 'loading') {
+      currentClose = null;
+      exportMd.disabled = true;
       status.textContent = `Loading ${view.month}…`;
       body.replaceChildren();
     } else if (view.state === 'error') {
+      currentClose = null;
+      exportMd.disabled = true;
       status.textContent = view.message;
       body.replaceChildren();
       if (view.signin) {
@@ -440,6 +521,10 @@ export function mountBriefing(panel) {
         status.after(signInControl);
       }
     } else {
+      currentClose = view.close;
+      currentRecoveryPct = 0;
+      exportMd.disabled = false;
+      exportMd.textContent = 'Export Briefing (.md)';
       status.textContent = `${view.month} close loaded. Synthetic data, EUR.`;
       ready(view.close);
     }

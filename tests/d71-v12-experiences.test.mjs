@@ -270,16 +270,16 @@ class FakeNode {
   }
 }
 
-test('D71.6: 20-experience catalogue, briefs, palettes, bookplates, schemas, scenarios and workbenches', async () => {
-  assert.equal(validateCatalogueRegistry(catalogue), 20);
-  assert.deepEqual(catalogue.slice(18).map(e => [e.id, e.slug, e.title, e.industry, Boolean(e.stream), e.ontology]), [
+test('D71.6: 22-experience catalogue, briefs, palettes, bookplates, schemas, scenarios and workbenches', async () => {
+  assert.equal(validateCatalogueRegistry(catalogue), 22);
+  assert.deepEqual(catalogue.slice(18, 20).map(e => [e.id, e.slug, e.title, e.industry, Boolean(e.stream), e.ontology]), [
     ['19', 'reinsurance', 'Catastrophe Reinsurance Tower', 'Insurance and specialty risk', false, true],
     ['20', 'aviation', 'Airport Gate Turnaround & De-Icing Twin', 'Aviation and ground operations', true, true],
   ]);
-  assert.deepEqual(catalogue.slice(18).map(e => e.persona), ['Chief Underwriting Officer', 'Hub turnaround coordinator']);
+  assert.deepEqual(catalogue.slice(18, 20).map(e => e.persona), ['Chief Underwriting Officer', 'Hub turnaround coordinator']);
 
   const lensCounts = Object.fromEntries(missionLenses.map(l => [l.id, catalogue.filter(l.match).length]));
-  assert.deepEqual(lensCounts, { all: 20, streams: 6, ontology: 12, commercial: 5, critical: 8, rehearsal: 2 });
+  assert.deepEqual(lensCounts, { all: 22, streams: 7, ontology: 14, commercial: 6, critical: 9, rehearsal: 2 });
   assert.deepEqual(pageNames['19'], ['Layer Erosion', 'Bordereau Audit']);
   assert.deepEqual(pageNames['20'], ['Slot Risk', 'Stand & HOT Audit']);
 

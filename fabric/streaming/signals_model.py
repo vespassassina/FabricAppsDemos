@@ -8,10 +8,10 @@ import datetime
 import random
 import re
 
-DOMAINS = ('plant', 'cars', 'building', 'grid', 'telecom', 'aviation')
-CODES = {'04': 'plant', '08': 'cars', '09': 'building', '16': 'grid', '18': 'telecom', '20': 'aviation'}
+DOMAINS = ('plant', 'cars', 'building', 'grid', 'telecom', 'aviation', 'finops')
+CODES = {'04': 'plant', '08': 'cars', '09': 'building', '16': 'grid', '18': 'telecom', '20': 'aviation', '22': 'finops'}
 SILENT = {'plant': 'Line03', 'cars': 'Car07', 'building': 'R202', 'grid': 'FDR-06', 'telecom': 'Docklands-09',
-          'aviation': 'GSE-FUEL-07'}
+          'aviation': 'GSE-FUEL-07', 'finops': 'PDU-SE04'}
 ROOMS = ('R101', 'R102', 'R103', 'R201', 'R202', 'R203')
 MIN_WAVES, MAX_WAVES = 6, 20
 MIN_INTERVAL, MAX_INTERVAL = 5, 120
@@ -77,7 +77,7 @@ def start_of(run_id):
 def build(run_id, waves, interval, domain):
     """Return (rows, facts). Rows are dicts keyed by FIELDS; Value None means unknown."""
     if domain not in DOMAINS:
-        raise ValueError('Domain must be plant, cars, building, grid, telecom or aviation.')
+        raise ValueError('Domain must be plant, cars, building, grid, telecom, aviation or finops.')
     check_limits(waves, interval)
     start = start_of(run_id)
     rng = random.Random(f'{run_id}-{domain}')
@@ -146,6 +146,18 @@ def build(run_id, waves, interval, domain):
                 progress = min(100.0, 12.0 * (wave + 1) + 4.0 * rng.random())
                 add(asset, 'task_progress_pct', None if stale else progress, 'pct', wave, 'stale' if stale else 'ok')
                 add(asset, 'pulse_age_s', 5.0 + 20.0 * rng.random(), 's', wave)
+        elif domain == 'finops':
+            finops_specs = (('POD-DE01', 95.8, 168.0, 285.0), ('POD-DE02', 88.0, 164.0, 240.0),
+                            ('POD-SE03', 42.0, 118.0, 192.0), ('POD-NL01', 72.0, 142.0, 215.0),
+                            ('PDU-SE04', 48.0, 112.0, 198.0))
+            for pod, base_kv, base_kw, base_ttft in finops_specs:
+                stale = pod == 'POD-NL01' and wave >= 3
+                kv_pct = min(99.8, max(20.0, base_kv + (0.6 * wave if pod == 'POD-DE01' else (rng.random() - 0.5) * 1.4)))
+                kw = base_kw + (rng.random() - 0.5) * 2.2
+                ttft = base_ttft + (48.0 * max(0, wave - 3) if pod == 'POD-DE01' else (rng.random() - 0.5) * 6.0)
+                add(pod, 'kv_cache_pct', None if stale else kv_pct, 'pct', wave, 'stale' if stale else 'ok')
+                add(pod, 'power_kw', None if stale else kw, 'kW', wave, 'stale' if stale else 'ok')
+                add(pod, 'ttft_p99_ms', ttft, 'ms', wave)
         else:
             for room in ROOMS:
                 unknown = room == 'R203'

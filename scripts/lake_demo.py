@@ -30,13 +30,15 @@ bi = 'https://api.powerbi.com'
 action = sys.argv[1]
 skill = 'spark-cli' if action in ('lakes', 'seed', 'status', 'history-seed', 'history-status', 'history-correct', 'history-correct-status',
                                   'depth-plan', 'depth-seed', 'depth-status') else 'semantic-model-authoring'
-ids = [f'{i:02}' for i in range(2, 21)]
+ids = [f'{i:02}' for i in range(2, 23)]
 NEW_FOLDERS = {
     '16': '16 Grid and BESS Dispatch',
     '17': '17 Pharma Cold Chain Release',
     '18': '18 5G RAN and Fiber Slice Twin',
     '19': '19 Catastrophe Reinsurance Tower',
     '20': '20 Airport Gate Turnaround and De-Icing',
+    '21': '21 Retail Omni-Channel Markdown and Inventory Twin',
+    '22': '22 AI FinOps GPU Quota and Carbon Twin',
 }
 node_cmd = shutil.which('node') or str((local / 'gallery-tools' / 'node_modules' / 'node-win-arm64' / 'bin' / 'node.exe').resolve())
 journal = local / 'gallery-v1'
@@ -147,9 +149,9 @@ if action == 'lakes':
     print(f'{len(ids)} schema-enabled Lakehouses confirmed')
     sys.exit()
 if action.startswith('depth-'):
-    depth_codes = sys.argv[2:] or [f'{i:02}' for i in range(1, 21)]
-    if not set(depth_codes).issubset(f'{i:02}' for i in range(1, 21)) or len(set(depth_codes)) != len(depth_codes):
-        sys.exit('Unexpected experience code. Use 01 to 20, each once.')
+    depth_codes = sys.argv[2:] or [f'{i:02}' for i in range(1, 23)]
+    if not set(depth_codes).issubset(f'{i:02}' for i in range(1, 23)) or len(set(depth_codes)) != len(depth_codes):
+        sys.exit('Unexpected experience code. Use 01 to 22, each once.')
     # F01_Facts has no journal marker: confirm it by its folder, the item inventory and the live lakehouse list.
     dest, = [f for f in folders if f['displayName'].startswith('01 ') and not f.get('parentFolderId')]
     folder['01'] = dest['id']
@@ -306,12 +308,16 @@ if not set(selected).issubset(ids):
     sys.exit('Unexpected route.')
 seed_gates = []
 if any(int(c) <= 15 for c in selected) or not (
-        (journal / 'Gallery_Seed_V1_16_17_18.id').exists() or (journal / 'Gallery_Seed_V1_19_20.id').exists()):
+        (journal / 'Gallery_Seed_V1_16_17_18.id').exists()
+        or (journal / 'Gallery_Seed_V1_19_20.id').exists()
+        or (journal / 'Gallery_Seed_V1_21_22.id').exists()):
     seed_gates.append(('Gallery_Seed_V1', 'seed.job'))
 if any(16 <= int(c) <= 18 for c in selected) and (journal / 'Gallery_Seed_V1_16_17_18.id').exists():
     seed_gates.append(('Gallery_Seed_V1_16_17_18', 'seed_16_17_18.job'))
-if any(int(c) >= 19 for c in selected) and (journal / 'Gallery_Seed_V1_19_20.id').exists():
+if any(19 <= int(c) <= 20 for c in selected) and (journal / 'Gallery_Seed_V1_19_20.id').exists():
     seed_gates.append(('Gallery_Seed_V1_19_20', 'seed_19_20.job'))
+if any(int(c) >= 21 for c in selected) and (journal / 'Gallery_Seed_V1_21_22.id').exists():
+    seed_gates.append(('Gallery_Seed_V1_21_22', 'seed_21_22.job'))
 for gate_nb, gate_job in seed_gates:
     notebook_id = str(uuid.UUID((journal / (gate_nb + '.id')).read_text()))
     job_id = str(uuid.UUID((journal / gate_job).read_text()))

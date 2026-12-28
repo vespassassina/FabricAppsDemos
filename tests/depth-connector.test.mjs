@@ -78,9 +78,9 @@ beforeEach(() => {
 afterEach(() => { delete globalThis.window; });
 after(() => { delete globalThis[HOOK_KEY]; });
 
-const IDS = Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0'));
+const IDS = Array.from({ length: 22 }, (_, i) => String(i + 1).padStart(2, '0'));
 
-test('depth connector: each of the 18 experiences reads its own semantic connector, bounded', async () => {
+test('depth connector: each of the 22 experiences reads its own semantic connector, bounded', async () => {
   for (const id of IDS) {
     reset();
     const rows = await readDecision(id);
@@ -124,7 +124,7 @@ test('depth connector: live PascalCase column names decode to lowercase row keys
 });
 
 test('depth connector: invalid ids never reach a connector', async () => {
-  for (const id of ['00', '21', '1', 1, null, undefined, '../x', 'demo03', '03 ']) {
+  for (const id of ['00', '23', '1', 1, null, undefined, '../x', 'demo03', '03 ']) {
     await assert.rejects(readDecision(id), Error, String(id));
   }
   assert.equal(world.connectors.length, 0);

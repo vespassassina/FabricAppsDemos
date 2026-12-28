@@ -84,6 +84,14 @@ const plates = {
     <path class="accent" d="M60 94L74 76L86 78L72 96Z M96 90L110 72L122 74L108 92Z M132 86L146 68L158 70L144 88Z"/>
     <ellipse class="accent" cx="186" cy="100" rx="22" ry="8"/>
     <path class="wire" d="M74 76L96 70 M110 72L132 66 M170 98L202 98"/>`,
+  markdown: `
+    <path d="M24 104L64 84L214 104L174 124Z M48 96V64L96 52V84Z M138 106V72L186 60V94Z"/>
+    <path class="accent" d="M56 88V68L88 60V80Z M146 98V78L178 70V90Z M104 82L134 86V96L104 92Z"/>
+    <path class="wire" d="M88 68Q116 50 146 74 M92 78L142 84"/>`,
+  finops: `
+    <path d="M24 104L64 84L214 104L174 124Z M52 96V50L84 42V88Z M92 100V54L124 46V92Z"/>
+    <path class="accent" d="M144 104V58L176 50V96Z M56 64H80 M96 68H120 M148 72H172"/>
+    <path class="wire" d="M44 44H184 M84 56Q114 36 144 62 M68 44V50 M108 44V54 M160 44V58"/>`,
 };
 
 // Per-slug 3D bookplate data: floor quad [left, back, right, front], a datum plinth centre,
@@ -116,6 +124,8 @@ const meta = {
   telecom: { floor: 'std', pad: [150, 113], anchor: [124, 34], label: 'P99 MS' },
   reinsurance: { floor: 'std', pad: [150, 113], anchor: [116, 38], label: 'L4 350' },
   aviation: { floor: 'std', pad: [150, 113], anchor: [150, 70], label: 'TOBT 05:53' },
+  markdown: { floor: 'std', pad: [150, 113], anchor: [146, 62], label: '140U XFER' },
+  finops: { floor: 'std', pad: [150, 113], anchor: [144, 52], label: 'KV 96%' },
 };
 const t = 5;
 const pt = ([x, y]) => `${x} ${y}`;

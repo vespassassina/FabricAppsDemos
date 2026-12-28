@@ -1,13 +1,17 @@
 # Fabric App Demos
 
-Explore 20 business questions in one gallery, from a missed finance target to a congested substation feeder, a biologics cold-chain excursion, a reinsurance treaty layer, or a de-icing holdover that expires in the taxi queue. Each experience pairs an interactive 3D spatial twin with two Decision and Evidence Workbenches, a coordinated Executive Board (`#/<slug>/board`), a 3-page native Power BI PBIR report pack (`60` pages and `301` visuals across the catalogue), a presenter flight deck with Guided Demo Tours, and grounded Fabric AI connections. All data is synthetic.
+Explore 22 business questions in one gallery, from a missed finance target to a congested substation feeder, a biologics cold-chain excursion, a reinsurance treaty layer, an omni-channel markdown vs reallocation choice, or an HBM KV-cache GPU quota and carbon trade-off. Each experience pairs an interactive 3D spatial twin with two Decision and Evidence Workbenches, a coordinated Executive Board (`#/<slug>/board`), a 3-page native Power BI PBIR report pack (`66` pages and `331` visuals across the catalogue), a presenter flight deck with Sticky Guided Demo Tours, 3-Slot Scenario Compare, Markdown Briefing Export, and an interactive grounded Agent & MCP Playground. All data is synthetic.
 
 The [standalone deployment](docs/DEPLOYMENT.md#standalone-deployments-d44)
 uses a protected gallery at workspace root and one independently hosted
-app per numbered folder. The local preview keeps all 20 together and
+app per numbered folder. The local preview keeps all 22 together and
 requires no workspace.
 
-![Fabric App Demos Home mosaic showing 3D CAD blueprints, mission lenses and capability facets across 20 synthetic industry experiences](docs/screenshots/00-home-gallery.png)
+![Fabric App Demos Home mosaic showing golden-hour cel-shaded covers, mission lenses and capability facets across 22 synthetic industry experiences](docs/screenshots/00-home-gallery.png)
+
+| 21 Retail Markdown & Inventory Twin: BOPIS ringfences and reallocation | 22 AI FinOps, GPU Quota & Carbon Twin: HBM KV-cache and Sweden shift |
+|---|---|
+| [![Flagship store and DC allocation twin comparing -30% clearance against 140-unit reallocation with Store-Harbor Unknown RFID audit](docs/screenshots/21-retail-explore.png)](docs/screenshots/21-retail-explore.png) | [![Four-pod H100/B200 liquid-cooled hall twin showing 96% HBM KV-cache wall, Sweden batch shift and silent PDU-SE04 Unknown](docs/screenshots/22-finops-explore.png)](docs/screenshots/22-finops-explore.png) |
 
 | 19 Catastrophe Reinsurance Tower: treaty layers and hours clause | 20 Airport Gate Turnaround: critical path and de-icing holdover |
 |---|---|
@@ -53,7 +57,7 @@ Open the printed `http://127.0.0.1:<port>/` address in your browser. Keep the te
 |---|---|---|
 | Data | Bundled fictional examples and deterministic replay data | Synthetic data in your own Fabric workspace |
 | Reads | No sign-in or remote queries | Delegated Direct Lake semantic-model queries; Logistics uses a read-only Lakehouse SQL analytics connector |
-| AI, ontologies and events | Local scenario scrubbers, 20/20 bespoke decision desks, Snapshot Pin & Compare, Executive Board (`#/<slug>/board`), Home Architecture Matrix, Guided Demo Tours, formula-safe CSV export, DAX / SQL Query Inspector, 20 portable 3-page PBIR templates (`60` pages, `301` visuals), 10-wave offline telemetry replay (`04, 08, 09, 16, 18, 20`), 12 interactive SVG Ontology Graphs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), `Ctrl+K` Quick Switcher, validated scenario deep links and copy-ready MCP configs; no live agents or emitters | 20 published Data Agents (`01`..`20`), 20 live-bound 3-page Power BI reports (`60` pages, `301` visuals), 12 active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`), private Copilot Studio 20-tool draft, and 6 on-demand Spark/Eventhouse streams (`04, 08, 09, 16, 18, 20`) |
+| AI, ontologies and events | Local scenario scrubbers, 22/22 bespoke decision desks, 3-Slot Scenario Compare, Executive Board (`#/<slug>/board`) with live slicers and Markdown Briefing Export, Home Architecture Matrix, Sticky Guided Demo Tours, interactive Agent & MCP Playground, formula-safe CSV export, DAX / SQL Query Inspector, 22 portable 3-page PBIR templates (`66` pages, `331` visuals), 10-wave offline telemetry replay (`04, 08, 09, 16, 18, 20, 22`), 14 interactive SVG Ontology Graphs (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20, 21, 22`), `Ctrl+K` Quick Switcher, validated scenario deep links and copy-ready MCP configs; no live agents or emitters | 22 published Data Agents (`01`..`22`), 22 live-bound 3-page Power BI reports (`66` pages, `331` visuals), 14 active V2 Ontologies (`03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20, 21, 22`), private Copilot Studio 22-tool draft, and 7 on-demand Spark/Eventhouse streams (`04, 08, 09, 16, 18, 20, 22`) |
 | Installation | Run the preview above | [Build, configure and verify the deployment](docs/DEPLOYMENT.md) |
 
 This is a demo, not an operational system. Use invented inputs only. The source includes generators and integration code, **not** a one-click workspace installer, deployed resources, credentials or ready-made Power BI reports. Hosting the local package does not turn sample data into connected data. Fabric services may incur costs. Check your tenant policy, licences, region and capacity first.
@@ -74,8 +78,8 @@ The last command creates a new unbound package under `dist` and prints its locat
 
 ## How it fits together
 
-- `src/`: `catalogue.mjs` defines the 20 experiences and guides; `cad3d.mjs`, `twin-stage.mjs`, `globe.mjs` and `twins-*.mjs` drive the zero-dependency 3D spatial twins, Snapshot Pin & Compare, and 20 bespoke companion desks; `ontology-graph.mjs` renders the 12 interactive SVG Ontology Graphs; `offline-waves.mjs` and `url-state.mjs` power deterministic 10-wave offline telemetry replay and validated scenario deep links; `industry.mjs`, `depth-view.mjs` and `decision-sample.mjs` render the 40 Decision and Evidence Workbenches, the 20 Executive Boards (`#/<slug>/board`), formula-safe CSV export, and DAX / SQL Query Inspector; `shell.mjs`, `app.mjs`, `connected.mjs` and `finance-client.mjs` handle the Home Architecture Matrix, Guided Demo Tours, `Ctrl+K` Quick Switcher, routing and delegated Fabric reads.
-- `reports/`: 20 portable 3-page Power BI PBIR report definitions (`60` pages, `301` visuals) validated by `powerbi-report-author`.
+- `src/`: `catalogue.mjs` defines the 22 experiences and guides; `cad3d.mjs`, `twin-stage.mjs`, `globe.mjs` and `twins-*.mjs` drive the zero-dependency 3D spatial twins, 3-Slot Scenario Compare, and 22 bespoke companion desks; `ontology-graph.mjs` renders the 14 interactive SVG Ontology Graphs; `agent-playground.mjs` powers the interactive grounded Agent & MCP Playground; `offline-waves.mjs` and `url-state.mjs` power deterministic 10-wave offline telemetry replay and validated scenario deep links; `industry.mjs`, `depth-view.mjs` and `decision-sample.mjs` render the 44 Decision and Evidence Workbenches, the 22 Executive Boards (`#/<slug>/board`), Markdown Briefing Export, formula-safe CSV export, and DAX / SQL Query Inspector; `shell.mjs`, `app.mjs`, `connected.mjs` and `finance-client.mjs` handle the Home Architecture Matrix, Sticky Guided Demo Tours, `Ctrl+K` Quick Switcher, routing and delegated Fabric reads.
+- `reports/`: 22 portable 3-page Power BI PBIR report definitions (`66` pages, `331` visuals) validated by `powerbi-report-author`.
 - `fabric/`: synthetic generators and streaming examples. `rayfin/`: hosting manifest, connector schemas and Functions source.
 - `scripts/`: preview, local and headless Edge visual gates (`check.ps1`, `visual-gate.mjs`), standalone packaging and operator tools. Cloud scripts are **not** part of local installation. Some submit jobs or change capacity; review their prerequisites before use.
 - `tests/`: local contracts and fixtures. `docs/`: [experience map](docs/DEVELOPMENT-MAP.md), designs, implementation notes and verification records.
@@ -85,7 +89,7 @@ The last command creates a new unbound package under `dist` and prints its locat
 - What are we promising? [Product specification](docs/SPEC.md) and [decision register](docs/DECISIONS.md).
 - Why would these decisions matter? [Domain research and counterexamples](docs/RESEARCH.md). The proposed briefs take precedence over illustrative research samples.
 - How would it work? [Architecture, evidence and feasibility gates](docs/ARCHITECTURE.md).
-- What would a visitor see? [Home and shared interaction design](docs/DESIGN.md) and the twenty briefs below.
+- What would a visitor see? [Home and shared interaction design](docs/DESIGN.md) and the twenty-two briefs below.
 - What comes first? [Roadmap](docs/ROADMAP.md) and [sprint and task plan](docs/PLAN.md).
 - What would count as proof? [Verification](docs/VERIFICATION.md), [licensing](docs/LICENSING.md) and [lessons](docs/LESSONS.md).
 
@@ -113,6 +117,8 @@ The last command creates a new unbound package under `dist` and prints its locat
 | [18 5G RAN & Fiber Slice Twin](docs/experiences/18-telecom.md) | Which enterprise 5G slices are breaching SLA from backhaul contention rather than radio fade? |
 | [19 Catastrophe Reinsurance Tower](docs/experiences/19-reinsurance.md) | Which treaty layers attach after hours-clause aggregation and reinstatement erosion? |
 | [20 Airport Gate Turnaround & De-Icing Twin](docs/experiences/20-aviation.md) | Which departures will miss slot tolerance from critical-path turnaround or de-icing holdover expiry? |
+| [21 Retail Omni-Channel Markdown & Inventory Twin](docs/experiences/21-retail.md) | Should we run a -30% chain markdown or reallocate 140 units from surplus stores once BOPIS ringfences, sibling cannibalisation, and stale RFID counts are priced? |
+| [22 AI FinOps, GPU Quota & Carbon Twin](docs/experiences/22-finops.md) | Which GenAI workloads are bottlenecked by HBM KV-cache rather than compute, and can we shift batch inference to low-carbon Sweden without breaching TTFT SLOs? |
 
 ## Licence
 

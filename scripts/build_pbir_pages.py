@@ -17,6 +17,7 @@ import json
 import pathlib
 import shutil
 import sys
+import uuid
 
 VISUAL_SCHEMA = (
     'https://developer.microsoft.com/json-schemas/fabric/item/report/'
@@ -230,6 +231,8 @@ def load_history_measures(code: str, gallery_v1: pathlib.Path | None) -> list[st
         '18': ['History Tail latency', 'History Target'],
         '19': ['History Ceded loss', 'History Target'],
         '20': ['History CTOT delay', 'History Target'],
+        '21': ['History Realised margin', 'History Target'],
+        '22': ['History Carbon intensity', 'History Target'],
     }
     if gallery_v1 and (gallery_v1 / f'{code}.depth-before.json').exists():
         raw = read_json(gallery_v1 / f'{code}.depth-before.json')
@@ -745,14 +748,238 @@ def build_page3(code: str, report_title: str, pal: dict, hist_measures: list[str
     ]
 
 
+def ensure_new_base_reports(target_reports: pathlib.Path) -> None:
+    specs = {
+        '21': {
+            'title': '21 Retail Omni-Channel Markdown & Inventory Twin',
+            'pal': {'bg': '#FAF3EE', 'surface': '#FFFFFF', 'ink': '#2E1D18', 'accent': '#92371D', 'secondary': '#0F5E66'},
+            'subnote': 'Compare chain markdown ladders against inter-store reallocation above BOPIS ringfences; STR-04 stays Unknown.',
+            'slicer': (('col', 'Allocations', 'Move'), 'Reallocate 140u'),
+            'left': (
+                'clusteredColumnChart',
+                'Realised Net Margin EUR by Store',
+                {'Category': [('col', 'Allocations', 'Store')], 'Y': [('measure', 'Allocations', 'Realised Net Margin EUR')]},
+                ('measure', 'Allocations', 'Realised Net Margin EUR'),
+            ),
+            'right': (
+                'lineChart',
+                'Monthly Realised Margin vs Floor (bp)',
+                {
+                    'Category': [('col', 'DimPeriod', 'Period')],
+                    'Y': [
+                        ('measure', 'History', 'History Realised margin'),
+                        ('measure', 'History', 'History Target'),
+                    ],
+                },
+                ('col', 'DimPeriod', 'Period'),
+            ),
+            'bottom': (
+                'Store Allocation & BOPIS Ringfence Ledger',
+                [
+                    ('col', 'Allocations', 'Move'),
+                    ('col', 'Allocations', 'Store'),
+                    ('col', 'Allocations', 'Style'),
+                    ('col', 'Allocations', 'OnHand'),
+                    ('col', 'Allocations', 'Ringfence'),
+                    ('col', 'Allocations', 'ExportableUnits'),
+                    ('measure', 'Allocations', 'Realised Net Margin EUR'),
+                    ('col', 'Allocations', 'AuditState'),
+                ],
+                ('col', 'Allocations', 'Store'),
+            ),
+        },
+        '22': {
+            'title': '22 AI FinOps, GPU Quota & Carbon Twin',
+            'pal': {'bg': '#EDF6F4', 'surface': '#FFFFFF', 'ink': '#0F2926', 'accent': '#0A6355', 'secondary': '#2A4B9B'},
+            'subnote': 'Separate HBM3e KV-cache memory roofs from compute load and shift batch spillover to low-carbon PTUs; POD-SE04 stays Unknown.',
+            'slicer': (('col', 'Clusters', 'Policy'), 'Shift SE-Central'),
+            'left': (
+                'clusteredColumnChart',
+                'Hourly Spillover EUR by GPU Pod',
+                {'Category': [('col', 'Clusters', 'Pod')], 'Y': [('measure', 'Clusters', 'Hourly Spillover EUR')]},
+                ('measure', 'Clusters', 'Hourly Spillover EUR'),
+            ),
+            'right': (
+                'lineChart',
+                'Monthly Carbon Intensity vs Ceiling (gCO2/MTok)',
+                {
+                    'Category': [('col', 'DimPeriod', 'Period')],
+                    'Y': [
+                        ('measure', 'History', 'History Carbon intensity'),
+                        ('measure', 'History', 'History Target'),
+                    ],
+                },
+                ('col', 'DimPeriod', 'Period'),
+            ),
+            'bottom': (
+                'GPU Pod KV-Cache, Power & Spillover Ledger',
+                [
+                    ('col', 'Clusters', 'Policy'),
+                    ('col', 'Clusters', 'Region'),
+                    ('col', 'Clusters', 'Pod'),
+                    ('col', 'Clusters', 'Workload'),
+                    ('col', 'Clusters', 'ActiveTokK'),
+                    ('col', 'Clusters', 'KvCachePct'),
+                    ('col', 'Clusters', 'PowerKW'),
+                    ('measure', 'Clusters', 'Hourly Spillover EUR'),
+                    ('col', 'Clusters', 'Status'),
+                ],
+                ('col', 'Clusters', 'Pod'),
+            ),
+        },
+    }
+    for code, spec in specs.items():
+        code_dir = target_reports / code
+        title = spec['title']
+        report_dir = code_dir / f'{title}.Report'
+        pbip_path = code_dir / f'{title}.pbip'
+        if (report_dir / 'definition' / 'pages' / 'pages.json').exists():
+            continue
+        code_dir.mkdir(parents=True, exist_ok=True)
+        save_json(
+            pbip_path,
+            {
+                '$schema': 'https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json',
+                'version': '1.0',
+                'artifacts': [{'report': {'path': f'{title}.Report'}}],
+                'settings': {'enableAutoRecovery': True},
+            },
+        )
+        logical_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f'https://github.com/vespassassina/FabricAppsDemos/reports/{code}'))
+        save_json(
+            report_dir / '.platform',
+            {
+                '$schema': 'https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json',
+                'metadata': {'type': 'Report', 'displayName': title},
+                'config': {'version': '2.0', 'logicalId': logical_id},
+            },
+        )
+        save_json(
+            report_dir / 'definition.pbir',
+            {
+                '$schema': 'https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json',
+                'version': '4.0',
+                'datasetReference': {'byPath': {'path': f'../{code} Measures Direct Lake.SemanticModel'}},
+            },
+        )
+        save_json(
+            report_dir / 'definition' / 'version.json',
+            {
+                '$schema': 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json',
+                'version': '2.0.0',
+            },
+        )
+        save_json(
+            report_dir / 'definition' / 'report.json',
+            {
+                '$schema': 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json',
+                'themeCollection': {},
+                'settings': {
+                    'useStylableVisualContainerHeader': True,
+                    'exportDataMode': 'AllowSummarized',
+                    'defaultDrillFilterOtherVisuals': True,
+                    'allowChangeFilterTypes': True,
+                    'useEnhancedTooltips': True,
+                    'useDefaultAggregateDisplayName': True,
+                },
+            },
+        )
+        pal = spec['pal']
+        subnote = spec['subnote']
+        slicer_col, slicer_default = spec['slicer']
+        left_kind, left_title, left_roles, left_sort = spec['left']
+        right_kind, right_title, right_roles, right_sort = spec['right']
+        bot_title, bot_cols, bot_sort = spec['bottom']
+        p1_visuals = [
+            make_visual(
+                code,
+                'page_overview',
+                'title',
+                0,
+                'textbox',
+                pal,
+                eyebrow=f'{title.upper()}   /   EXECUTIVE OVERVIEW',
+                heading=title[3:],
+                subnote=subnote,
+            ),
+            make_visual(
+                code,
+                'page_overview',
+                'slicer',
+                1,
+                'slicer',
+                pal,
+                roles={'Values': [slicer_col]},
+                single_select=True,
+                default_value=slicer_default,
+            ),
+            make_visual(
+                code,
+                'page_overview',
+                'left',
+                2,
+                left_kind,
+                pal,
+                title=left_title,
+                subnote=subnote,
+                roles=left_roles,
+                series_colors=[pal['accent']],
+                sort_spec=left_sort,
+                sort_dir='Descending',
+            ),
+            make_visual(
+                code,
+                'page_overview',
+                'right',
+                3,
+                right_kind,
+                pal,
+                title=right_title,
+                subnote=subnote,
+                roles=right_roles,
+                series_colors=[pal['accent'], pal['secondary']],
+                sort_spec=right_sort,
+                sort_dir='Ascending',
+            ),
+            make_visual(
+                code,
+                'page_overview',
+                'bottom',
+                4,
+                'tableEx',
+                pal,
+                title=bot_title,
+                subnote=subnote,
+                roles={'Values': bot_cols},
+                sort_spec=bot_sort,
+                sort_dir='Ascending',
+            ),
+        ]
+        pages_root = report_dir / 'definition' / 'pages'
+        p1_id = write_page(pages_root, code, 'page_overview', 'Executive Overview', pal, p1_visuals)
+        # Keep right-hand multi-period History trend independent of scenario slicer on Page 1
+        p1_json_path = pages_root / p1_id / 'page.json'
+        p1_json = read_json(p1_json_path)
+        slicer_vid = hid(f'{code}:page_overview:slicer')
+        right_vid = hid(f'{code}:page_overview:right')
+        if not any(i['source'] == slicer_vid and i['target'] == right_vid for i in p1_json['visualInteractions']):
+            p1_json['visualInteractions'].append({'source': slicer_vid, 'target': right_vid, 'type': 'NoFilter'})
+        save_json(p1_json_path, p1_json)
+        save_json(
+            pages_root / 'pages.json',
+            {'$schema': PAGES_SCHEMA, 'pageOrder': [p1_id], 'activePageName': p1_id},
+        )
+
+
 def expand_reports_dir(
     target_reports: pathlib.Path,
     gen_dir: pathlib.Path,
     gallery_v1: pathlib.Path | None = None,
 ) -> tuple[int, int]:
+    ensure_new_base_reports(target_reports)
     total_pages = 0
     total_visuals = 0
-    for idx in range(1, 21):
+    for idx in range(1, 23):
         code = f'{idx:02d}'
         report_dir = next((target_reports / code).glob('*.Report'))
         report_title = report_dir.name[: -len('.Report')]
@@ -796,13 +1023,18 @@ def sync_live_bound_copies(
     gallery_v1: pathlib.Path,
 ) -> int:
     count = 0
-    for idx in range(1, 21):
+    for idx in range(1, 23):
         code = f'{idx:02d}'
         if code == '01':
             existing_pbir = live_reports / '01' / '01 Executive Briefing.Report' / 'definition.pbir'
+            if not existing_pbir.exists():
+                continue
             conn = read_json(existing_pbir)['datasetReference']['byConnection']['connectionString']
         else:
-            model_id = (gallery_v1 / f'{code} Measures Direct Lake.id').read_text(encoding='utf8').strip()
+            id_file = gallery_v1 / f'{code} Measures Direct Lake.id'
+            if not id_file.exists():
+                continue
+            model_id = id_file.read_text(encoding='utf8').strip()
             conn = (
                 f'Data Source=powerbi://api.powerbi.com/v1.0/myorg/FabricAppDemos;'
                 f'Initial Catalog={code} Measures Direct Lake;'
@@ -837,14 +1069,14 @@ def main() -> None:
         repo / 'fabric' / 'generators',
         gallery_v1 if gallery_v1.exists() else None,
     )
-    print(f'd79 reports expanded: pages={pages}, visuals={visuals}')
+    print(f'pbir reports expanded: pages={pages}, visuals={visuals}')
 
-    if pub_reports.exists() and pub_reports.resolve() != d79_reports.resolve():
+    if '--sync-public' in sys.argv and pub_reports.exists() and pub_reports.resolve() != d79_reports.resolve():
         shutil.rmtree(pub_reports)
         shutil.copytree(d79_reports, pub_reports)
         print('synced sanitized 3-page reports to public-candidate/reports')
 
-    if gallery_v1.exists() and live_reports.parent.exists():
+    if '--sync-live' in sys.argv and gallery_v1.exists() and live_reports.parent.exists():
         synced = sync_live_bound_copies(d79_reports, live_reports, gallery_v1)
         print(f'synced live byConnection 3-page reports: {synced}')
 

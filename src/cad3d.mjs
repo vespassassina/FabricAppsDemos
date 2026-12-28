@@ -291,22 +291,28 @@ export function applySvgScaleFloor(root) {
 }
 
 export function createCadRig({
-  originX,
-  datumY,
-  sy,
-  dx,
-  dy,
-  pivot,
+  originX = 400,
+  datumY = 260,
+  sy = 0.14,
+  dx = 64,
+  dy = -34,
+  pivot = [0, 0, 0],
   defaultPitch = 0.49,
+  defaultYaw,
+  focal = 1850,
   minZoom = 0.6,
   maxZoom = 2.6,
 }) {
-  const depth = Math.hypot(dx, dy) || 1;
-  const [cx, cy, cz] = pivot;
-  const anchorX = originX + cx + (cy / depth) * dx;
-  const anchorY = datumY + cx * sy - cz + (cy / depth) * dy;
-  const sin0 = Math.sin(defaultPitch);
-  const cos0 = Math.cos(defaultPitch);
+  const syVal = Number.isFinite(sy) ? sy : 0.14;
+  const dxVal = Number.isFinite(dx) ? dx : 64;
+  const dyVal = Number.isFinite(dy) ? dy : -34;
+  const depth = Math.hypot(dxVal, dyVal) || 72;
+  const [cx, cy, cz] = pivot ?? [0, 0, 0];
+  const anchorX = originX + cx + (cy / depth) * dxVal;
+  const anchorY = datumY + cx * syVal - cz + (cy / depth) * dyVal;
+  // True 3D camera rest azimuth: negative places camera front-right-above (+Y recedes up-right);
+  // positive places camera front-left-above (+Y recedes up-left), with zero 2D oblique shear.
+  const baseYaw = Number.isFinite(defaultYaw) ? defaultYaw : (dxVal < 0 ? 0.38 : -0.34);
 
   const state = {
     yaw: 0,
@@ -326,39 +332,48 @@ export function createCadRig({
   const observedSvgs = new Set();
   let orbitTimer = null;
 
+  // Orthonormal right-handed 3D camera basis (R = screen right, U = screen up, V = toward camera pinhole).
+  function basis() {
+    const az = baseYaw + state.yaw;
+    const el = clamp(state.pitch, 0.06, 1.48);
+    const cA = Math.cos(az);
+    const sA = Math.sin(az);
+    const cE = Math.cos(el);
+    const sE = Math.sin(el);
+    const Rx = cA;
+    const Ry = -sA;
+    const Ux = sA * sE;
+    const Uy = cA * sE;
+    const Uz = cE;
+    const Vx = -sA * cE;
+    const Vy = -cA * cE;
+    const Vz = sE;
+    return {
+      Rx, Ry, Ux, Uy, Uz, Vx, Vy, Vz,
+      camX: cx + focal * Vx,
+      camY: cy + focal * Vy,
+      camZ: cz + focal * Vz,
+    };
+  }
+
   function worldOf(ox, oy, u, v, w) {
     const xBase = ox - originX;
     return [
       xBase + u,
       v * depth,
-      datumY + xBase * sy - oy + w,
+      datumY + xBase * syVal - oy + w,
     ];
   }
 
   function projectWorld(X, Y, Z) {
-    if (
-      state.yaw === 0 &&
-      state.pitch === defaultPitch &&
-      state.zoom === 1 &&
-      state.panX === 0 &&
-      state.panY === 0
-    ) {
-      return [
-        originX + X + (Y / depth) * dx,
-        datumY + X * sy - Z + (Y / depth) * dy,
-      ];
-    }
+    const { Rx, Ry, Ux, Uy, Uz, Vx, Vy, Vz } = basis();
     const rx = X - cx;
     const ry = Y - cy;
     const rz = Z - cz;
-    const cY = Math.cos(state.yaw);
-    const sY = Math.sin(state.yaw);
-    const x1 = rx * cY - ry * sY;
-    const y1 = rx * sY + ry * cY;
-    const planScale = Math.sin(state.pitch) / sin0;
-    const vertScale = Math.cos(state.pitch) / cos0;
-    const sx = x1 + (y1 / depth) * dx;
-    const syProj = (x1 * sy + (y1 / depth) * dy) * planScale - rz * vertScale;
+    const vDot = rx * Vx + ry * Vy + rz * Vz;
+    const persp = focal / Math.max(focal * 0.35, focal - vDot);
+    const sx = (rx * Rx + ry * Ry) * persp;
+    const syProj = -(rx * Ux + ry * Uy + rz * Uz) * persp;
     return [
       anchorX + state.panX + state.zoom * sx,
       anchorY + state.panY + state.zoom * syProj,
@@ -370,31 +385,25 @@ export function createCadRig({
     return projectWorld(X, Y, Z);
   }
 
-  // Computes camera-space depth (larger = farther from viewer, drawn earlier in painter's order).
+  // Exact Euclidean distance from camera pinhole to world point (larger = farther, painted earlier).
   function depthAt(ox, oy, u, v, w) {
     const [X, Y, Z] = worldOf(ox, oy, u, v, w);
-    const rx = X - cx;
-    const ry = Y - cy;
-    const cY = Math.cos(state.yaw);
-    const sY = Math.sin(state.yaw);
-    const y1 = rx * sY + ry * cY;
-    const x1 = rx * cY - ry * sY;
-    return (y1 * 0.88 - x1 * 0.22) * Math.cos(state.pitch) + (Z - cz) * Math.sin(state.pitch) * 0.15;
+    const { camX, camY, camZ } = basis();
+    return Math.hypot(camX - X, camY - Y, camZ - Z);
   }
 
-  // Returns the three camera-facing quads [sideFace, frontOrBackFace, topFace] of an axis-aligned 3D box.
+  // True 6-face outward-normal culling: returns [sideFace(±X), frontOrBackFace(±Y), topOrBottomFace(±Z)].
   function boxFaces(ox, oy, [u, v, w, du, dv, dw]) {
+    const [bx, by, bz] = worldOf(ox, oy, u + du * 0.5, v + dv * 0.5, w + dw * 0.5);
+    const { camX, camY, camZ } = basis();
+    const sideU = (camX - bx) >= 0 ? du : 0;
+    const frontV = (camY - by) <= 0 ? 0 : dv;
+    const topW = (camZ - bz) >= 0 ? dw : 0;
     const q = (a, b, c) => pt(ox, oy, u + a, v + b, w + c);
-    const p000 = q(0, 0, 0);
-    const p010 = q(0, dv, 0);
-    const eVx = p010[0] - p000[0];
-    const eVy = p010[1] - p000[1];
-    const sideU = eVx >= 0 ? du : 0;
-    const frontV = eVy <= 0 ? 0 : dv;
     return [
       [q(sideU, 0, 0), q(sideU, dv, 0), q(sideU, dv, dw), q(sideU, 0, dw)],
       [q(0, frontV, 0), q(du, frontV, 0), q(du, frontV, dw), q(0, frontV, dw)],
-      [q(0, 0, dw), q(du, 0, dw), q(du, dv, dw), q(0, dv, dw)],
+      [q(0, 0, topW), q(du, 0, topW), q(du, dv, topW), q(0, dv, topW)],
     ];
   }
 
@@ -415,23 +424,23 @@ export function createCadRig({
   function setPreset(name) {
     state.preset = name;
     if (name === 'plan') {
-      state.yaw = 0.06;
-      state.pitch = 1.24;
-      state.zoom = 0.9;
+      state.yaw = -baseYaw;
+      state.pitch = 1.42;
+      state.zoom = 0.92;
       state.panX = 0;
-      state.panY = 16;
+      state.panY = 8;
     } else if (name === 'front') {
-      state.yaw = 0;
+      state.yaw = -baseYaw;
       state.pitch = 0.08;
-      state.zoom = 1.0;
+      state.zoom = 0.98;
       state.panX = 0;
-      state.panY = -6;
+      state.panY = -4;
     } else if (name === 'iso') {
-      state.yaw = -0.56;
-      state.pitch = 0.62;
-      state.zoom = 0.96;
-      state.panX = 10;
-      state.panY = 10;
+      state.yaw = (dxVal < 0 ? 0.785 : -0.785) - baseYaw;
+      state.pitch = 0.615;
+      state.zoom = 0.94;
+      state.panX = 0;
+      state.panY = 6;
     } else {
       state.preset = 'cutaway';
       state.yaw = 0;
@@ -548,22 +557,17 @@ export function createCadRig({
     svg.append(g);
 
     track(() => {
-      const cY = Math.cos(state.yaw);
-      const sY = Math.sin(state.yaw);
-      const planScale = Math.sin(state.pitch) / (sin0 || 0.47);
-      const vertScale = Math.cos(state.pitch) / (cos0 || 0.88);
+      const { Rx, Ry, Ux, Uy, Uz } = basis();
       const labelInputs = [];
       for (const axis of axes) {
         const [ux, uy, uz] = axis.vec;
-        const x1 = ux * cY - uy * sY;
-        const y1 = ux * sY + uy * cY;
-        const px = x1 + y1 * (dx / depth);
-        const py = (x1 * sy + y1 * (dy / depth)) * planScale * 0.65 - uz * vertScale;
-        const mag = Math.max(0.35, Math.hypot(px, py));
-        const ex = r1(x + (px / mag) * scale * Math.min(1, mag));
-        const ey = r1(y + (py / mag) * scale * Math.min(1, mag));
-        const lx = r1(x + (px / mag) * (scale + 7) * Math.min(1, mag));
-        const ly = r1(y + (py / mag) * (scale + 7) * Math.min(1, mag) + 4);
+        const px = ux * Rx + uy * Ry;
+        const py = -(ux * Ux + uy * Uy + uz * Uz);
+        const ex = r1(x + px * scale);
+        const ey = r1(y + py * scale);
+        const mag = Math.max(0.25, Math.hypot(px, py));
+        const lx = r1(x + (px / mag) * (scale * Math.max(0.45, mag) + 7));
+        const ly = r1(y + (py / mag) * (scale * Math.max(0.45, mag) + 7) + 4);
         axis.line.setAttribute('x2', ex);
         axis.line.setAttribute('y2', ey);
         labelInputs.push({
@@ -860,6 +864,10 @@ export function createCadRig({
   return {
     SVG_NS,
     r1,
+    depth,
+    basis,
+    worldOf,
+    projectWorld,
     state,
     get shader() { return state.shader; },
     get orbiting() { return state.orbiting; },

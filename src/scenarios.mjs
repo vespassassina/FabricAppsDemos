@@ -206,6 +206,49 @@ function retail([category, channel, promo], facts) {
 
 import { computeApparentMva, computeUsableBessMwh, evaluateLotEligibility, evaluateSliceWindow } from './v11-data.mjs';
 import { evaluateTower, computeTurnCpm, AVIATION_T417_TASKS } from './v12-data.mjs';
+import { evaluateFinopsPlan, evaluateMarkdownPlan } from './v15-data.mjs';
+
+function retailMarkdown([moveIdx, surgeIdx]) {
+  const isReallocate = moveIdx === 0;
+  const markdownPct = moveIdx === 1 ? 30 : 0;
+  const stressPct = [0, 10, 25][surgeIdx] ?? 0;
+  const plan = evaluateMarkdownPlan({ markdownPct, reallocate: isReallocate, stressPct });
+  const clearance30 = evaluateMarkdownPlan({ markdownPct: 30, reallocate: false, stressPct });
+  const vsClearance30 = plan.displayedNetEur - clearance30.displayedNetEur;
+  const rows = plan.stores.map(s => row(
+    s.storeId,
+    s.auditState === 'Unknown' ? null : s.usableExportable,
+    s.auditState === 'Unknown'
+      ? `${s.label} · RFID audit ${s.rfidAuditAgeDays} d (> 30 d limit). Withheld as Unknown; never exported.`
+      : `${s.label} · on hand ${s.onHand}u · ringfence ${s.ringfenceTotal}u · exportable ${s.usableExportable}u.`,
+    s.auditState === 'Unknown' ? 'Unknown' : `${s.usableExportable}u exportable`,
+  ));
+  return view('Seasonal cohort margin & ringfences', [
+    ['Net margin', eur(plan.displayedNetEur)],
+    ['vs -30% promo', `${vsClearance30 >= 0 ? '+' : '−'}${eur(Math.abs(vsClearance30))}`],
+    ['Unknown stores', String(plan.unknownStoreCount)],
+  ], rows, 'bars');
+}
+
+function finopsQuota([policyIdx, stressIdx]) {
+  const batchRouting = ['shift-se', 'pin-de', 'force-se'][policyIdx] ?? 'shift-se';
+  const contextCeiling = ['32k', '64k', '16k'][stressIdx] ?? '32k';
+  const stressPct = [0, 15, 30][stressIdx] ?? 0;
+  const plan = evaluateFinopsPlan({ batchRouting, contextCeiling, stressPct });
+  const rows = plan.pods.map(p => row(
+    p.podId,
+    p.status === 'Unknown' ? null : p.kvCachePct,
+    p.status === 'Unknown'
+      ? `${p.regionId} · ${p.sensorId ?? p.podId} silent (> 90 s). KV-cache and kW Unknown; never 0 kW.`
+      : `${p.regionId} · KV-cache ${p.kvCachePct}% (${p.usedHbmGb}/80 GB) · SM ${p.smComputePct}% · ${p.scope2KgPerH} kgCO2/h.`,
+    p.status === 'Unknown' ? 'Unknown' : `${p.kvCachePct}% KV · ${p.scope2KgPerH} kg/h`,
+  ));
+  return view('HBM KV-cache roof & Scope-2 routing', [
+    ['Spillover', `${eur(plan.spilloverEurPerH)}/h`],
+    ['Scope-2', `${plan.batchCarbonKgPerH} kgCO2/h`],
+    ['p99 TTFT', `${plan.interactiveTtftMs} ms${plan.sloBreached ? ' breach' : ''}`],
+  ], rows, 'charge', { marker: { value: 92, label: '92% KV eviction roof' } });
+}
 
 function reinsuranceTower([clause, stress]) {
   const clauseH = clause === '72 h' ? 72 : 168;
@@ -331,6 +374,8 @@ export function scenario(id, facts = []) {
     case '18': return bind(telecomSlice,from('TWAMP window · CET','Window',1),field('Metro ring',['Primary Span-N2','Reroute Span-S1']));
     case '19': return bind(reinsuranceTower,from('Hours clause','Clause'),field('Loss stress',['0%','+10%','+20%']));
     case '20': return bind(aviationTurn,field('Task delay',['None','Catering +9 min','Fuel +6 min']),field('Show',['All tasks','Zero-slack only']));
+    case '21': return bind(retailMarkdown,field('Merchandising move',['Reallocate 140u','Clearance -30%','Hold full price']),field('BOPIS surge',['0%','+10%','+25%']));
+    case '22': return bind(finopsQuota,field('Routing policy',['Shift Batch SE-Central','Pin All DE-West','Force All SE']),field('Context window',['32k baseline','+16k stress','64k roof']));
     default: throw Error('Unknown scenario');
   }
 }

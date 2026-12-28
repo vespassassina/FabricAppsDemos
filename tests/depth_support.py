@@ -458,7 +458,7 @@ ASOF14 = "2026-12-01"
 class Test14(Common, unittest.TestCase):
     N = "14"
 
-    def solve(self, rev):
+    def solve(self, rev, asof=ASOF14):
         """Independent re-statement of the buying rules, from the tables only."""
         parts = {p["partno"]: p for p in self.t("partspecifications")}
         quotes = defaultdict(list)
@@ -489,7 +489,7 @@ class Test14(Common, unittest.TestCase):
             short = max(0, rev["needqty"] - avail(p))
             opts = []
             for q in quotes[p]:
-                if not q["validfrom"] <= ASOF14 <= q["validto"]:
+                if not q["validfrom"] <= asof <= q["validto"]:
                     continue
                 qty = -(-short // parts[p]["packsize"]) * parts[p]["packsize"]
                 price = max((t for t in tiers[q["quotekey"]] if t["minqty"] <= max(qty, 1)),
@@ -521,7 +521,7 @@ class Test14(Common, unittest.TestCase):
         lp = None
         for x in same:
             for qq in quotes[x]:
-                if qq["validfrom"] <= ASOF14 <= qq["validto"]:
+                if qq["validfrom"] <= asof <= qq["validto"]:
                     price = min(tiers[qq["quotekey"]], key=lambda t: t["minqty"])["unitpricecents"]
                     if lp is None or (price, qq["quotekey"]) < (lp[0], lp[1]):
                         lp = (price, qq["quotekey"], x, qq)
@@ -600,10 +600,10 @@ class Test14(Common, unittest.TestCase):
         parts = self.t("partspecifications")
         self.assertTrue(any(p["category"] == "bearing" and p["sealclass"] is None for p in parts))
         unknown = {p["partno"] for p in parts if p["category"] == "bearing" and p["sealclass"] is None}
-        dec = {r["entity"]: r for r in self.T[DECISION].recs if r["metric"] == "landed cost"}
+        dec = {r["entity"]: r for r in self.T[DECISION].recs if r["metric"] == "landed cost" and r["period"] == ASOF14}
         keyed = {q["quotekey"]: q["partno"] for q in self.t("supplierquotes")}
-        for r in dec.values():
-            if r["scenario"] is not None:
+        for r in self.T[DECISION].recs:
+            if r["metric"] == "landed cost" and r["scenario"] is not None:
                 self.assertNotIn(keyed[r["sourcekey"]], unknown)
         blocked = [k for k, r in self.current().items() if r["sealclass"] is None or r["shaftmm"] is None]
         self.assertTrue(blocked)
@@ -617,29 +617,30 @@ class Test14(Common, unittest.TestCase):
         self.assertEqual(len(cur), 30)
         by = defaultdict(dict)
         for r in self.T[DECISION].recs:
-            by[r["entity"]][r["metric"]] = r
+            by[(r["period"], r["entity"])][r["metric"]] = r
         self.assertEqual({r["metric"] for r in self.T[DECISION].recs},
                          {"landed cost", "order quantity", "lead time", "stock available"})
-        resolved = 0
-        for k, rev in cur.items():
-            s = self.solve(rev)
-            rows = by[k]
-            self.assertEqual(set(rows), {"landed cost", "order quantity", "lead time", "stock available"}, k)
-            self.assertEqual({r["period"] for r in rows.values()}, {ASOF14})
-            if s is None:
-                self.assertTrue(all(r["scenario"] is None for r in rows.values()), k)
-                continue
-            resolved += 1
-            self.assertAlmostEqual(rows["landed cost"]["scenario"], s["landed"] / 100, places=9)
-            self.assertAlmostEqual(rows["order quantity"]["scenario"], float(s["qty"]), places=9)
-            self.assertAlmostEqual(rows["order quantity"]["baseline"], float(s["short"]), places=9)
-            self.assertAlmostEqual(rows["stock available"]["baseline"], float(s["onhand"]), places=9)
-            self.assertAlmostEqual(rows["stock available"]["scenario"], float(s["avail"]), places=9)
-            lead = s["quote"]["leaddays"] if s["quote"] else 0
-            self.assertAlmostEqual(rows["lead time"]["scenario"], float(lead), places=9)
-            if s["cheap"]:
-                self.assertAlmostEqual(rows["landed cost"]["baseline"], s["cheap"][0] / 100, places=9)
-        self.assertGreaterEqual(resolved, 24)
+        self.assertEqual({r["period"] for r in self.T[DECISION].recs}, {ASOF14, "2026-09-15"})
+        for period in (ASOF14, "2026-09-15"):
+            resolved = 0
+            for k, rev in cur.items():
+                s = self.solve(rev, asof=period)
+                rows = by[(period, k)]
+                self.assertEqual(set(rows), {"landed cost", "order quantity", "lead time", "stock available"}, (period, k))
+                if s is None:
+                    self.assertTrue(all(r["scenario"] is None for r in rows.values()), (period, k))
+                    continue
+                resolved += 1
+                self.assertAlmostEqual(rows["landed cost"]["scenario"], s["landed"] / 100, places=9)
+                self.assertAlmostEqual(rows["order quantity"]["scenario"], float(s["qty"]), places=9)
+                self.assertAlmostEqual(rows["order quantity"]["baseline"], float(s["short"]), places=9)
+                self.assertAlmostEqual(rows["stock available"]["baseline"], float(s["onhand"]), places=9)
+                self.assertAlmostEqual(rows["stock available"]["scenario"], float(s["avail"]), places=9)
+                lead = s["quote"]["leaddays"] if s["quote"] else 0
+                self.assertAlmostEqual(rows["lead time"]["scenario"], float(lead), places=9)
+                if s["cheap"]:
+                    self.assertAlmostEqual(rows["landed cost"]["baseline"], s["cheap"][0] / 100, places=9)
+            self.assertGreaterEqual(resolved, 24)
 
     def test_stock_is_net_of_reservations_and_links_resolve(self):
         lots = defaultdict(int)
@@ -667,7 +668,7 @@ class Test14(Common, unittest.TestCase):
 
     def test_decision_is_bounded_and_money_converted_once(self):
         rows = self.T[DECISION].recs
-        self.assertEqual(len(rows), 120)
+        self.assertEqual(len(rows), 240)
         self.assertEqual(min(rows, key=lambda r: r["ordinal"])["ordinal"], 1)
         for r in rows:
             if r["unit"] == "EUR" and r["scenario"] is not None:
@@ -685,8 +686,8 @@ BANNED = re.compile(r"weapon|ammunit|ordnance|missile|armour|armor|combat|troop|
 class Test11(Common, unittest.TestCase):
     N = "11"
 
-    def project(self, with_receipts=True):
-        """pair -> dict(avail, bal[1..14] or None when demand is missing, shortage day or None)."""
+    def project(self, with_receipts=True, horizon=HORIZON):
+        """pair -> dict(avail, bal[1..horizon] or None when demand is missing, shortage day or None)."""
         opening = {(o["depotkey"], o["itemkey"]): o["onhand"] for o in self.t("openingbalances")}
         req = defaultdict(dict)
         for d in self.t("dailyrequirements"):
@@ -714,7 +715,7 @@ class Test11(Common, unittest.TestCase):
             hist = sum(q for day, (q, k) in req[p].items() if k == "actual")
             onhand = op + accepted[p] - hist
             avail = onhand - unserv.get(p, 0) - resv[p]
-            days = [(FUTURE0 + dt.timedelta(days=i)).isoformat() for i in range(HORIZON)]
+            days = [(FUTURE0 + dt.timedelta(days=i)).isoformat() for i in range(horizon)]
             planned = [req[p].get(d) for d in days]
             if any(x is None or x[1] != "planned" for x in planned):
                 bal = None
@@ -824,17 +825,21 @@ class Test11(Common, unittest.TestCase):
             self.assertFalse(any(m == "first shortage day" and e == r["entity"] for (e, m) in rows))
 
     def test_decision_matches_independent_projection_for_every_row(self):
-        w, wo = self.project(True), self.project(False)
+        w14, wo14 = self.project(True, 14), self.project(False, 14)
+        w7, wo7 = self.project(True, 7), self.project(False, 7)
         names = {i["itemkey"]: i["itemname"] for i in self.t("items")}
-        pairs = {f"{p[0]} / {names[p[1]]}": p for p in w}
+        pairs = {f"{p[0]} / {names[p[1]]}": p for p in w14}
         tr = {t["tranchekey"]: t for t in self.t("receipttranches")}
         groups = defaultdict(int)
+        periods = set()
         for r in self.T[DECISION].recs:
+            periods.add(r["period"])
+            w, wo = (w14, wo14) if r["period"].endswith("12-14") else (w7, wo7)
             p = pairs[r["entity"]]
             t = tr[r["sourcekey"]]
             self.assertEqual((t["depotkey"], t["itemkey"]), p)
             groups[r["metric"]] += 1
-            if r["metric"] == "closing balance, day 14":
+            if r["metric"] in ("closing balance, day 14", "closing balance, day 7"):
                 if w[p]["bal"] is None:
                     continue
                 self.assertEqual(r["baseline"], float(w[p]["bal"][-1]))
@@ -848,10 +853,11 @@ class Test11(Common, unittest.TestCase):
             elif r["metric"] == "bookable units":
                 self.assertEqual(r["baseline"], float(w[p]["onhand"]))
                 self.assertEqual(r["scenario"], float(w[p]["avail"]))
-        self.assertEqual(set(groups), {"closing balance, day 14", "first shortage day", "bookable units"})
+        self.assertEqual(periods, {"2026-12-01 to 2026-12-14", "2026-12-01 to 2026-12-07"})
+        self.assertEqual(set(groups), {"closing balance, day 14", "closing balance, day 7", "first shortage day", "bookable units"})
         self.assertGreater(groups["first shortage day"], 5)
         self.assertGreater(groups["bookable units"], 40)
-        pairs_with_supply = {p for p, v in w.items() if v["inbound"] or v["pending"]}
+        pairs_with_supply = {p for p, v in w14.items() if v["inbound"] or v["pending"]}
         shown = {pairs[r["entity"]] for r in self.T[DECISION].recs if r["metric"] == "bookable units"}
         self.assertEqual(shown, pairs_with_supply)
 

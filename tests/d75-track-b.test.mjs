@@ -276,8 +276,8 @@ test('D75a 15 Kanban cap, create, handover and sealed counts', async () => {
 // D75b ontology graph
 // ---------------------------------------------------------------------------
 
-test('D75b catalogue has 12 ontology experiences', () => {
-  assert.deepEqual(ONTOLOGY_IDS, ['03', '05', '07', '08', '09', '11', '13', '16', '17', '18', '19', '20']);
+test('D75b catalogue has 14 ontology experiences', () => {
+  assert.deepEqual(ONTOLOGY_IDS, ['03', '05', '07', '08', '09', '11', '13', '16', '17', '18', '19', '20', '21', '22']);
 });
 
 test('D75b relationships() keeps its shape', () => {

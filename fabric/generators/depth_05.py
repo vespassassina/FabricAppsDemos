@@ -273,58 +273,66 @@ def _reference():
 
 
 def _decision(t, hold):
-    period = "%s/%s" % (_iso(_M0)[:10], _iso(CUT - 1440)[:10])
     ship = {r[0]: r for r in t["shipment"]}
     prom = {r[0]: r for r in t["promise"]}
-    win = [r for r in t["connection_window"] if r[10] == 1]
-    held = [r for r in win if r[9] <= HOLD_MIN]
-    recovered = {}
-    for r in held:
-        recovered[r[1]] = recovered.get(r[1], 0) + REBOOK_MIN - r[9]
     hubs = {r[0]: r for r in t["hub"]}
-    out = []
-    per = {}
-    for h in hubs:
-        mine = [r for r in win if r[2] == h]
-        hl = [r for r in held if r[2] == h]
-        per[h] = (float(len(mine)), float(len(mine) - len(hl)),
-                  sum(REBOOK_MIN - r[9] for r in hl) / 60.0,
-                  sum(r[9] * hold[r[5]] // 60 for r in hl) / 100.0, len(mine), len(hl))
-    order = sorted(hubs, key=lambda h: (-per[h][0], h))
     ev = ("Hold the onward leg up to %d min when the missed transfer was short by no more than that; "
           "later legs shift equally. Counts only connections whose incoming leg arrived by the cut." % HOLD_MIN)
-    for h in order:
-        p = per[h]
-        out.append((period, "hub transfer", hubs[h][1], "missed_connections", "shipments", p[0], p[1],
-                    "%d missed here, %d recoverable. %s" % (p[4], p[5], ev), "hub:" + h))
-    for h in order:
-        out.append((period, "hub transfer", hubs[h][1], "hours_saved", "hours", 0.0, per[h][2],
-                    "Baseline books no hold. Saved = %d min rebook wait minus the hold. %s" % (REBOOK_MIN, ev),
-                    "hub:" + h))
-    for h in order:
-        out.append((period, "hub transfer", hubs[h][1], "extra_cost", "EUR", 0.0, per[h][3],
-                    "Hold minutes priced at each onward carrier's hourly rate, converted from minor units once. "
-                    + ev, "hub:" + h))
-    elig = {}
-    for k, s in ship.items():
-        p = prom[k]
-        if p[4] == 1:
-            e = elig.setdefault(s[3], [0, 0, 0])
-            e[0] += 1
-            e[1] += p[5]
-            deliv = _parse(p[3]) - recovered.get(k, 0)
-            e[2] += 1 if deliv <= _parse(p[2]) else 0
-    for k, name, mode, _ in _CARRIERS:
-        e = elig.get(k, [0, 0, 0])
-        if e[0]:
-            out.append((period, mode, name, "on_time_rate", "percent", 100.0 * e[1] / e[0],
-                        100.0 * e[2] / e[0],
-                        "%d eligible delivered shipments by booking carrier; cancelled, in transit and "
-                        "unknown ETAs are excluded. %s" % (e[0], ev), "carrier:" + k))
-    for k, name, mode, _ in _CARRIERS:
-        n = sum(1 for r in t["eta_revision"] if r[4] == "feed_lost" and ship[r[0]][3] == k)
-        out.append((period, mode, name, "unknown_eta", "shipments", float(n), None,
-                    "Open shipments whose latest ETA is unknown; no scenario is inferred.", "carrier:" + k))
+
+    def project_cut(max_created_m, period):
+        sub_ship = {k: s for k, s in ship.items() if _parse(s[6]) <= max_created_m}
+        win = [r for r in t["connection_window"] if r[10] == 1 and r[1] in sub_ship]
+        held = [r for r in win if r[9] <= HOLD_MIN]
+        recovered = {}
+        for r in held:
+            recovered[r[1]] = recovered.get(r[1], 0) + REBOOK_MIN - r[9]
+        cut_out = []
+        per = {}
+        for h in hubs:
+            mine = [r for r in win if r[2] == h]
+            hl = [r for r in held if r[2] == h]
+            per[h] = (float(len(mine)), float(len(mine) - len(hl)),
+                      sum(REBOOK_MIN - r[9] for r in hl) / 60.0,
+                      sum(r[9] * hold[r[5]] // 60 for r in hl) / 100.0, len(mine), len(hl))
+        order = sorted(hubs, key=lambda h: (-per[h][0], h))
+        for h in order:
+            p = per[h]
+            cut_out.append((period, "hub transfer", hubs[h][1], "missed_connections", "shipments", p[0], p[1],
+                            "%d missed here, %d recoverable. %s" % (p[4], p[5], ev), "hub:" + h))
+        for h in order:
+            cut_out.append((period, "hub transfer", hubs[h][1], "hours_saved", "hours", 0.0, per[h][2],
+                            "Baseline books no hold. Saved = %d min rebook wait minus the hold. %s" % (REBOOK_MIN, ev),
+                            "hub:" + h))
+        for h in order:
+            cut_out.append((period, "hub transfer", hubs[h][1], "extra_cost", "EUR", 0.0, per[h][3],
+                            "Hold minutes priced at each onward carrier's hourly rate, converted from minor units once. "
+                            + ev, "hub:" + h))
+        elig = {}
+        for k, s in sub_ship.items():
+            p = prom[k]
+            if p[4] == 1:
+                e = elig.setdefault(s[3], [0, 0, 0])
+                e[0] += 1
+                e[1] += p[5]
+                deliv = _parse(p[3]) - recovered.get(k, 0)
+                e[2] += 1 if deliv <= _parse(p[2]) else 0
+        for k, name, mode, _ in _CARRIERS:
+            e = elig.get(k, [0, 0, 0])
+            if e[0]:
+                cut_out.append((period, mode, name, "on_time_rate", "percent", 100.0 * e[1] / e[0],
+                                100.0 * e[2] / e[0],
+                                "%d eligible delivered shipments by booking carrier; cancelled, in transit and "
+                                "unknown ETAs are excluded. %s" % (e[0], ev), "carrier:" + k))
+        for k, name, mode, _ in _CARRIERS:
+            n = sum(1 for r in t["eta_revision"] if r[4] == "feed_lost" and r[0] in sub_ship and sub_ship[r[0]][3] == k)
+            cut_out.append((period, mode, name, "unknown_eta", "shipments", float(n), None,
+                            "Open shipments whose latest ETA is unknown; no scenario is inferred.", "carrier:" + k))
+        return cut_out
+
+    full_period = "%s/%s" % (_iso(_M0)[:10], _iso(CUT - 1440)[:10])
+    mid_m = _M0 + (DAYS // 2) * 1440
+    mid_period = "%s/%s" % (_iso(_M0)[:10], _iso(mid_m - 1440)[:10])
+    out = project_cut(CUT, full_period) + project_cut(mid_m, mid_period)
     return [(i + 1,) + r for i, r in enumerate(out)]
 
 

@@ -9,7 +9,7 @@ import { stageDemo, stageGallery } from '../scripts/standalone.mjs';
 
 // Fixtures are fake. Every demo gets values unique to its code, so a leak across packages is visible.
 const repo = fileURLToPath(new URL('../', import.meta.url));
-const CODES = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0'));
+const CODES = Array.from({ length: 22 }, (_, i) => String(i + 1).padStart(2, '0'));
 const WORKSPACE = '00000000-0000-4000-8000-0000000000a1';
 const SQL = '00000000-0000-4000-8000-0000000000b5';
 const DEMO_DATA_FILES = [
@@ -38,7 +38,7 @@ const uuidFor = (kind, code) => {
   const index = { model: 1, agent: 2, notebook: 3, lake: 4 }[kind];
   return `0000000${index}-0000-4000-8000-0000000000${code}`;
 };
-const DOMAIN = { '04': 'plant', '08': 'cars', '09': 'building', '16': 'grid', '18': 'telecom', '20': 'aviation' };
+const DOMAIN = { '04': 'plant', '08': 'cars', '09': 'building', '16': 'grid', '18': 'telecom', '20': 'aviation', '22': 'finops' };
 const demoValues = code => {
   const agent = uuidFor('agent', code);
   return {
@@ -142,9 +142,9 @@ async function assertRejects(call, pattern, label) {
 }
 
 // Fixture check: the 20 codes and the producer's catalogue must agree before any gallery assertion.
-test('fixtures match the 20 catalogue codes in order', () => {
+test('fixtures match the 22 catalogue codes in order', () => {
   assert.deepEqual(catalogue.map(({ id }) => id), CODES);
-  assert.equal(new Set(Object.values(galleryUrls())).size, 20);
+  assert.equal(new Set(Object.values(galleryUrls())).size, 22);
 });
 
 test('stageDemo returns a fresh absolute package root on each call', async t => {
@@ -186,7 +186,7 @@ test('stageDemo 05 never carries telemetry identifiers staged earlier for 04', a
   }
 });
 
-for (const code of ['04', '08', '09', '16', '18', '20']) {
+for (const code of ['04', '08', '09', '16', '18', '20', '22']) {
   test(`stageDemo ${code} binds its telemetry triple and only its own code`, async t => {
     const root = await demo(t, demoInput(code, { telemetry: telemetryFor(code) }));
     await checkNotebookRequest(root, code);
@@ -280,8 +280,8 @@ test('stageDemo rejects a SQL identifier that is not a UUID for 05', async () =>
   await assertRejects(() => stageDemo(input), /\bsql\b/i, 'bad SQL identifier');
 });
 
-test('stageDemo rejects codes outside 01 to 20', async () => {
-  for (const code of ['00', '21', '5', 'all', '']) {
+test('stageDemo rejects codes outside 01 to 22', async () => {
+  for (const code of ['00', '23', '5', 'all', '']) {
     await assertRejects(() => stageDemo(demoInput(code)), /code/i, `code ${JSON.stringify(code)}`);
   }
 });
@@ -315,12 +315,12 @@ test('stageGallery ships no demo bindings, sample data or briefing bundle', asyn
 
 test('stageGallery rejects missing, extra or unpadded codes', async () => {
   const missing = galleryUrls();
-  delete missing['20'];
-  const extra = { ...galleryUrls(), 21: 'https://fake-gallery-21.webapp.fabricapps.net/' };
+  delete missing['22'];
+  const extra = { ...galleryUrls(), 23: 'https://fake-gallery-23.webapp.fabricapps.net/' };
   const unpadded = galleryUrls();
   delete unpadded['01'];
   unpadded['1'] = 'https://fake-gallery-1.webapp.fabricapps.net/';
-  for (const [label, urls] of [['missing 20', missing], ['extra 21', extra], ['unpadded 1', unpadded]]) {
+  for (const [label, urls] of [['missing 22', missing], ['extra 23', extra], ['unpadded 1', unpadded]]) {
     await assertRejects(() => stageGallery({ urls }), /\b(urls|code)\b/i, label);
   }
 });
@@ -338,4 +338,30 @@ test('stageGallery rejects a malformed URL for any code', async () => {
 
 test('stageGallery rejects a non-object urls value', async () => {
   await assertRejects(() => stageGallery({ urls: null }), /urls/i, 'null urls');
+});
+
+test('stageGallery connected mode binds all 22 models, logisticssql, assistant and 7-domain telemetry functions', async t => {
+  const bindings = Object.fromEntries(CODES.map(code => [code, {
+    ...demoValues(code),
+    telemetry: Boolean(DOMAIN[code]),
+  }]));
+  const telemetry = Object.fromEntries(Object.keys(DOMAIN).map(code => [code, telemetryFor(code)]));
+  const root = await gallery(t, {
+    urls: galleryUrls(),
+    workspace: WORKSPACE,
+    bindings,
+    sql: SQL,
+    telemetry,
+  });
+  const manifest = text(root, 'rayfin/rayfin.yml');
+  assert.match(manifest, /^\s*-\s*name:\s*finance\s*$/m, '01 uses finance connector');
+  assert.match(manifest, /^\s*-\s*name:\s*demo21\s*$/m, '21 uses demo21 connector');
+  assert.match(manifest, /^\s*-\s*name:\s*demo22\s*$/m, '22 uses demo22 connector');
+  assert.match(manifest, /^\s*-\s*name:\s*logisticssql\s*$/m, '05 SQL endpoint bound');
+  assert.match(manifest, /^\s*-\s*name:\s*assistant\s*$/m, 'assistant MCP bound');
+  assert.match(manifest, /^\s*functions:\n\s*enabled:\s*true/m, '7-domain telemetry UDF bound');
+  assert.ok(existsSync(join(root, 'rayfin/functions/dist/src/function_app.js')), 'connected gallery stages compiled UDF');
+  assert.ok(existsSync(join(root, 'site/bindings.mjs')), 'connected gallery ships bindings.mjs');
+  assert.ok(existsSync(join(root, 'site/rca-workbench.mjs')), 'connected gallery ships rca-workbench.mjs');
+  assert.deepEqual(quotedCodes(text(root, 'site/bindings.mjs')), CODES);
 });

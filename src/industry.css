@@ -385,6 +385,13 @@
   border-color: var(--action);
   font-weight: 700;
 }
+.ip-board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sm);
+}
 .ip-pbi-stage {
   display: grid;
   gap: var(--md);

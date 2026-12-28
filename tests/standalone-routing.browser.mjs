@@ -61,14 +61,18 @@ async function intercept({ requestId, request }) {
   const launch = url.protocol === 'https:' && url.host.endsWith(suffix) ? launchFor(url.host) : undefined;
   const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
   if (launch && name === 'frame-test.html') {
-    const body = Buffer.from('<!doctype html><title>frame</title><iframe id="f" src="/" style="width:100%;height:700px;border:0"></iframe>').toString('base64');
+    const src = url.searchParams.get('connected') === '1' ? '/?connected=1' : '/';
+    const body = Buffer.from(`<!doctype html><title>frame</title><iframe id="f" src="${src}" style="width:100%;height:700px;border:0"></iframe>`).toString('base64');
     return send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/html' }], body }, session);
   }
   if (!launch || request.method !== 'GET') {
     blocked.push(request.url);
     return send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, session);
   }
-  const bytes = name === 'launch.mjs' ? Buffer.from(`export const launch = ${JSON.stringify(launch)};\n`) : assets.get(name);
+  let bytes = name === 'launch.mjs' ? Buffer.from(`export const launch = ${JSON.stringify(launch)};\n`) : assets.get(name);
+  if (name === 'index.html' && url.searchParams.get('connected') === '1' && bytes) {
+    bytes = Buffer.from(bytes.toString('utf8').replace('data-finance="off"', 'data-finance="on" data-lakes="on"'));
+  }
   served.push(`${url.host}/${name}`);
   const headers = [{ name: 'Content-Type', value: types[name.split('.').at(-1)] ?? 'text/plain' }, { name: 'Cache-Control', value: 'no-store' }];
   if (!bytes) return send('Fetch.fulfillRequest', { requestId, responseCode: 404, responseHeaders: headers, body: '' }, session);
@@ -197,7 +201,7 @@ test('legacy build (empty launch) keeps the in-page gallery routing', async () =
   await open(LEGACY, viewport);
   await evaluate(() => { window.__same = true; return true; });
   let s = await page();
-  assert.equal(s.cards, 15);
+  assert.equal(s.cards, catalogue.length);
   assert.equal(await evaluate(() => document.querySelector('#open-08').getAttribute('href')), '#/cars/explore');
   await clickSelector('#open-08');
   assert.ok(await at(new URL(LEGACY).origin, '#/cars/explore'));
@@ -224,7 +228,7 @@ for (const viewport of viewports) {
     const links = await evaluate(() => [...document.querySelectorAll('#cards article')].map(card => ({
       id: card.dataset.id, open: card.querySelector('a.primary').href, guide: card.querySelector('a[id^="guide-"]').href,
     })));
-    assert.equal(links.length, 15);
+    assert.equal(links.length, catalogue.length);
     for (const { id, open, guide } of links) {
       const entry = catalogue.find(item => item.id === id);
       assert.equal(open, `${childUrl(id)}#/${entry.slug}/explore`);
@@ -283,7 +287,7 @@ for (const viewport of viewports) {
     await clickSelector('#home-link');
     assert.ok(await at(new URL(GALLERY).origin, ''));
     s = await page();
-    assert.equal(s.cards, 15);
+    assert.equal(s.cards, catalogue.length);
     assert.deepEqual(pageErrors, []);
   });
 }
@@ -331,14 +335,20 @@ test('top level keeps cross-app links in the same tab; a Fabric frame navigates 
   const inFrame = selectors => waitFor(selectors => {
     const doc = document.querySelector('#f')?.contentDocument;
     if (!doc?.querySelector('main > *') || !doc.querySelector(selectors[0])) return null;
-    return Object.fromEntries(selectors.map(s => [s, [doc.querySelector(s)?.getAttribute('target'), doc.querySelector(s)?.getAttribute('rel')]]));
+    return Object.fromEntries(selectors.map(s => [s, [doc.querySelector(s)?.getAttribute('href'), doc.querySelector(s)?.getAttribute('target'), doc.querySelector(s)?.getAttribute('rel')]]));
   }, selectors);
-  await open(`${GALLERY}frame-test.html`, viewport);
+  // Connected Fabric gallery inside iframe: Open & Guide stay in-frame (#/<slug>/...) with no popup or blocked _top
+  await open(`${GALLERY}frame-test.html?connected=1`, viewport);
   let found = await inFrame(['#open-08', '#guide-08']);
-  for (const [selector, value] of Object.entries(found)) assert.deepEqual(value, ['_top', null], `framed ${selector}`);
+  assert.deepEqual(found['#open-08'], ['#/cars/explore', null, null], 'connected framed #open-08 stays in-frame');
+  assert.deepEqual(found['#guide-08'], ['#/cars/guide', null, null], 'connected framed #guide-08 stays in-frame');
+  // Unconnected cross-origin links inside sandboxed iframe use _blank + noopener noreferrer (never blocked _top)
+  await open(`${GALLERY}frame-test.html`, viewport);
+  found = await inFrame(['#open-08', '#guide-08']);
+  for (const [selector, value] of Object.entries(found)) assert.deepEqual(value.slice(1), ['_blank', 'noopener noreferrer'], `framed ${selector}`);
   await open(`${childUrl('08')}frame-test.html`, viewport);
   found = await inFrame(['#home-link', '.brand']);
-  for (const [selector, value] of Object.entries(found)) assert.deepEqual(value, ['_top', null], `framed ${selector}`);
+  for (const [selector, value] of Object.entries(found)) assert.deepEqual(value.slice(1), ['_blank', 'noopener noreferrer'], `framed ${selector}`);
 });
 
 test('standalone: root opens its own Explore, other apps are rejected, links go to the gallery', async () => {

@@ -37,7 +37,7 @@ unavailable. Include applicable licences and notices, including Arrow's
 
 The owner supplied two v1.0 PDF briefs dated 2026-12-17. The repository contains original summaries and fictional examples, not the PDFs or customer branding.
 
-`src/photos/01.webp` through `15.webp` are decorative crops of three original AI-generated illustration sheets, 2026-12-18. The first five served as the style reference for the next two sheets. `src/photos/16.webp` through `18.webp` (D68, 2026-12-26) and `19.webp` through `20.webp` (D71, 2026-12-26) are original synthetic vector-rendered WebP cover scenes authored directly in this repository without external imagery, third-party fonts or AI image services. No game artwork, logos or character assets were supplied. The subjects are illustrative, not customers or evidence of deployment. No remote image service is used at runtime. Confirm organisational image-use and redistribution policy before release.
+`src/photos/01.webp` through `15.webp` are decorative crops of three original AI-generated illustration sheets, 2026-12-18. The first five served as the style reference for the next two sheets. `src/photos/16.webp` through `22.webp` (D80, 2026-04-20) are decorative `1024x302` crops of three original AI-generated panoramic sunset illustration sheets created to match the style of `01.webp` through `15.webp` without external reference images, third-party fonts, logos, trademarks or game intellectual property. The subjects are illustrative, not customers or evidence of deployment. No remote image service is used at runtime. Confirm organisational image-use and redistribution policy before release.
 
 **2026-12-17 · development tool assessment under [D23](DECISIONS.md)**
 

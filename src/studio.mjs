@@ -18,6 +18,8 @@ const links = {
   '18': ['Span', 'gNodeB sector', r => `${r.Window} · ${r.Sector} · ${r.SinrDeciDB === null ? 'TWAMP silent (Unknown)' : `SINR ${(r.SinrDeciDB / 10).toFixed(1)} dB · span ${r.SpanUtil}%`}`],
   '19': ['Clause', 'Treaty layer', r => `${r.Occurrence} · ${r.Layer} · ${r.Status} · ceded ${(r.CededK / 1000).toFixed(2)} EUR m of net ${(r.NetSubjectK / 1000).toFixed(0)} EUR m`],
   '20': ['Turn', 'Turn task', r => `${r.Task} · ${r.Stand} · ${r.SlackMin === null ? 'GSE silent (Unknown)' : `${r.SlackMin} min slack`} · ${r.GseState}`],
+  '21': ['Store', 'Inventory allocation', r => `${r.Move} · ${r.Style} · ${r.ExportableUnits === null ? 'RFID stale (Unknown)' : `${r.ExportableUnits}u exportable · ${r.NetMarginEur} EUR`}`],
+  '22': ['Region', 'GPU pod', r => `${r.Policy} · ${r.Pod} · ${r.KvCachePct === null ? 'PDU silent (Unknown)' : `KV ${r.KvCachePct}% · ${r.PowerKW} kW · ${r.SpilloverEur} EUR/h`}`],
 };
 
 export function relationships(id, facts) {

@@ -9,7 +9,7 @@ import { historyTables, history07V2 } from '../fabric/generators/history-data.mj
 const expectedRows = {
   '03': 72, '04': 104, '05': 96, '06': 72, '07': 72, '08': 48, '09': 96,
   '10': 96, '11': 72, '12': 72, '13': 96, '14': 72, '15': 78,
-  '16': 96, '17': 96, '18': 96, '19': 96, '20': 96,
+  '16': 96, '17': 96, '18': 96, '19': 96, '20': 96, '21': 96, '22': 96,
 };
 
 const fields = ['Ordinal', 'Period', 'Category', 'Value', 'Target'];

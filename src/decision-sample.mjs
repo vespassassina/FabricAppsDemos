@@ -66,6 +66,12 @@ const SPECS = {
   '20': ['turnaround_delay', 'min', '2026-12', ['Pier A', 'Pier B'], 'Departure delay against slot tolerance per gate turnaround.', 'Ground support unit GSE-FUEL-07 is silent, so delay is Unknown.',
     [[0, 'Gate A1', 6, 11], [0, 'Gate A2', 14, 9], [0, 'Gate A3', 0, 4], [0, 'GSE-FUEL-07', 8, null],
      [1, 'Gate B1', 3, 3], [1, 'Gate B2', 17, 22], [1, 'Gate B3', 9, 5], [1, 'Gate B4', 12, 15]]],
+  '21': ['realised_margin', 'EUR', '2026-12', ['Flagships', 'Suburban'], 'Realised seasonal cohort net margin after cannibalisation, return surge and transfer logistics.', 'Store STR-04 RFID cycle count is 47 days old, so exportable margin is Unknown.',
+    [[0, 'STR-01', 3840, 3640], [0, 'STR-04', 1120, null], [0, 'SKU-8840', 2480, 3190], [0, 'SKU-8842', 1680, 1680],
+     [1, 'STR-02', 1920, 4200], [1, 'STR-03', 1432, 3032], [1, 'BOPIS-Pool', 960, 960], [1, 'Lane-North', 0, -588]]],
+  '22': ['spillover_cost', 'EUR/h', '2026-12', ['DE-West', 'SE-Central'], 'Hourly PAYG token spillover above reserved PTU envelopes per liquid-cooled GPU pod.', 'Rack meter PDU-SE04 is silent over 90 s, so POD-SE04 telemetry is Unknown.',
+    [[0, 'POD-DE01', 1120, 216], [0, 'POD-DE02', 644, 120], [0, 'WL-COPILOT', 410, 216], [0, 'WL-RAG', 710, 120],
+     [1, 'POD-SE03', 0, 0], [1, 'POD-SE04', 0, null], [1, 'WL-BATCH', 520, 0], [1, 'WL-EVAL', 124, 0]]],
 };
 
 // Each entry: primary [metric, unit, currentPeriod, priorPeriod], two segments, shared evidence note,
@@ -132,6 +138,12 @@ const EXTRA_METRICS = {
   '20': ['2026-11',
     ['holdover_margin', 'min', 'Remaining SAE Type IV de-icing holdover buffer at runway threshold.', [[0, 'Gate A1', 14, 9], [0, 'GSE-FUEL-07', 11, null], [1, 'Gate B1', 19, 19], [1, 'Gate B2', 4, -1]]],
     ['critical_path_slack', 'min', 'CPM turnaround task float before TOBT target off-block breach.', [[0, 'Gate A2', 2, 7], [0, 'Gate A3', 8, 5], [1, 'Gate B3', 5, 9], [1, 'Gate B4', 0, 3]]]],
+  '21': ['2026-11',
+    ['exportable_units', 'units', 'Backroom stock eligible for inter-store transfer above BOPIS and display ringfences.', [[0, 'STR-01', 190, 50], [0, 'STR-04', 9, null], [1, 'STR-02', 6, 86], [1, 'STR-03', 0, 59]]],
+    ['cannibalisation_drag', 'EUR', 'Full-price margin lost on sibling SKU-8842 during promotional markdowns.', [[0, 'STR-01', 0, 820], [0, 'SKU-8842', 0, 1680], [1, 'STR-02', 0, 460], [1, 'STR-03', 0, 400]]]],
+  '22': ['2026-11',
+    ['kv_cache_occupancy', '%', 'Peak HBM3e KV-cache memory watermark across active context windows.', [[0, 'POD-DE01', 96, 68], [0, 'POD-DE02', 88, 54], [1, 'POD-SE03', 42, 79], [1, 'POD-SE04', 51, null]]],
+    ['scope2_carbon_rate', 'kgCO2/h', 'PUE-adjusted regional Scope-2 operational carbon emission rate.', [[0, 'POD-DE01', 81.7, 69.1], [0, 'POD-DE02', 79.8, 57.4], [1, 'POD-SE03', 3.7, 5.1], [1, 'WL-BATCH', 46.2, 5.1]]]],
 };
 
 function priorShift(val, idx) {

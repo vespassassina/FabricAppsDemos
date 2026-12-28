@@ -235,8 +235,8 @@ def _decision():
     groups = []
     period = '2025-11 to 2026-10'
 
-    def contribution(table, segment, name_of, text):
-        rows = [(a['after'] - a['base'], (period, segment, name_of(k), 'contribution', 'EUR', _eur(a['base']), _eur(a['after']),
+    def contribution(table, segment, name_of, text, p_label=period):
+        rows = [(a['after'] - a['base'], (p_label, segment, name_of(k), 'contribution', 'EUR', _eur(a['base']), _eur(a['after']),
                                           text(a), a['worst'][1])) for k, a in table.items()]
         groups.append([r for _, r in sorted(rows, key=lambda r: (r[1][2] == 'No promotion', r[0], r[1][2]))])
 
@@ -257,6 +257,14 @@ def _decision():
                                                    evidence(a, ' Net sales are zero, so the margin rate is unknown, not infinite.'),
                                                    a['worst'][1])))
     groups.append([r for _, r in sorted(rate_rows, key=lambda r: (r[1][2] == 'No promotion', r[0], r[1][2]))])
+    return_rate_rows = []
+    for k, a in promo_mature.items():
+        pct = None if a['sold'] == 0 else 100.0 * a['ret'] / a['sold']
+        return_rate_rows.append((-0.0 if pct is None else -pct,
+                                 (period, mature_seg, PROMO_NAME[k], 'return_rate', 'percent', 0.0, pct,
+                                  evidence(a, ' Baseline assumes zero return leakage; scenario records observed mature unit return rate.'),
+                                  a['worst'][1])))
+    groups.append([r for _, r in sorted(return_rate_rows, key=lambda r: (r[1][2] == 'No promotion', r[0], r[1][2]))])
     contribution(promo_immature, 'immature cohorts, under 30 days of follow-up', PROMO_NAME.get,
                  lambda a: evidence(a, ' Returns are still arriving, so this cohort is not comparable with mature cohorts.'))
     contribution(category, 'product categories, mature orders', lambda k: k,
@@ -269,6 +277,8 @@ def _decision():
                                               f'No demand uplift is assumed. Returns and delivery costs are unchanged.', a['worst'][1])))
     groups.append([r for _, r in sorted(rows, key=lambda r: r[0])])
     contribution(month, 'sales months, mature orders', lambda k: k, evidence)
+    h2_months = {m_key: a for m_key, a in month.items() if m_key >= '2026-05'}
+    contribution(h2_months, 'sales months, mature orders', lambda k: k, evidence, p_label='2026-05 to 2026-10')
     out = []
     for g in groups:
         for row in g:

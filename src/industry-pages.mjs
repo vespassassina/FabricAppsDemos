@@ -1,8 +1,9 @@
-﻿// The 40 industry pages (Report and Detail for each of the 20 demos). Each run() reads only the model
+﻿// The 44 industry pages (Report and Detail for each of the 22 demos). Each run() reads only the model
 // it is given and returns the finding, a visual and the evidence rows from the same selection.
 import { compact, columns, dumbbell, fmt, heat, hbars, hstack, lines, pareto, sgn, strips, table, tiles, timeline, waterfall } from './industry-visuals.mjs';
 import { computeApparentMva, computeUsableBessMwh, evaluateLotEligibility, evaluateSliceWindow } from './v11-data.mjs';
 import { AIRCRAFT_TYPES, AVIATION_SEED, buildBordereau, computeTurnCpm, evaluateHoldover, evaluateStandFit, evaluateTower, utcAt } from './v12-data.mjs';
+import { evaluateFinopsPlan, evaluateMarkdownPlan, evaluateStoreRingfences } from './v15-data.mjs';
 
 const sum = a => a.reduce((x, y) => x + y, 0);
 const mean = a => sum(a) / (a.length || 1);
@@ -982,6 +983,138 @@ add('20', {
       })), 'Stand fit matrix for ARR-731', 2),
       head: ['Stand', 'Status', 'Reason'],
       rows: fits.map(f => [f.standId, f.status, f.reason]),
+    };
+  },
+});
+
+// 21 Retail Omni-Channel Markdown & Inventory Twin
+add('21', {
+  name: 'Margin Bridge',
+  ask: 'Does reallocating 140 surplus units beat a -30% chain markdown once cannibalisation and promo returns are priced?',
+  controls: [
+    { label: 'Move', options: ['Reallocate 140u', 'Clearance -30%', 'Clearance -20%', 'Hold'] },
+    { label: 'Return stress', options: ['0%', '+10%', '+25%'] },
+  ],
+  run: (d, [moveLabel, stressLabel]) => {
+    const reallocate = moveLabel.startsWith('Reallocate');
+    const markdownPct = moveLabel.includes('-30%') ? 30 : moveLabel.includes('-20%') ? 20 : 0;
+    const stressPct = count(stressLabel.replace('+', ''));
+    const plan = evaluateMarkdownPlan({ markdownPct, reallocate, transferUnits: 140, stressPct });
+    const clr30 = evaluateMarkdownPlan({ markdownPct: 30, reallocate: false, stressPct });
+    const vsClearance30 = plan.verifiedNetEur - clr30.verifiedNetEur;
+    const steps = [
+      { label: 'Own gross', value: plan.grossOwnContributionEur, total: true },
+      ...(plan.cannibalisedEur ? [{ label: 'Sibling drag', value: -plan.cannibalisedEur }] : []),
+      { label: 'Returns', value: -plan.totalReturnDragEur },
+      ...(plan.transferCostEur ? [{ label: 'Transfer', value: -plan.transferCostEur }] : []),
+      { label: 'Net margin', value: plan.verifiedNetEur, total: true },
+    ];
+    return {
+      period: `SKU-8840 Linen Overshirt · ${moveLabel} · return stress ${stressLabel} · EUR`,
+      finding: `${moveLabel} yields ${eurVal(plan.verifiedNetEur)} verified net margin (${sgn(plan.liftVsHoldEur)} EUR vs Hold, ${sgn(vsClearance30)} EUR vs -30% clearance). STR-04 stays Unknown (RFID 47 d > 30 d).`,
+      svg: waterfall(steps, `Realised margin bridge for ${moveLabel}`, v => eurVal(v)),
+      head: ['Component', 'Amount', 'Treatment'],
+      rows: [
+        ['Own SKU gross contribution', eurVal(plan.grossOwnContributionEur), reallocate ? `Includes ${plan.movedUnits}u full-price transfer lift` : `${markdownPct}% chain markdown tier`],
+        ['SKU-8842 cannibalisation', eurVal(-plan.cannibalisedEur), 'Cross-elasticity on Core Linen'],
+        ['Return processing drag', eurVal(-plan.totalReturnDragEur), `Base + promo return surge (${stressLabel})`],
+        ['Inter-store transfer', eurVal(-plan.transferCostEur), `${plan.movedUnits} units moved`],
+        ['Verified net margin', eurVal(plan.verifiedNetEur), `${plan.unknownStoreCount} Unknown store withheld`],
+      ],
+    };
+  },
+}, {
+  name: 'Ringfence & RFID Audit',
+  ask: 'Which stores can export backroom stock without breaching BOPIS ringfences or stale RFID rules?',
+  controls: [{ label: 'RFID ceiling', options: ['30 d policy', '14 d strict', '60 d relaxed'] }],
+  run: (d, [ceilingLabel]) => {
+    const maxAge = ceilingLabel.startsWith('14') ? 14 : ceilingLabel.startsWith('60') ? 60 : 30;
+    const baseStores = evaluateStoreRingfences();
+    const stores = baseStores.map(s => {
+      const unknown = s.rfidAuditAgeDays === null || s.rfidAuditAgeDays > maxAge;
+      const ring = s.bopisRingfence + s.displayMin;
+      const exp = unknown ? null : Math.max(0, s.onHand - ring);
+      return { ...s, unknown, ring, usableExportable: exp, auditState: unknown ? 'Unknown' : 'Verified' };
+    });
+    const knownExport = sum(stores.filter(s => s.usableExportable !== null).map(s => s.usableExportable));
+    return {
+      period: `4 stores · ${ceilingLabel} · BOPIS + display floor`,
+      finding: `${knownExport} verified exportable units across ${stores.filter(s => !s.unknown).length} verified stores. STR-03 is ringfenced to 0 units; stale RFID stores stay Unknown, never exported.`,
+      svg: tiles(stores.map(s => ({
+        title: `${s.storeId} · ${s.name}`,
+        lines: s.unknown
+          ? [`RFID age ${s.rfidAuditAgeDays} d (> ${maxAge} d)`, 'Exportable: Unknown', 'Excluded from transfer']
+          : [`On hand ${s.onHand}u · ringfence ${s.ring}u`, `Exportable ${s.usableExportable}u`, `${s.weeksOfSupply} wk supply`],
+        unknown: s.unknown,
+        bar: s.unknown ? null : Math.min(100, Math.round((s.usableExportable / 200) * 100)),
+        cls: !s.unknown && s.usableExportable === 0 ? 'warn' : '',
+      })), `Exportable backroom stock, ${ceilingLabel}`, 2),
+      head: ['Store', 'On hand', 'BOPIS + Display', 'RFID age', 'Exportable', 'Audit state'],
+      rows: stores.map(s => [s.storeId, `${s.onHand}u`, `${s.ring}u`, `${s.rfidAuditAgeDays} d`, s.usableExportable === null ? 'Unknown' : `${s.usableExportable}u`, s.auditState]),
+    };
+  },
+});
+
+// 22 AI FinOps, GPU Quota & Carbon Twin
+add('22', {
+  name: 'Spillover & Carbon',
+  ask: 'How much PAYG spillover and Scope-2 carbon does Nordic batch routing save without breaching TTFT SLOs?',
+  controls: [
+    { label: 'Routing policy', options: ['Shift Batch SE-Central', 'Pin All DE-West', 'Force All SE'] },
+    { label: 'Context ceiling', options: ['32k', '16k', '64k'] },
+  ],
+  run: (d, [policyLabel, ctxLabel]) => {
+    const batchRouting = policyLabel.startsWith('Shift') ? 'shift-se' : policyLabel.startsWith('Pin') ? 'pin-de' : 'force-se';
+    const plan = evaluateFinopsPlan({ batchRouting, contextCeiling: ctxLabel });
+    const knownPods = plan.pods.filter(p => p.status !== 'Unknown');
+    return {
+      period: `DE-West (380 gCO2/kWh) + SE-Central (28 gCO2/kWh) · ${policyLabel} · ${ctxLabel} ctx`,
+      finding: `${policyLabel}: spillover ${eurVal(plan.spilloverEurPerH)}/h (saves ${eurVal(plan.savingsEurPerH)}/h vs Pin DE-West), batch Scope-2 ${fmt(plan.batchCarbonKgPerH, 1)} kgCO2/h (${fmt(plan.carbonReductionPct, 1)}% cut), interactive TTFT ${plan.interactiveTtftMs} ms (${plan.sloBreached ? 'SLO breach' : 'within 350 ms SLO'}). POD-SE04 stays Unknown.`,
+      svg: hbars(knownPods.map(p => ({
+        label: `${p.podId} (${p.regionId})`,
+        value: p.scope2KgPerH,
+        mark: 60,
+        cls: p.scope2KgPerH > 60 ? 'bar-c' : 'bar-a',
+        text: `${fmt(p.scope2KgPerH, 1)} kg/h`,
+      })), `Scope-2 kgCO2/h by active GPU pod (${policyLabel})`),
+      head: ['Pod', 'Region', 'KV-cache', 'SM compute', 'Facility kW', 'Scope-2 / h', 'State'],
+      rows: plan.pods.map(p => [
+        p.podId, p.regionId,
+        p.kvCachePct === null ? 'Unknown' : `${p.kvCachePct}%`,
+        p.smComputePct === null ? 'Unknown' : `${p.smComputePct}%`,
+        p.effectivePowerKw === null ? 'Unknown' : `${p.effectivePowerKw} kW`,
+        p.scope2KgPerH === null ? 'Unknown' : `${fmt(p.scope2KgPerH, 1)} kg`,
+        p.status,
+      ]),
+    };
+  },
+}, {
+  name: 'KV-Cache & PDU Audit',
+  ask: 'Which pods hit the 80 GB HBM KV-cache roof while SM compute stays moderate, and which rack meter is silent?',
+  controls: [{ label: 'Routing policy', options: ['Pin All DE-West', 'Shift Batch SE-Central', 'Force All SE'] }],
+  run: (d, [policyLabel]) => {
+    const batchRouting = policyLabel.startsWith('Shift') ? 'shift-se' : policyLabel.startsWith('Pin') ? 'pin-de' : 'force-se';
+    const plan = evaluateFinopsPlan({ batchRouting });
+    return {
+      period: `${plan.pods.length} liquid-cooled H100 pods · ${policyLabel} · 90 s PDU staleness guard`,
+      finding: `Under ${policyLabel}, ${plan.pods.filter(p => (p.kvCachePct ?? 0) >= 88).length} pod(s) approach the 80 GB HBM KV-cache roof while POD-DE01 SM compute stays at ${plan.pods[0].smComputePct}%. PDU-SE04 is silent, keeping POD-SE04 Unknown.`,
+      svg: tiles(plan.pods.map(p => ({
+        title: `${p.podId} · ${p.regionId}`,
+        lines: p.status === 'Unknown'
+          ? [`${p.sensorId ?? 'PDU-SE04'} silent (> 90 s)`, 'KV-cache & kW: Unknown', 'Never counted as 0 kW']
+          : [`KV ${p.kvCachePct}% (${p.usedHbmGb}/80 GB) · SM ${p.smComputePct}%`, `IT ${p.effectivePowerKw} kW · PUE ${p.pue}`, `${fmt(p.scope2KgPerH, 1)} kgCO2/h`],
+        unknown: p.status === 'Unknown',
+        bar: p.kvCachePct,
+        cls: p.status !== 'Unknown' && p.kvCachePct >= 90 ? 'warn' : '',
+      })), `HBM KV-cache watermark & PDU status`, 2),
+      head: ['Pod', 'Tier', 'KV-cache', 'SM compute', 'Facility kW', 'Status'],
+      rows: plan.pods.map(p => [
+        p.podId, p.tier,
+        p.kvCachePct === null ? 'Unknown' : `${p.kvCachePct}% (${p.usedHbmGb} GB)`,
+        p.smComputePct === null ? 'Unknown' : `${p.smComputePct}%`,
+        p.effectivePowerKw === null ? 'Unknown' : `${p.effectivePowerKw} kW`,
+        p.status,
+      ]),
     };
   },
 });

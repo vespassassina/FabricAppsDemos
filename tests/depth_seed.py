@@ -19,7 +19,7 @@ DECISION_SCHEMA = (
     "ordinal long,period string,segment string,entity string,metric string,"
     "unit string,baseline double,scenario double,evidence string,sourcekey string"
 )
-VALID_CODES = [f"{n:02d}" for n in range(1, 21)]
+VALID_CODES = [f"{n:02d}" for n in range(1, 23)]
 
 
 _SPEC = importlib.util.spec_from_file_location("depth_seed_impl", IMPL_PATH)
@@ -102,7 +102,7 @@ class PrepareCodeTests(unittest.TestCase):
                 self.assertIn(PREFIX + "decision", out)
 
     def test_out_of_range_or_malformed_codes_raise_value_error(self):
-        for code in ["00", "21", "1", "001", "", " 01", "01 ", "1a", "x1", 1, None]:
+        for code in ["00", "23", "1", "001", "", " 01", "01 ", "1a", "x1", 1, None]:
             with self.subTest(code=code):
                 with self.assertRaises(ValueError) as ctx:
                     PREPARE(code, valid_tables())

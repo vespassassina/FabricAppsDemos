@@ -9,6 +9,26 @@ visiting the gallery. The gallery lists destinations and forwards links;
 it is not the backend for those apps. Keep the local rehearsal edition
 self-contained. Workspace membership and capacity are not isolated by folders.
 
+## Approved v1.5 upgrade & expansion (D80-D81)
+
+Per [D80-D81](DECISIONS.md), `v1.5.0` upgrades analytical depth, interactive AI/MCP rehearsal and presenter workflows across the gallery while adding `21 Retail Omni-Channel Markdown and Allocation` ([brief](experiences/21-retail.md)) and `22 AI FinOps, GPU Quota and Carbon Twin` ([brief](experiences/22-finops.md)), raising the gallery to `23` surfaces (`Home` + `01`..`22`). F64 stays `Paused` throughout local build and verification, then executes one bounded cloud rollout before immediate suspension.
+
+| Count | v1.4.0 | v1.5.0 |
+|---|---|---|
+| Experiences / gallery surfaces | `20` / `21` | `22` / `23` |
+| 3D CAD twins | `20` | `22` |
+| 3-page Power BI PBIR reports / pages / visuals | `20` / `60` / `301` | `22` / `66` / `331` |
+| V2 Ontology relationship graphs | `12` | `14` (`+F21_Relationships`, `+F22_Relationships`) |
+| Live & offline 10-wave telemetry streams | `6` (`04, 08, 09, 16, 18, 20`) | `7` (`+22`, `F22_Events` / `F22_Emitter`) |
+| Multi-period `Decision` generators (`>= 24r, >= 2p, >= 3m`) | `11` / `20` | `22` / `22` |
+
+| Wave | Contract | Decisive check |
+|---|---|---|
+| `D80a` Generator parity, Board slicers & CSV guard | `depth_02, 04, 05, 09, 10, 11, 12, 13, 14.py` `_decisions()` emit `>= 24` rows across `>= 2` periods and `>= 3` metrics preserving existing primary-period rows and entity tables; `serializeSafeCsv` keeps `/^-?\d+(?:\.\d+)?$/` unprefixed while escaping formula strings; `mountBoard` renders `[data-board-slicer]`, `[data-open-pbi-report]` and exact PBIR visual count (`16` on `01`, `15` on `02`..`22`) | All `22` `depth_*.py` pass multi-period/metric assertions; `-5.2` stays `-5.2` while `-1+1` becomes `'-1+1` |
+| `D80b` Agent & MCP Playground | `src/agent-playground.mjs` (`[data-agent-playground]`) across `01`..`22` (`Explore` drawer, `Guide`, `Connections`): multi-turn grounded Q&A citing exact snapshot rows/measures/ontology hops, explicit safety refusal proofs (`02` `<5` cohort suppression, operational writes, silent `Unknown`), and `Copy MCP JSON-RPC` + `Copy Studio YAML` (`Recorded synthetic rehearsal · Not live` offline) | Grounded + refusal turns verified across `01`..`22`; valid JSON-RPC/YAML output; `0` inline `style` attributes |
+| `D80c` Tour HUD, 3-slot compare & Print/Briefing export | Sticky `[data-tour-hud]` across routes (`Step N/M`, talking points, scenario deep links); `3`-slot named Scenario Compare (`Base / Stress / Mitigated`, `[data-scenario-slots]`) on `mountTwinWorkbench`; `@media print` layout and `Export Briefing (.md)` (`[data-export-briefing]`) on `Board` and `01` `Briefing` | Tour navigation preserves state across routes; 3-slot deltas match KPI changes; Markdown export contains provenance and zero secrets |
+| `D81` Retail (`21`) & AI FinOps (`22`) | `21` (**Batch + Graph**): BOPIS + display ringfence (`Store-West` `0` exportable), sibling cannibalisation + return drag (`Reallocate 140u` beats `Markdown -30%` by `+2,184 EUR`), overdue RFID `Store-Harbor` `Unknown`. `22` (**Stream + Graph**): `80 GB` HBM KV-cache wall (`96%` at `54%` compute), `SE-Central` batch shift (`-1,428 EUR/h` spillover, `-89.1%` kgCO2), silent `PDU-SE04` `Unknown` | Counterexample tests, `44/44` PBIR `validate` `0` errors, 23-surface Edge `visual-gate.mjs` `0` findings, bounded F64 verify + `Paused` |
+
 ## Approved post-v1.2.0 waves (D74-D77)
 
 Per [D74-D77](DECISIONS.md), four sequential waves follow `v1.2.0` in the order `D74 -> D75 -> D76 -> D77`. Fabric capacity F64 stays `Paused` and no wave makes a cloud call. Visual and interaction contracts: [DESIGN.md](DESIGN.md#d74-d77--strict-csp-depth-track-staged-prompts-telemetry-strips-companion-desks-ontology-graph-and-presenter-navigation). Readers: owner, presenters, implementers and reviewers.
@@ -109,6 +129,8 @@ For presenters and builders. These are the interactive slices, not claims that a
 | 18 Telecom | Sector latency histograms, radio SINR, PRB load, DWDM span utilization and maintenance windows | Isolate shared `Span-N2` backhaul contention (`Harbor-Alpha` + `Harbor-Beta`) from `Midtown-Alpha` RF fade; `MW-409` excludes billable SLA breach and `GNB-09` stays `Unknown`. |
 | 19 Reinsurance | Loss notices by UTC and zone, treaty layers, inuring quota share, reinstatement terms and bordereau status in EUR m | Split `WS-EIRA` under `168 h` (`L1 84`, `L2 100`, `L3 94`, `L4 0`; net benefit `261.24`), toggle `72 h` to exhaust `L1` (`100/100`), and keep `L4` `Unknown` while `CZ-03` surge is unmodelled. |
 | 20 Aviation | Turn tasks and dependencies, slot windows, de-icing applications, holdover floors, stand spans and surface pulses | Delay `T-417` catering `+9` (no change) then fuel `+6` (`CTOT +11`, breach); queue `DEP-522` `+4 min` past its `35 min` floor; fit `ARR-731` on `G-B05` only; `T-438` shows `TOBT Unknown`. |
+| 21 Markdown | Store on-hand, BOPIS ringfences, display minimums, RFID audit ages, sibling cannibalisation and transfer costs in EUR | Compare `Reallocate 140u` (`10,872 EUR`) against `Clearance -30%` (`8,688 EUR` after `-1,680` cannibalisation and `-944` return surge); withhold `STR-04` (`47 d` RFID) as `Unknown`. |
+| 22 FinOps | Pod SM compute, 80 GB HBM KV-cache watermarks, PTU spillover EUR/h, p95 TTFT ms and regional Scope-2 gCO2/kWh | Diagnose `POD-DE01` `96%` KV-cache roof at `54%` SM; shift batch to `SE-Central` (`-1,428 EUR/h`, `-89.1%` Scope-2, `285 ms` TTFT); keep `POD-SE04` `Unknown` while `PDU-SE04` is silent. |
 
 **Planning baseline · 2026-12-17 · gallery build and platform probes under [D22](DECISIONS.md)**
 
@@ -162,6 +184,8 @@ The user approved 01–12 and subsequently requested 13 through 15 on 2026-12-17
 | 18 | Telecoms | Network operations, Enterprise SLA | RAN performance lead |
 | 19 | Insurance and specialty risk | Underwriting, Reinsurance | Chief Underwriting Officer |
 | 20 | Aviation and ground operations | Ground operations, Slot management | Hub turnaround coordinator |
+| 21 | Retail | Merchandising, Supply chain | VP Merchandising |
+| 22 | Technology and cloud | AI platform, FinOps | VP AI Platform |
 
 Manufacturing includes food and chemicals when browsing the parent industry. Healthcare concerns aggregate capacity only. Defence covers fictional non-combat supply support (11) and civil resilience (13). In [Palafabric](experiences/13-palafabric.md), war and hybrid disruption are exercise context only. Investigate contradictory public-service notices and review a session-only tabletop response brief. No real monitoring, operational intelligence or response, attribution, detection methods, cyber techniques, infrastructure vulnerabilities or external action. No clinical advice, personal records, weapons, targeting, investment advice, trading or remote control. No underwriting, pricing or claims advice for a real cedant (19) and no flight dispatch, de-icing or air traffic instruction (20). Customer inspirations are internal provenance only, not screen copy. See [D13–D15 and D19–D20](DECISIONS.md).
 

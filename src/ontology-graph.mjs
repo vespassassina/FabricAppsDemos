@@ -96,6 +96,20 @@ const SPECS = {
       tri(ent('Turn', r.Turn, r.Turn, unknown), 'runs', ent('Task', r.Task, r.Task, unknown)),
     ];
   } },
+  '21': { types: ['Style', 'Store', 'Move'], rows: r => {
+    const unknown = silent(r.ExportableUnits) || r.AuditState === 'Unknown';
+    return [
+      tri(ent('Style', r.Style), 'stocked at', ent('Store', r.Store, r.Store, unknown)),
+      tri(ent('Store', r.Store, r.Store, unknown), 'evaluated in', ent('Move', r.Move)),
+    ];
+  } },
+  '22': { types: ['Region', 'Pod', 'Workload'], rows: r => {
+    const unknown = silent(r.KvCachePct) || r.Status === 'Unknown';
+    return [
+      tri(ent('Region', r.Region), 'powers', ent('Pod', r.Pod, r.Pod, unknown)),
+      tri(ent('Pod', r.Pod, r.Pod, unknown), 'serves', ent('Workload', r.Workload, r.Workload, unknown)),
+    ];
+  } },
 };
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

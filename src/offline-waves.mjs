@@ -2,7 +2,7 @@
 // small control strip (Play, Step wave, Wave slider). No network, no clock, no randomness: the same
 // (id, wave) always yields the same frame, and named silent assets stay silent or unknown in every wave.
 
-export const STREAMING_EXPERIENCE_IDS = Object.freeze(['04', '08', '09', '16', '18', '20']);
+export const STREAMING_EXPERIENCE_IDS = Object.freeze(['04', '08', '09', '16', '18', '20', '22']);
 export const OFFLINE_WAVE_COUNT = 10;
 export const OFFLINE_REPLAY_BADGE = 'Recorded replay (offline) · Synthetic · Not connected to Fabric';
 
@@ -91,6 +91,7 @@ const WAVE_DOMAINS = {
   '16': { domain: 'grid', metric: 'load_pct', unit: 'pct', lo: 38, hi: 91, live: ['SUB-N', 'SUB-C', 'FDR-01', 'FDR-02', 'FDR-03', 'FDR-04', 'FDR-05', 'TX-N2'], silent: ['F-14', 'FDR-06'] },
   '18': { domain: 'telecom', metric: 'latency_ms', unit: 'ms', lo: 6, hi: 34, live: ['CORE-N', 'AGG-W', 'GNB-01', 'GNB-02', 'GNB-03', 'GNB-04', 'GNB-05', 'GNB-06', 'GNB-07', 'GNB-08'], silent: ['MW-409', 'GNB-09'] },
   '20': { domain: 'aviation', metric: 'turnaround_min', unit: 'min', lo: 18, hi: 47, live: ['G-A01', 'G-A02', 'G-A03', 'G-A04', 'G-A05', 'G-A06', 'G-B01', 'G-B02', 'G-B03', 'G-B04', 'G-B05', 'PAD-W1'], silent: ['GSE-FUEL-07'] },
+  '22': { domain: 'finops', metric: 'kv_cache_pct', unit: 'pct', lo: 44, hi: 97, live: ['POD-DE01', 'POD-DE02', 'POD-SE03', 'COOL-DE1', 'COOL-SE1', 'PTU-DE', 'PTU-SE'], silent: ['PDU-SE04'] },
 };
 
 function waveFrame(id, wave) {

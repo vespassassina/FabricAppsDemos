@@ -332,17 +332,17 @@ class HrTests(Contract, unittest.TestCase):
 
     def test_decision_figures_recompute_from_components(self):
         d = self.data()
-        dm = {r["dept_key"]: r for r in d.dicts("hr_dept_month") if r["month"] == "2026-12"}
+        dm = {(r["month"], r["dept_key"]): r for r in d.dicts("hr_dept_month")}
         for r in d.table("decision"):
             if r[4] == "overtime_hours_per_fte" and r[2] != "All divisions":
-                row = dm[re.search(r"D\d\d", r[9]).group(0)]
+                row = dm[(r[1], re.search(r"D\d\d", r[9]).group(0))]
                 self.assertAlmostEqual(r[6], row["overtime_hours"] / row["fte"], places=6)
                 self.assertGreater(r[7], r[6])
             if r[4] == "staffing_cost" and r[2] != "All divisions":
-                row = dm[re.search(r"D\d\d", r[9]).group(0)]
+                row = dm[(r[1], re.search(r"D\d\d", r[9]).group(0))]
                 minor = row["base_pay_minor"] + row["overtime_pay_minor"] + row["allowance_minor"]
                 self.assertAlmostEqual(r[6], minor / 100.0, places=2)
-        self.assertEqual({r[1] for r in d.table("decision")}, {"2026-12"})
+        self.assertEqual({r[1] for r in d.table("decision")}, {"2026-12", "2026-11"})
 
 
 # ---------------------------------------------------------------- hospital
@@ -486,14 +486,17 @@ class HospitalTests(Contract, unittest.TestCase):
 
     def test_unknown_at_cut_has_no_decision_row_and_zero_denominators_are_unavailable(self):
         d = self.data()
-        known_at_cut = {r["ward_key"] for r in d.dicts("hospital_census_revision")
-                        if r["hour"] == 468 and r["revision_no"] == 0 and r["recorded_hour"] <= 470}
+        cuts = {"2026-03-21 12:00": (468, 470), "2026-03-21 00:00": (456, 458), "2026-03-19 12:00": (420, 422)}
         missing_at_cut = {m["ward_key"] for m in d.dicts("hospital_census_missing") if m["hour"] == 468}
         self.assertTrue(missing_at_cut)
         for r in d.table("decision"):
+            hour, known_limit = cuts[r[1]]
+            known_at_cut = {rev["ward_key"] for rev in d.dicts("hospital_census_revision")
+                            if rev["hour"] == hour and rev["revision_no"] == 0 and rev["recorded_hour"] <= known_limit}
+            missing_for_hour = {m["ward_key"] for m in d.dicts("hospital_census_missing") if m["hour"] == hour}
             key = "W" + re.search(r"(\d\d)$", r[3]).group(1)
             self.assertIn(key, known_at_cut, r[3])
-            self.assertNotIn(key, missing_at_cut)
+            self.assertNotIn(key, missing_for_hour)
             self.assertTrue(r[6] == r[6] and r[7] == r[7])
         self.assertTrue(all(isinstance(r[6], float) for r in d.table("decision")))
 

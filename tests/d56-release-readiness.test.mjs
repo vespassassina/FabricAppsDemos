@@ -67,24 +67,24 @@ function makeDemoInput(code, overrides = {}) {
 
 // --- R01: 20-experience catalogue, taxonomy counts, and isolated 21st-entry extension ---
 
-test('R01: shipped catalogue validates 20 distinct experiences and exact lens/taxonomy counts', () => {
-  assert.equal(validateCatalogueRegistry(catalogue), 20);
+test('R01: shipped catalogue validates 22 distinct experiences and exact lens/taxonomy counts', () => {
+  assert.equal(validateCatalogueRegistry(catalogue), 22);
   assert.deepEqual(
     catalogue.map(e => e.id),
-    Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0')),
+    Array.from({ length: 22 }, (_, i) => String(i + 1).padStart(2, '0')),
   );
-  assert.equal(new Set(catalogue.map(e => e.slug)).size, 20);
-  assert.equal(new Set(catalogue.map(e => e.title)).size, 20);
+  assert.equal(new Set(catalogue.map(e => e.slug)).size, 22);
+  assert.equal(new Set(catalogue.map(e => e.title)).size, 22);
 
   const lensCounts = Object.fromEntries(
     missionLenses.map(lens => [lens.id, catalogue.filter(lens.match).length]),
   );
   assert.deepEqual(lensCounts, {
-    all: 20,
-    streams: 6,
-    ontology: 12,
-    commercial: 5,
-    critical: 8,
+    all: 22,
+    streams: 7,
+    ontology: 14,
+    commercial: 6,
+    critical: 9,
     rehearsal: 2,
   });
 
@@ -104,9 +104,9 @@ test('R01: shipped catalogue validates 20 distinct experiences and exact lens/ta
   }
 });
 
-test('R01: stages a valid 21st test entry without touching 01-20, rejects duplicates, and preserves shipped 20', () => {
-  const candidate21 = {
-    id: '21',
+test('R01: stages a valid 23rd test entry without touching 01-22, rejects duplicates, and preserves shipped 22', () => {
+  const candidate23 = {
+    id: '23',
     slug: 'port-berth-allocation',
     title: 'Port Berth Allocation',
     industry: 'Logistics',
@@ -119,50 +119,50 @@ test('R01: stages a valid 21st test entry without touching 01-20, rejects duplic
     guide: {
       decision: 'Allocate deep-draft container vessels from verified tidal clearance rather than scheduled arrival alone.',
       steps: ['Inspect berth tidal clearance', 'Compare quay crane contention', 'Export harbour brief'],
-      components: 'Synthetic berth telemetry in F21_Facts, 21 Measures Direct Lake and 21 Analyst.',
+      components: 'Synthetic berth telemetry in F23_Facts, 23 Measures Direct Lake and 23 Analyst.',
       challenge: '<p>Challenge scheduled arrival slots when low-water tidal windows restrict usable berth draft.</p>',
       terms: 'Usable draft excludes berths under quay crane maintenance lockout.',
       questions: ['Which container berth has the largest verified tidal margin?'],
     },
   };
 
-  const staged21 = [...catalogue, candidate21];
-  assert.equal(validateCatalogueRegistry(staged21), 21);
-  assert.deepEqual(resolveRoute(staged21, '#/port-berth-allocation/explore'), {
+  const staged23 = [...catalogue, candidate23];
+  assert.equal(validateCatalogueRegistry(staged23), 23);
+  assert.deepEqual(resolveRoute(staged23, '#/port-berth-allocation/explore'), {
     view: 'explore',
-    entry: candidate21,
+    entry: candidate23,
   });
-  assert.deepEqual(resolveRoute(staged21, '#/port-berth-allocation/guide'), {
+  assert.deepEqual(resolveRoute(staged23, '#/port-berth-allocation/guide'), {
     view: 'guide',
-    entry: candidate21,
+    entry: candidate23,
   });
   assert.deepEqual(
-    filterCatalogue(staged21, { search: 'tidal draft' }).map(e => e.id),
-    ['21'],
+    filterCatalogue(staged23, { search: 'tidal draft' }).map(e => e.id),
+    ['23'],
   );
-  assert.equal(staged21.filter(missionLenses.find(l => l.id === 'ontology').match).length, 13);
+  assert.equal(staged23.filter(missionLenses.find(l => l.id === 'ontology').match).length, 15);
 
-  const heroHtml = renderExperienceHero(candidate21, 'explore', { reportLabel: 'Clearance', detailLabel: 'Berths' });
+  const heroHtml = renderExperienceHero(candidate23, 'explore', { reportLabel: 'Clearance', detailLabel: 'Berths' });
   assert.match(heroHtml, /Port Berth Allocation/);
   assert.match(heroHtml, /#\/port-berth-allocation\/report/);
-  assert.match(guidePipelineSvg(candidate21), /EXP-21/);
+  assert.match(guidePipelineSvg(candidate23), /EXP-23/);
 
   // Reject duplicate IDs, duplicate slugs, invalid IDs and malformed entries.
   assert.throws(
-    () => validateCatalogueRegistry([...catalogue, { ...candidate21, id: '03' }]),
+    () => validateCatalogueRegistry([...catalogue, { ...candidate23, id: '03' }]),
     /Duplicate experience id: 03/,
   );
   assert.throws(
-    () => validateCatalogueRegistry([...catalogue, { ...candidate21, slug: catalogue[3].slug }]),
+    () => validateCatalogueRegistry([...catalogue, { ...candidate23, slug: catalogue[3].slug }]),
     new RegExp(`Duplicate experience slug: ${catalogue[3].slug}`),
   );
   assert.throws(
-    () => validateCatalogueRegistry([...catalogue, { ...candidate21, id: '00' }]),
+    () => validateCatalogueRegistry([...catalogue, { ...candidate23, id: '00' }]),
     /Invalid experience id: 00/,
   );
 
-  // Shipped public catalogue remains strictly 18 experiences with no 21st entry leaked.
-  assert.equal(catalogue.length, 20);
+  // Shipped public catalogue remains strictly 22 experiences with no 23rd entry leaked.
+  assert.equal(catalogue.length, 22);
   assert.equal(resolveRoute(catalogue, '#/port-berth-allocation/explore').view, 'not-found');
 });
 

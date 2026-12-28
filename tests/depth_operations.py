@@ -399,7 +399,8 @@ class Test04(Contract, unittest.TestCase):
             return sum(1 for h in hb if h["line_id"] == line and lo <= epoch(h["event_ts"]) < hi)
         self.assertEqual(beats("line-c", sid_c), 480)
         self.assertEqual(beats("line-d", sid_d), 120)
-        dec = {(r["entity"], r["metric"]): r for r in dicts(self.table("decision"))}
+        dec = {(r["entity"], r["metric"]): r for r in dicts(self.table("decision"))
+               if r["period"] == self.TARGET[0]}
         good_d = dec[("line-d", "Good units")]
         self.assertIsNone(good_d["scenario"])
         self.assertIsNotNone(dec[("line-c", "Good units")]["scenario"])
@@ -438,7 +439,8 @@ class Test04(Contract, unittest.TestCase):
             self.assertAlmostEqual(a * p * q, s["good_units"] * s["ideal_seconds"] / (s["planned_minutes"] * 60.0), places=9)
             self.assertEqual(s["good_units"], s["total_units"] - s["rejected_units"])
             self.assertLessEqual(p, 1.0)
-        dec = {(r["entity"], r["metric"]): r for r in dicts(self.table("decision"))}
+        dec = {(r["entity"], r["metric"]): r for r in dicts(self.table("decision"))
+               if r["period"] == self.TARGET[0]}
         for line in ("line-a", "line-b", "line-c", "line-e", "line-f"):
             plan = dec[(line, "Good units")]["baseline"]
             good = dec[(line, "Good units")]["scenario"]

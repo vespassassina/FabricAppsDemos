@@ -111,4 +111,28 @@ const turnTasks = [...AVIATION_SEED.turns.find(t => t.turnId === 'T-417').tasks.
   ['T-438', 'fuel', AVIATION_SEED.turns.find(t => t.turnId === 'T-438').standId, 18, null, 'Silent']];
 seed('20','turnaround task and equipment state',turnTasks,
   'Zero-Slack Tasks','CALCULATE ( COUNTROWS ( @ ), @[SlackMin] = 0 )');
+seed('21','merchandising move and store inventory allocation',[
+  ['Hold','STR-01','SKU-8840',220,30,190,3840,'Verified'],
+  ['Hold','STR-02','SKU-8840',14,8,6,1920,'Verified'],
+  ['Hold','STR-03','SKU-8840',9,10,0,1432,'Verified'],
+  ['Hold','STR-04','SKU-8840',18,9,null,0,'Unknown'],
+  ['Clearance -30%','STR-01','SKU-8840',220,30,190,5632,'Verified'],
+  ['Clearance -30%','STR-02','SKU-8840',14,8,6,1760,'Verified'],
+  ['Clearance -30%','STR-03','SKU-8840',9,10,0,1296,'Verified'],
+  ['Clearance -30%','STR-04','SKU-8840',18,9,null,0,'Unknown'],
+  ['Reallocate 140u','STR-01','SKU-8840',220,30,50,3640,'Verified'],
+  ['Reallocate 140u','STR-02','SKU-8840',94,8,86,4200,'Verified'],
+  ['Reallocate 140u','STR-03','SKU-8840',69,10,59,3032,'Verified'],
+  ['Reallocate 140u','STR-04','SKU-8840',18,9,null,0,'Unknown'],
+], 'Realised Net Margin EUR','IF ( HASONEVALUE ( @[Move] ), SUM ( @[NetMarginEur] ), BLANK ( ) )');
+seed('22','routing policy and liquid-cooled GPU pod',[
+  ['Pin DE-West','DE-West','POD-DE01','WL-RAG',14800,96,168,380,1120,'KV-Roof'],
+  ['Pin DE-West','DE-West','POD-DE02','WL-COPILOT',9200,88,164,380,644,'Spillover'],
+  ['Pin DE-West','SE-Central','POD-SE03','WL-BATCH',6400,42,118,28,0,'Nominal'],
+  ['Pin DE-West','SE-Central','POD-SE04','WL-EVAL',0,null,null,28,0,'Unknown'],
+  ['Shift SE-Central','DE-West','POD-DE01','WL-COPILOT',9600,68,142,380,216,'Nominal'],
+  ['Shift SE-Central','DE-West','POD-DE02','WL-RAG',7400,54,118,380,120,'Nominal'],
+  ['Shift SE-Central','SE-Central','POD-SE03','WL-BATCH',13400,79,162,28,0,'Nominal'],
+  ['Shift SE-Central','SE-Central','POD-SE04','WL-EVAL',0,null,null,28,0,'Unknown'],
+], 'Hourly Spillover EUR','IF ( HASONEVALUE ( @[Policy] ), SUM ( @[SpilloverEur] ), BLANK ( ) )');
 export default data;

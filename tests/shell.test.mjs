@@ -22,7 +22,7 @@ try {
 // Verify catalogue is a named export and is an array
 test('catalogue is a static array exported from catalogue.mjs', () => {
   assert.ok(Array.isArray(catalogue), 'catalogue must be an array');
-  assert.equal(catalogue.length, 20, 'catalogue must have exactly 20 entries');
+  assert.equal(catalogue.length, 22, 'catalogue must have exactly 22 entries');
 });
 
 test('all catalogue entries have required fields with correct types', () => {
@@ -56,15 +56,15 @@ test('all catalogue entries have required fields with correct types', () => {
   }
 });
 
-test('catalogue ids are 01 through 20 in order', () => {
+test('catalogue ids are 01 through 22 in order', () => {
   const ids = catalogue.map(e => e.id);
-  const expected = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0'));
-  assert.deepEqual(ids, expected, 'ids must be 01-20 in order');
+  const expected = Array.from({ length: 22 }, (_, i) => String(i + 1).padStart(2, '0'));
+  assert.deepEqual(ids, expected, 'ids must be 01-22 in order');
 });
 
 test('all catalogue slugs are unique and non-empty', () => {
   const slugs = catalogue.map(e => e.slug);
-  assert.equal(new Set(slugs).size, 20, 'all slugs must be unique');
+  assert.equal(new Set(slugs).size, 22, 'all slugs must be unique');
   for (const slug of slugs) {
     assert.ok(slug.length > 0, 'slug must be non-empty');
     assert.match(slug, /^[a-z0-9-]+$/, 'slug must be lowercase alphanumeric and dashes only');
@@ -144,8 +144,8 @@ test('all catalogue guide objects have required sections', () => {
   }
 });
 
-test('catalogue ontology set matches spec: true for 03,05,07,08,09,11,13,16,17,18,19,20 only', () => {
-  const withOntology = new Set(['03', '05', '07', '08', '09', '11', '13', '16', '17', '18', '19', '20']);
+test('catalogue ontology set matches spec: true for 03,05,07,08,09,11,13,16,17,18,19,20,21,22 only', () => {
+  const withOntology = new Set(['03', '05', '07', '08', '09', '11', '13', '16', '17', '18', '19', '20', '21', '22']);
   for (const entry of catalogue) {
     if (withOntology.has(entry.id)) {
       assert.equal(entry.ontology, true, `${entry.id} must have ontology:true`);
@@ -160,7 +160,7 @@ test('filterCatalogue function exists and accepts correct parameters', () => {
   // Test with empty options (all entries)
   const result = filterCatalogue(catalogue, {});
   assert.ok(Array.isArray(result), 'filterCatalogue must return an array');
-  assert.equal(result.length, 20, 'filterCatalogue with empty options must return all entries');
+  assert.equal(result.length, 22, 'filterCatalogue with empty options must return all entries');
   // Verify order preserved
   for (let i = 0; i < result.length; i++) {
     assert.equal(result[i].id, catalogue[i].id, `order must be preserved at index ${i}`);
@@ -429,16 +429,16 @@ test('No literal endpoints or customer identifiers in all 20 real guides', () =>
   }
 });
 
-test('Exact ontology set across all 20 entries', () => {
+test('Exact ontology set across all 22 entries', () => {
   const counts = { true: 0, false: 0 };
   for (const entry of catalogue) {
     counts[entry.ontology]++;
   }
-  assert.equal(counts.true, 12, 'exactly 12 entries should have ontology:true');
+  assert.equal(counts.true, 14, 'exactly 14 entries should have ontology:true');
   assert.equal(counts.false, 8, 'exactly 8 entries should have ontology:false');
 
   // Verify exact set
   const withOntology = catalogue.filter(e => e.ontology).map(e => e.id).sort();
-  const expected = ['03', '05', '07', '08', '09', '11', '13', '16', '17', '18', '19', '20'].sort();
-  assert.deepEqual(withOntology, expected, 'ontology:true entries must be exactly 03,05,07,08,09,11,13,16,17,18,19,20');
+  const expected = ['03', '05', '07', '08', '09', '11', '13', '16', '17', '18', '19', '20', '21', '22'].sort();
+  assert.deepEqual(withOntology, expected, 'ontology:true entries must be exactly 03,05,07,08,09,11,13,16,17,18,19,20,21,22');
 });

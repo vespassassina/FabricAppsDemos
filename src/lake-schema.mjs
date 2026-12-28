@@ -19,6 +19,8 @@ export const schemas = {
   '18': ['Slices', 'Window:s Sector:s Span:s SinrDeciDB? SpanUtil Bin4ms Bin8ms Bin16ms Maint:s BreachMin', 10],
   '19': ['Occurrences', 'Clause:s Occurrence:s Layer:s NetSubjectK CededK Status:s', 20],
   '20': ['Tasks', 'Turn:s Task:s Stand:s DurationMin SlackMin? GseState:s', 10],
+  '21': ['Allocations', 'Move:s Store:s Style:s OnHand Ringfence ExportableUnits? NetMarginEur AuditState:s', 12],
+  '22': ['Clusters', 'Policy:s Region:s Pod:s Workload:s ActiveTokK KvCachePct? PowerKW? CarbonGPerKWh SpilloverEur Status:s', 8],
 };
 
 export function columns(id) {

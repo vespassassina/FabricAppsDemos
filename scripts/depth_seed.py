@@ -17,7 +17,7 @@ import re
 PREFIX = 'depth_v1_'
 NAME = re.compile(r'[a-z][a-z0-9_]{0,59}', re.ASCII)
 COLUMN = re.compile(r'([a-z][a-z0-9_]{0,59}) (long|double|string)', re.ASCII)
-CODE = re.compile(r'(0[1-9]|1[0-9]|20)', re.ASCII)
+CODE = re.compile(r'(0[1-9]|1[0-9]|2[0-2])', re.ASCII)
 DECISION_SCHEMA = ('ordinal long,period string,segment string,entity string,metric string,'
                    'unit string,baseline double,scenario double,evidence string,sourcekey string')
 MAX_TABLES = 32
@@ -100,7 +100,7 @@ import pathlib
 import time
 import uuid
 
-GALLERY_CODES = [f'{i:02}' for i in range(1, 21)]
+GALLERY_CODES = [f'{i:02}' for i in range(1, 23)]
 MAX_MODULE_BYTES = 1_000_000
 
 
@@ -109,7 +109,7 @@ def sources(root, codes):
     found = {}
     for code in codes:
         if not CODE.fullmatch(code):
-            raise ValueError(f'Invalid code {code!r}. Use 01 to 20.')
+            raise ValueError(f'Invalid code {code!r}. Use 01 to 22.')
         path = pathlib.Path(root) / 'fabric' / 'generators' / f'depth_{code}.py'
         if not path.is_file() or path.stat().st_size > MAX_MODULE_BYTES:
             raise ValueError(f'Generator missing or too large: {path.name}.')

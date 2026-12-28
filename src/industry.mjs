@@ -18,6 +18,96 @@ import { parseScenarioQuery } from './url-state.mjs';
 
 export { downloadSafeCsv, serializeSafeCsv };
 
+const BRIEFING_GUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const cleanMdText = val => String(val ?? '')
+  .replace(/\u2014/g, '-')
+  .replace(BRIEFING_GUID_RE, '<redacted-id>')
+  .replace(/[\r\n|]+/g, ' ')
+  .trim();
+
+// D80c pure executive briefing serializer: UTF-8 Markdown with provenance, KPIs, and Unknown-safe Decision rows.
+export function serializeBriefingMarkdown({
+  entry,
+  surface = 'Executive Board',
+  period = '',
+  source = 'Synthetic snapshot',
+  kpis = [],
+  findings = [],
+  decisionRows = [],
+  guardrails = [],
+} = {}) {
+  const id = cleanMdText(entry?.id ?? '00');
+  const title = cleanMdText(entry?.title ?? 'Fabric Experience');
+  const lines = [
+    `# ${id} ${title} - ${cleanMdText(surface)}`,
+    '',
+    `- **Experience ID:** ${id}`,
+    `- **Industry & Persona:** ${cleanMdText(entry?.industry ?? 'Enterprise')} · ${cleanMdText(entry?.persona ?? 'Decision Owner')}`,
+    `- **Period / Slice:** ${cleanMdText(period || 'Current snapshot')}`,
+    `- **Provenance:** ${cleanMdText(source)}`,
+    '- **Data Classification:** Synthetic data in Microsoft Fabric · Read-only executive briefing',
+  ];
+
+  if (Array.isArray(kpis) && kpis.length) {
+    lines.push('', '## Summary KPIs', '', '| KPI | Value | Detail |', '| --- | --- | --- |');
+    for (const kpi of kpis) {
+      lines.push(`| ${cleanMdText(kpi.label)} | ${cleanMdText(kpi.value)} | ${cleanMdText(kpi.detail ?? '')} |`);
+    }
+  }
+
+  if (Array.isArray(findings) && findings.length) {
+    lines.push('', '## Key Analytical Findings', '');
+    for (const f of findings) {
+      if (f) lines.push(`- ${cleanMdText(f)}`);
+    }
+  }
+
+  if (Array.isArray(decisionRows) && decisionRows.length) {
+    lines.push(
+      '',
+      '## Ranked Scenario Variances',
+      '',
+      '| Period | Segment | Entity | Metric | Baseline | Scenario | Gap | Evidence |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    );
+    for (const row of decisionRows.slice(0, 16)) {
+      const cmp = formatComparison(row);
+      lines.push(
+        `| ${cleanMdText(row.period)} | ${cleanMdText(row.segment)} | ${cleanMdText(row.entity)} | ${cleanMdText(row.metric)} | ${cleanMdText(cmp.baseline)} | ${cleanMdText(cmp.scenario)} | ${cleanMdText(cmp.gap)} | ${cleanMdText(row.evidence)} |`,
+      );
+    }
+  }
+
+  const rules = Array.isArray(guardrails) && guardrails.length
+    ? guardrails
+    : [
+      'Unknown, silent sensor, unverified, and <5 suppressed cells stay explicit and are never coerced to 0.',
+      'Zero tenant identifiers, credentials, or operational writebacks are included in this briefing.',
+    ];
+  lines.push('', '## Governance & Provenance Guardrails', '');
+  for (const r of rules) lines.push(`- ${cleanMdText(r)}`);
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function downloadBriefingMarkdown(filename, markdown) {
+  if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL?.createObjectURL !== 'function') {
+    return false;
+  }
+  const safeName = String(filename ?? 'executive-briefing.md').replace(/[^A-Za-z0-9._-]+/g, '-');
+  const blob = new Blob([String(markdown ?? '')], { type: 'text/markdown;charset=utf-8' });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = safeName.endsWith('.md') ? safeName : `${safeName}.md`;
+  a.rel = 'noopener';
+  document.body?.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL?.(href), 0);
+  return true;
+}
+
 function makeDomEl(tag, attrs = {}, text = '') {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -531,45 +621,116 @@ export async function mountBoard(host, entry, model, options = {}) {
 
   const metricSet = [...new Set(decisionRows.map(r => r.metric))];
   const periodSet = [...new Set(decisionRows.map(r => r.period))];
+  const visualCount = entry.id === '01' ? 16 : 15;
   const kpiStrip = makeDomEl('div', { class: 'ip-board-kpis', role: 'region', 'aria-label': 'Board summary KPIs' });
   const kpiSpecs = [
     [reportName, reportRes.period, reportRes.finding],
     [detailName, `${detailRes.rows.length} evidence rows`, detailRes.finding],
     ['Scenario Depth', decisionRows.length ? `${metricSet.length} metrics · ${periodSet.length} periods` : 'Direct Lake', `${decisionRows.length} Decision records · ${model.source}`],
-    ['Power BI PBIR Pack', '3 pages · 15 visuals', `${entry.id}_Report · PBIR v4.0`],
+    ['Power BI PBIR Pack', `3 pages · ${visualCount} visuals`, `${entry.id}_Report · PBIR v4.0`],
   ];
+  const kpiCards = [];
   for (const [label, val, sub] of kpiSpecs) {
+    const valEl = makeDomEl('strong', { class: 'ip-board-kpi-val' }, val);
+    const subEl = makeDomEl('small', { class: 'ip-board-kpi-sub' }, sub);
     const card = makeDomEl('div', { class: 'ip-board-kpi' });
     card.append(
       makeDomEl('span', { class: 'ip-board-kpi-label' }, label),
-      makeDomEl('strong', { class: 'ip-board-kpi-val' }, val),
-      makeDomEl('small', { class: 'ip-board-kpi-sub' }, sub),
+      valEl,
+      subEl,
     );
+    kpiCards.push({ valEl, subEl });
     kpiStrip.append(card);
   }
-  root.append(kpiStrip);
+  const boardToolbar = makeDomEl('div', { class: 'ip-board-toolbar chips', role: 'toolbar', 'aria-label': 'Executive briefing actions' });
+  const exportMdBtn = makeDomEl('button', {
+    type: 'button',
+    class: 'chip ip-export-briefing-btn',
+    'data-export-briefing': entry.id,
+  }, 'Export Briefing (.md)');
+  let latestReportRes = reportRes;
+  let latestDetailRes = detailRes;
+  bindEvent(exportMdBtn, 'click', () => {
+    const md = serializeBriefingMarkdown({
+      entry,
+      surface: 'Executive Board',
+      period: latestReportRes.period || reportState.join(' · '),
+      source: model.source,
+      kpis: [
+        { label: reportName, value: kpiCards[0]?.valEl.textContent ?? latestReportRes.period, detail: kpiCards[0]?.subEl.textContent ?? latestReportRes.finding },
+        { label: detailName, value: kpiCards[1]?.valEl.textContent ?? `${latestDetailRes.rows.length} rows`, detail: kpiCards[1]?.subEl.textContent ?? latestDetailRes.finding },
+        { label: 'Scenario Depth', value: kpiCards[2]?.valEl.textContent ?? 'Direct Lake', detail: kpiCards[2]?.subEl.textContent ?? '' },
+        { label: 'Power BI PBIR Pack', value: `3 pages · ${visualCount} visuals`, detail: `${entry.id}_Report · PBIR v4.0` },
+      ],
+      findings: [latestReportRes.finding, latestDetailRes.finding],
+      decisionRows,
+    });
+    downloadBriefingMarkdown(`fabric-demo-${entry.id}-executive-briefing.md`, md);
+    exportMdBtn.textContent = 'Exported Briefing ✓';
+  });
+  boardToolbar.append(exportMdBtn);
+  root.append(boardToolbar, kpiStrip);
 
   const grid = makeDomEl('div', { class: 'ip-board-grid' });
-  const buildPanel = (kind, title, res, href) => {
+  const buildPanel = (kind, title, initialRes, href, spec, controls, state, kpiIdx) => {
     const panel = makeDomEl('article', { class: 'ip-board-panel', 'data-board-panel': kind });
     const head = makeDomEl('div', { class: 'ip-board-panel-head' });
     head.append(
       makeDomEl('h2', { class: 'ip-board-panel-title' }, `${kind === 'report' ? 'Report' : 'Detail'} · ${title}`),
       makeDomEl('a', { class: 'chip', href }, `Open ${title} →`),
     );
+    const slicerBar = makeDomEl('div', { class: 'ip-board-slicers', role: 'group', 'aria-label': `${title} slicers` });
+    const findingStrong = makeDomEl('strong', {}, initialRes.finding);
+    const findingSmall = makeDomEl('small', {}, `${model.source} · ${initialRes.period}`);
     const finding = makeDomEl('p', { class: 'ip-board-finding' });
-    finding.append(
-      makeDomEl('strong', {}, res.finding),
-      makeDomEl('small', {}, `${model.source} · ${res.period}`),
-    );
+    finding.append(findingStrong, findingSmall);
     const fig = makeDomEl('figure', { class: 'ip-fig' });
-    fig.innerHTML = res.svg;
-    panel.append(head, finding, fig);
+    fig.innerHTML = initialRes.svg;
+
+    let runSeq = 0;
+    controls.forEach((ctl, idx) => {
+      const wrap = makeDomEl('label', { class: 'ip-board-slicer-lbl' });
+      wrap.append(makeDomEl('span', {}, ctl.label));
+      const sel = makeDomEl('select', {
+        'aria-label': `${title} ${ctl.label}`,
+        'data-board-slicer': kind,
+        'data-slicer-index': String(idx),
+      });
+      for (const opt of ctl.options) sel.append(new Option(opt, opt));
+      sel.value = state[idx];
+      bindEvent(sel, 'change', async () => {
+        state[idx] = sel.value;
+        const seq = ++runSeq;
+        try {
+          const nextRes = await spec.run(model, state);
+          if (seq !== runSeq) return;
+          findingStrong.textContent = nextRes.finding;
+          findingSmall.textContent = `${model.source} · ${nextRes.period}`;
+          fig.innerHTML = nextRes.svg;
+          applySvgScaleFloor(fig);
+          if (kpiIdx === 0) {
+            latestReportRes = nextRes;
+            kpiCards[0].valEl.textContent = nextRes.period;
+            kpiCards[0].subEl.textContent = nextRes.finding;
+          } else if (kpiIdx === 1) {
+            latestDetailRes = nextRes;
+            kpiCards[1].valEl.textContent = `${nextRes.rows.length} evidence rows`;
+            kpiCards[1].subEl.textContent = nextRes.finding;
+          }
+        } catch {
+          // Preserve prior valid visual if an async refresh fails.
+        }
+      });
+      wrap.append(sel);
+      slicerBar.append(wrap);
+    });
+
+    panel.append(head, ...(controls.length ? [slicerBar] : []), finding, fig);
     return panel;
   };
   grid.append(
-    buildPanel('report', reportName, reportRes, `#/${entry.slug}/report`),
-    buildPanel('detail', detailName, detailRes, `#/${entry.slug}/detail`),
+    buildPanel('report', reportName, reportRes, `#/${entry.slug}/report`, reportSpec, reportControls, reportState, 0),
+    buildPanel('detail', detailName, detailRes, `#/${entry.slug}/detail`, detailSpec, detailControls, detailState, 1),
   );
   root.append(grid);
 
@@ -596,12 +757,12 @@ export async function mountBoard(host, entry, model, options = {}) {
       if (!ranked.some(r => r.ordinal === selectedOrdinal)) selectedOrdinal = ranked[0]?.ordinal ?? decisionRows[0].ordinal;
 
       decControls.replaceChildren();
-      const metricSel = makeDomEl('select', { 'aria-label': 'Board scenario metric' });
+      const metricSel = makeDomEl('select', { 'aria-label': 'Board scenario metric', 'data-board-slicer': 'metric' });
       for (const m of view.metrics) metricSel.append(new Option(m.label, m.key));
       metricSel.value = view.metric.key;
       bindEvent(metricSel, 'change', () => { pick = { metric: metricSel.value, period: pick.period }; paintDecision(); });
 
-      const periodSel = makeDomEl('select', { 'aria-label': 'Board scenario period' });
+      const periodSel = makeDomEl('select', { 'aria-label': 'Board scenario period', 'data-board-slicer': 'period' });
       for (const p of view.periods) periodSel.append(new Option(p, p));
       periodSel.value = view.period;
       bindEvent(periodSel, 'change', () => { pick = { ...pick, period: periodSel.value }; paintDecision(); });
@@ -686,9 +847,17 @@ export async function mountBoard(host, entry, model, options = {}) {
       class: 'chip ip-pbi-link',
       target: '_blank',
       rel: 'noopener noreferrer',
+      'data-open-pbi-report': entry.id,
     }, 'Open in Power BI ↗'));
   } else {
-    pbiHead.append(makeDomEl('span', { class: 'chip' }, 'PBIR v4.0 · 3 pages · 15 visuals'));
+    pbiHead.append(
+      makeDomEl('span', { class: 'chip' }, `PBIR v4.0 · 3 pages · ${visualCount} visuals`),
+      makeDomEl('a', {
+        href: `#/${entry.slug}/report`,
+        class: 'chip ip-pbi-link',
+        'data-open-pbi-report': entry.id,
+      }, 'Open Report Surface →'),
+    );
   }
 
   const pbiPages = [

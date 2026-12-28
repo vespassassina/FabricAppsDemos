@@ -122,65 +122,72 @@ def _reference(claims):
 
 
 def _decision(versions):
-    k1, k2 = CUTS[0][2], CUTS[1][2]
-    period = _label(k2)
-    s1, s2 = _state(versions, k1), _state(versions, k2)
+    def service_of(offer):
+        return int(offer[1:]) - 1
 
     def disputed(state):
         return {o for o, roots in state.items() if len({v[8] for v in roots.values()}) > 1}
 
-    def service_of(offer):
-        return int(offer[1:]) - 1
+    def project_cut(k_prev, k_cur, cut_key, include_Correction_lead=False):
+        period = _label(k_cur)
+        s1, s2 = _state(versions, k_prev), _state(versions, k_cur)
+        d1, d2 = disputed(s1), disputed(s2)
+        rows = []
+        b_srv = float(len({service_of(o) // 2 for o in d1}))
+        c_srv = float(len({service_of(o) // 2 for o in d2}))
+        if include_Correction_lead or b_srv != c_srv:
+            rows.append(("All services", "Exercise", "disputed_services", "services", b_srv, c_srv,
+                         f"Services with an unresolved disagreement between independent originals at {_label(k_prev)} "
+                         f"against {period}. The reference correction at {_label(CORRECTION_MINUTE)} resolved one. "
+                         f"Silence is not closure; no confidence score is used.", f"civil_knowledge_cut:{cut_key}"))
+        for s in range(6):
+            b = float(len({o for o in d1 if service_of(o) // 2 == s}))
+            c = float(len({o for o in d2 if service_of(o) // 2 == s}))
+            if b != c:
+                rows.append((SERVICES[s], f"Service S{s + 1}", "disputed_offers", "offers", b, c,
+                             f"Offers disputed at {_label(k_prev)} against {period} in this service.",
+                             f"civil_service:S{s + 1}"))
+        conflict_rows, mention_rows, source_rows = [], [], []
+        for o in range(12):
+            offer = _offer(o)
+            roots1, roots2 = s1.get(offer, {}), s2.get(offer, {})
+            copies = [v for v in versions if v[3] == "copy" and v[6] == offer and v[10] <= k_cur]
+            ref = _reference([v[8] for v in roots2.values()]) if roots2 else "available"
+            ref1 = _reference([v[8] for v in roots1.values()]) if roots1 else "available"
+            indep1 = sum(1 for v in roots1.values() if v[8] != ref1)
+            indep2 = [v for v in roots2.values() if v[8] != ref]
+            stale = [v for v in copies if v[8] != ref]
+            naive = len(indep2) + len(stale)
+            service = SERVICES[o // 2]
+            if indep1 != len(indep2):
+                source_rows.append((service, f"Offer {offer}", "conflicting_independent_sources", "notices",
+                                    float(indep1), float(len(indep2)),
+                                    f"Independent originals disagreeing with the reference claim at {_label(k_prev)} "
+                                    f"against {period}; a correction changed the statement.", f"civil_offer:{offer}"))
+            if naive != len(indep2):
+                pick = (indep2 or stale)[0]
+                mention_rows.append((naive, service, f"Offer {offer}", "conflicting_mentions_vs_sources",
+                                     "notices", float(naive), float(len(indep2)),
+                                     f"Mentions including {len(stale)} copies against independent originals at "
+                                     f"{period}. Copies repeat one origin, so they add no independent evidence.",
+                                     f"civil_notice_version:{pick[0]}"))
+            total = len(roots2) + len(copies)
+            if total != len(roots2):
+                conflict_rows.append((total - len(roots2), service, f"Offer {offer}",
+                                      "mentions_vs_independent_sources", "notices", float(total),
+                                      float(len(roots2)),
+                                      f"All mentions known at {period} against distinct current originals; "
+                                      f"{len(copies)} copies and withdrawn or superseded text are not extra sources.",
+                                      f"civil_offer:{offer}"))
+        rows += [r[1:] for r in sorted(mention_rows, key=lambda r: (-r[0], r[2]))]
+        rows += source_rows
+        rows += [r[1:] for r in sorted(conflict_rows, key=lambda r: (-r[0], r[2]))]
+        return [(period,) + r for r in rows]
 
-    d1, d2 = disputed(s1), disputed(s2)
-    rows = [("All services", "Exercise", "disputed_services", "services",
-             float(len({service_of(o) // 2 for o in d1})), float(len({service_of(o) // 2 for o in d2})),
-             f"Services with an unresolved disagreement between independent originals at {_label(k1)} "
-             f"against {period}. The reference correction at {_label(CORRECTION_MINUTE)} resolved one. "
-             f"Silence is not closure; no confidence score is used.", "civil_knowledge_cut:K2")]
-    for s in range(6):
-        b = float(len({o for o in d1 if service_of(o) // 2 == s}))
-        c = float(len({o for o in d2 if service_of(o) // 2 == s}))
-        if b != c:
-            rows.append((SERVICES[s], f"Service S{s + 1}", "disputed_offers", "offers", b, c,
-                         f"Offers disputed at {_label(k1)} against {period} in this service.",
-                         f"civil_service:S{s + 1}"))
-    conflict_rows, mention_rows, source_rows = [], [], []
-    for o in range(12):
-        offer = _offer(o)
-        roots1, roots2 = s1.get(offer, {}), s2.get(offer, {})
-        copies = [v for v in versions if v[3] == "copy" and v[6] == offer and v[10] <= k2]
-        ref = _reference([v[8] for v in roots2.values()]) if roots2 else "available"
-        ref1 = _reference([v[8] for v in roots1.values()]) if roots1 else "available"
-        indep1 = sum(1 for v in roots1.values() if v[8] != ref1)
-        indep2 = [v for v in roots2.values() if v[8] != ref]
-        stale = [v for v in copies if v[8] != ref]
-        naive = len(indep2) + len(stale)
-        service = SERVICES[o // 2]
-        if indep1 != len(indep2):
-            source_rows.append((service, f"Offer {offer}", "conflicting_independent_sources", "notices",
-                                float(indep1), float(len(indep2)),
-                                f"Independent originals disagreeing with the reference claim at {_label(k1)} "
-                                f"against {period}; a correction changed the statement.", f"civil_offer:{offer}"))
-        if naive != len(indep2):
-            pick = (indep2 or stale)[0]
-            mention_rows.append((naive, service, f"Offer {offer}", "conflicting_mentions_vs_sources",
-                                 "notices", float(naive), float(len(indep2)),
-                                 f"Mentions including {len(stale)} copies against independent originals at "
-                                 f"{period}. Copies repeat one origin, so they add no independent evidence.",
-                                 f"civil_notice_version:{pick[0]}"))
-        total = len(roots2) + len(copies)
-        if total != len(roots2):
-            conflict_rows.append((total - len(roots2), service, f"Offer {offer}",
-                                  "mentions_vs_independent_sources", "notices", float(total),
-                                  float(len(roots2)),
-                                  f"All mentions known at {period} against distinct current originals; "
-                                  f"{len(copies)} copies and withdrawn or superseded text are not extra sources.",
-                                  f"civil_offer:{offer}"))
-    rows += [r[1:] for r in sorted(mention_rows, key=lambda r: (-r[0], r[2]))]
-    rows += source_rows
-    rows += [r[1:] for r in sorted(conflict_rows, key=lambda r: (-r[0], r[2]))]
-    return [(n + 1, period) + r for n, r in enumerate(rows)]
+    k0 = 2 * 1440 + 600
+    k1, k2 = CUTS[0][2], CUTS[1][2]
+    combined = project_cut(k1, k2, "K2", include_Correction_lead=True) + project_cut(k0, k1, "K1")
+    return [(n + 1,) + r for n, r in enumerate(combined)]
 
 
 def generate():

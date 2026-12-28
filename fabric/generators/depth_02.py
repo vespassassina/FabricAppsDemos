@@ -200,47 +200,52 @@ def _build():
 
 
 def _decision(t):
-    last = MONTHS[-1]
-    items = []
-    for r in t["dept"]:
-        if r[1] != last:
-            continue
-        key, dept, division, vacancy, ot = r[0], r[2], r[3], r[13], r[9]
-        if vacancy and ot:
-            items.append({"key": key, "dept": dept, "segment": f"Division {int(division[2:])}",
-                          "fte": r[7], "ot": ot, "vac": vacancy, "extra": vacancy * VACANCY_HOURS,
-                          "cost": r[10] + r[11] + r[12], "rate": r[11] // ot})
-    if not items:
-        return []
-    note = (f"Assumption: each open post stays vacant one more month and its workload is absorbed as "
-            f"{VACANCY_HOURS} overtime hours. Inputs: fte, overtime hours, vacancies and pay components. "
-            f"Caveat: published departments only, withheld cells excluded.")
-    # Money stays in minor units until here and is converted to EUR once.
-    total = {k: sum(i[k] for i in items) for k in ("ot", "fte", "extra", "cost")}
-    total["extra_cost"] = sum(i["extra"] * i["rate"] for i in items)
-    for i in items:
-        i["extra_cost"] = i["extra"] * i["rate"]
+    withheld_depts = {w[4] for w in t["withheld"] if w[2] == "department"}
 
-    def figures(metric, i):
-        if metric == "overtime_hours_per_fte":
-            return i["ot"] / i["fte"], (i["ot"] + i["extra"]) / i["fte"]
-        if metric == "overtime_hours":
-            return float(i["ot"]), float(i["ot"] + i["extra"])
-        return i["cost"] / 100.0, (i["cost"] + i["extra_cost"]) / 100.0
+    def project_month(target):
+        items = []
+        for r in t["dept"]:
+            if r[1] != target or r[2] in withheld_depts:
+                continue
+            key, dept, division, vacancy, ot = r[0], r[2], r[3], r[13], r[9]
+            if vacancy and ot:
+                items.append({"key": key, "dept": dept, "segment": f"Division {int(division[2:])}",
+                              "fte": r[7], "ot": ot, "vac": vacancy, "extra": vacancy * VACANCY_HOURS,
+                              "cost": r[10] + r[11] + r[12], "rate": r[11] // ot})
+        if not items:
+            return []
+        note = (f"Assumption: each open post stays vacant one more month and its workload is absorbed as "
+                f"{VACANCY_HOURS} overtime hours. Inputs: fte, overtime hours, vacancies and pay components. "
+                f"Caveat: published departments only, withheld cells excluded.")
+        # Money stays in minor units until here and is converted to EUR once.
+        total = {k: sum(i[k] for i in items) for k in ("ot", "fte", "extra", "cost")}
+        total["extra_cost"] = sum(i["extra"] * i["rate"] for i in items)
+        for i in items:
+            i["extra_cost"] = i["extra"] * i["rate"]
 
-    out = []
-    for metric, unit in (("overtime_hours_per_fte", "hours per fte"), ("overtime_hours", "hours"),
-                         ("staffing_cost", "EUR")):
-        b, s = figures(metric, total)
-        out.append(("All divisions", "Published departments", metric, unit, b, s,
-                    f"Sum of {len(items)} published departments in {last}; ratios recomputed from "
-                    f"components. {note}", f"hr_enterprise_month:{last}"))
-        for i in sorted(items, key=lambda i: (-(figures(metric, i)[1] - figures(metric, i)[0]), i["dept"])):
-            b, s = figures(metric, i)
-            out.append((i["segment"], f"Department {i['dept'][1:]}", metric, unit, b, s,
-                        f"{metric.replace('_', ' ')} for {i['dept']} in {last} with {i['vac']} open posts. {note}",
-                        f"hr_dept_month:{i['key']}"))
-    return [(n + 1, last, o[0], o[1], o[2], o[3], float(o[4]), float(o[5]), o[6], o[7])
+        def figures(metric, i):
+            if metric == "overtime_hours_per_fte":
+                return i["ot"] / i["fte"], (i["ot"] + i["extra"]) / i["fte"]
+            if metric == "overtime_hours":
+                return float(i["ot"]), float(i["ot"] + i["extra"])
+            return i["cost"] / 100.0, (i["cost"] + i["extra_cost"]) / 100.0
+
+        rows = []
+        for metric, unit in (("overtime_hours_per_fte", "hours per fte"), ("overtime_hours", "hours"),
+                             ("staffing_cost", "EUR")):
+            b, s = figures(metric, total)
+            rows.append((target, "All divisions", "Published departments", metric, unit, b, s,
+                         f"Sum of {len(items)} published departments in {target}; ratios recomputed from "
+                         f"components. {note}", f"hr_enterprise_month:{target}"))
+            for i in sorted(items, key=lambda i: (-(figures(metric, i)[1] - figures(metric, i)[0]), i["dept"])):
+                b, s = figures(metric, i)
+                rows.append((target, i["segment"], f"Department {i['dept'][1:]}", metric, unit, b, s,
+                             f"{metric.replace('_', ' ')} for {i['dept']} in {target} with {i['vac']} open posts. {note}",
+                             f"hr_dept_month:{i['key']}"))
+        return rows
+
+    out = project_month(MONTHS[-1]) + project_month(MONTHS[-2])
+    return [(n + 1, o[0], o[1], o[2], o[3], o[4], float(o[5]), float(o[6]), o[7], o[8])
             for n, o in enumerate(out)]
 
 

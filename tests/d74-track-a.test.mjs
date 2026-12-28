@@ -584,14 +584,14 @@ test('D74c Studio offline Ask stages a prompt and never claims it was loaded', a
 // D74d Metadata, Home banner and mission lens parity
 // ---------------------------------------------------------------------------
 
-test('D74d catalogue marks 09 as a stream and lists the six stream entries in order', () => {
+test('D74d catalogue marks 09 as a stream and lists the seven stream entries in order', () => {
   assert.equal(catalogue.find(e => e.id === '09').stream, true);
-  assert.deepStrictEqual(catalogue.filter(e => e.stream).map(e => e.id), ['04', '08', '09', '16', '18', '20']);
+  assert.deepStrictEqual(catalogue.filter(e => e.stream).map(e => e.id), ['04', '08', '09', '16', '18', '20', '22']);
 });
 
 test('D74d mission lens counts match the catalogue', () => {
   const counts = Object.fromEntries(missionLenses.map(lens => [lens.id, catalogue.filter(lens.match).length]));
-  assert.deepStrictEqual(counts, { all: 20, streams: 6, ontology: 12, commercial: 5, critical: 8, rehearsal: 2 });
+  assert.deepStrictEqual(counts, { all: 22, streams: 7, ontology: 14, commercial: 6, critical: 9, rehearsal: 2 });
 });
 
 test('D74d commercial and critical lenses name the approved entries', () => {
@@ -599,8 +599,8 @@ test('D74d commercial and critical lenses name the approved entries', () => {
     const lens = missionLenses.find(l => l.id === id);
     return lens ? catalogue.filter(lens.match).map(e => e.id) : `missing lens ${id}`;
   };
-  assert.deepStrictEqual(idsFor('commercial'), ['01', '02', '06', '12', '19']);
-  assert.deepStrictEqual(idsFor('critical'), ['09', '10', '11', '13', '16', '17', '18', '20']);
+  assert.deepStrictEqual(idsFor('commercial'), ['01', '02', '06', '12', '19', '21']);
+  assert.deepStrictEqual(idsFor('critical'), ['09', '10', '11', '13', '16', '17', '18', '20', '22']);
 });
 
 test('D74d Home telemetry bar shows the approved counts', async () => {
@@ -610,8 +610,8 @@ test('D74d Home telemetry bar shows the approved counts', async () => {
   const text = bar.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   let last = -1;
   for (const phrase of [
-    '20 Interactive 3D Twins', '6 Live Eventstreams', '20 Semantic Models & SQL',
-    '12 V2 Ontologies', '20 Data Agents & MCP', '2 Governed Rehearsals',
+    '22 Interactive 3D Twins', '7 Live Eventstreams', '22 Semantic Models & SQL',
+    '14 V2 Ontologies', '22 Data Agents & MCP', '2 Governed Rehearsals',
   ]) {
     const at = text.indexOf(phrase);
     assert.ok(at >= 0, `telemetry bar includes "${phrase}" (got "${text}")`);
