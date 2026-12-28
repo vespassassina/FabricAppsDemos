@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const root = join(repo, 'reports');
 
-const NUMBERS = Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, '0'));
-const EXPECTED_VISUALS = 76;
+const NUMBERS = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0'));
+const EXPECTED_VISUALS = 101;
 const ROLES = { barChart: ['Category', 'Y'], lineChart: ['Category', 'Y'], clusteredColumnChart: ['Category', 'Y'], slicer: ['Values'], tableEx: ['Values'] };
 const TABLE_TYPES = new Set(['tableEx', 'pivotTable']);
 const TEXT_FILE = /\.(json|pbip|pbir|platform|md|txt)$/i;
@@ -26,7 +26,7 @@ const LIVE_PATTERNS = [
 const rel = file => relative(root, file).split(sep).join('/');
 
 function requireRoot() {
-  assert.ok(existsSync(root), `reports root missing: ${root}. Deliver reports\\01 to reports\\15 from the sanitized templates.`);
+  assert.ok(existsSync(root), `reports root missing: ${root}. Deliver reports\\01 to reports\\20 from the sanitized templates.`);
 }
 
 function readJson(file) {
@@ -123,14 +123,14 @@ function assertTotalsOff(visual) {
   }
 }
 
-test('reports root contains exactly the 15 numbered folders', () => {
+test('reports root contains exactly the 20 numbered folders', () => {
   requireRoot();
   const dirs = readdirSync(root, { withFileTypes: true })
     .filter(e => e.isDirectory()).map(e => e.name).sort();
   assert.deepEqual(dirs, NUMBERS);
 });
 
-test('the 15 templates hold 76 visuals in total', () => {
+test('the 20 templates hold 101 visuals in total', () => {
   requireRoot();
   const total = NUMBERS.reduce((sum, nn) => sum + visualsOf(layout(nn)).length, 0);
   assert.equal(total, EXPECTED_VISUALS);

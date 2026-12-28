@@ -17,7 +17,8 @@ const HOOK_KEY = '__logisticsSqlTestHooks';
 const hook = name => `globalThis[${JSON.stringify(HOOK_KEY)}].${name}`;
 const MOCK_SOURCE = {
   '@microsoft/rayfin-auth': `export const browserSession = (...args) => ${hook('browserSession')}(...args);`,
-  '@microsoft/rayfin-auth-provider-fabric': `export const initEmbeddedAuth = (...args) => ${hook('initEmbeddedAuth')}(...args);`,
+  '@microsoft/rayfin-auth-provider-fabric': `export const initEmbeddedAuth = (...args) => ${hook('initEmbeddedAuth')}(...args);
+export const ensureSignedInWithFabric = () => { throw Error('unexpected popup'); };`,
   '@microsoft/rayfin-client': [
     `export const RayfinClient = { create: (...args) => ${hook('createRayfinClient')}(...args) };`,
     `export const resolveRayfinConfig = (...args) => ${hook('resolveRayfinConfig')}(...args);`,

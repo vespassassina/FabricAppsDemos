@@ -1,5 +1,710 @@
 # Home and shared interaction design
 
+## D74-D77 | Strict-CSP Depth Track, Staged Prompts, Telemetry Strips, Companion Desks, Ontology Graph and Presenter Navigation
+
+Approved 2026-12-27 ([D74-D77](DECISIONS.md)). Applies to `Home` and `01`..`20` in both themes. No new tokens: every rule below resolves through existing `:root` and `[data-id]` tokens (`--canvas`, `--surface`, `--ink`, `--secondary`, `--action`, `--comparison`, `--focus`, `--ring`, `--border-subtle`, `--border-strong`, `--ctl-radius`, `--shadow-xs`, `--shadow-sm`, `--shadow-md`, `--target`, `--svg-font-floor`, `--mono`, `--micro`, `--data`) and the shared diagonal `Unknown` hatch pattern. If an implementer needs a value that is not a token, stop and ask the developer; do not add raw colours or off-scale sizes.
+
+### Shared invariants
+
+- **Strict CSP:** zero `style="..."` attributes, zero `setAttribute('style', ...)` and, inside the new components and `.ip-depth`, zero `style.setProperty` calls. Dynamic geometry uses SVG attributes only (`x`, `y`, `width`, `height`, `x1`, `x2`, `y1`, `y2`, `cx`, `cy`, `r`, `d`, `points`, `transform`). Dynamic state uses classes and `data-*` / ARIA attributes. Visual gate asserts `0` CSP reports and `0` `style` attributes in the new subtrees after interaction.
+- **Targets and focus:** every interactive control is a native `button`, `a`, `input`, `select`, `textarea` or `dialog` control with an accessible name, `>= 44x44` CSS px hit area (visual `>= 36 px` plus `::before { inset: -4px }` on desktop, `var(--target)` below `640 px`), and the shared `:focus-visible` ring (`3 px` `--focus`, `2 px` gap). SVG nodes that act as controls get `role="button"`, `tabindex`, `aria-label` and a transparent hit shape sized to `>= 44 px` at the smallest supported render width; where that cannot hold, the paired list or table is the primary accessible path.
+- **Text and numbers:** SVG text honours `--svg-font-floor`; metrics use tabular numerals; IDs use `--mono`. Units always shown. `Unknown` always uses hatch plus the word `Unknown`, never colour alone, never `0`.
+- **Announcements:** one polite live region per component; announce the changed result, not each frame or keystroke.
+- **Reduced motion:** no transitions or auto-advance animation under `prefers-reduced-motion: reduce`; state changes are instant.
+- **Honesty:** `Live` only when `onStatus` reports healthy Eventhouse ingestion and query. Offline and replay states always carry `Synthetic` and `Not live` or `Not connected to Fabric`.
+
+### 1. Depth explorer SVG track (`D74`, `src/depth-view.mjs`, `src/industry.css`)
+
+- Each `.dp-row` keeps its grid: entity label, `.dp-track`, `.dp-num` (baseline, scenario, gap). `.dp-track` is `<svg class="dp-track" viewBox="0 0 240 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">` filling the track column (height `20 px`, `width: 100%`).
+- Geometry: one shared zero axis per group, `zeroX = 240 * (-low / span)`. `.dp-zero` is a `<line>` from `(zeroX, 0)` to `(zeroX, 20)`, stroke `--border-strong`, `vector-effect: non-scaling-stroke`. `.dp-bar.dp-base` is a `<rect>` at `y=3`, `height=6`; `.dp-bar.dp-scn` at `y=11`, `height=6`; `x = 240 * (min(n, 0) - low) / span`, `width = max(240 * |n| / span, 0.75)` so a known non-zero value always shows a hairline. A known `0` renders a `0.75`-unit hairline `<rect>` at `x = zeroX` in its lane, keeps the zero line and prints `0` in `.dp-num`, so the `.dp-bar` count per row holds when `baseline === 0` (the `[2, 2, 2, 1]` contract in `tests/depth-view.browser.mjs`).
+- Fills: `.dp-base` keeps `fill: var(--comparison)` with a dashed `var(--ink)` outline (`stroke-dasharray`, `vector-effect: non-scaling-stroke`), matching the legend `Dashed outline: baseline`; `.dp-scn` uses `--action` solid. Series also differ by outline, by position (upper versus lower lane) and by the `.dp-num` labels, so meaning never depends on colour. Hidden scenario (`Show scenario` off) removes `.dp-scn` rects rather than hiding them with styles.
+- `Unknown` (`null`) omits the `<rect>` entirely (no hairline); the row shows the hatch chip `Unknown` in `.dp-num`, sorts last and stays selectable for evidence.
+- Selected row: `.dp-row.is-selected` uses `--surface` raised with `--border-strong` left rule `3 px`; `.dp-evidence` is unchanged. Offline header line: `Expanded synthetic snapshot · N records · Not live` in `--secondary` `--micro`.
+
+### 2. Offline staged prompt box (`D74`, `[data-staged-prompt]`, `src/studio.mjs`, `src/cad3d.mjs`, `src/app.mjs`)
+
+- One home: directly beneath the control that staged it (`[data-ask-iq]` action group on the twin, the `Guide` prompt launcher list, or the ontology inspector in `D75`). Only one staged prompt per page; staging again replaces it and moves focus to the box.
+- Structure: `<section data-staged-prompt aria-labelledby>` with a single-line header (`Staged prompt` + badge `Offline preview · Not sent`), a labelled `<textarea readonly rows="4">` (max `4` visible lines, scrolls beyond, wraps, `--mono` off, body type), and an action row: `Copy` (secondary, re-copies), `Open Connections` (link to `#/<slug>/connections`), `Dismiss` (icon button, accessible name `Dismiss staged prompt`). Prompt text capped at `1000` characters before rendering; written with `value` / `textContent` only.
+- Visual: `--surface`, `1 px` `--border-subtle`, `--ctl-radius`, `--shadow-xs`, padding `md`, gap `sm`; badge uses `--comparison` text on `--surface` with a `1 px` dashed `--comparison` border. Width follows the parent column, max `64ch`.
+- Status (polite): success and denied copy both use the approved message `Offline preview: grounded prompt staged (and copied when permitted) for Fabric IQ / MCP. Open Connections for endpoint details.` When the Clipboard API rejects or is absent, the textarea text is selected so the presenter can press `Ctrl+C`; no error dialog, no silent claim of sending.
+- `Dismiss` and `Escape` inside the box remove it and return focus to the originating control.
+
+### 3. Telemetry strips (`D74` `[data-twin-stream]`, `D76` `[data-offline-replay]`, `src/twin-stage.mjs`, `src/offline-waves.mjs`)
+
+- Placement: one row at the top of the twin workbench, directly under `.tw-command-deck`, full width, height `<= 56 px` desktop so the `D61` fold budgets (`<= 400 px` at `1366x768`, `<= 600 px` at `390x844`) still hold. Connected and offline strips never render together.
+- `[data-twin-stream]` content, left to right: state badge, wave progress bar, counts, source time and stream alias.
+  - State badge: one of `Snapshot`, `Checking`, `Live`, `Delayed` or `Unavailable`. The offline default is `Snapshot` and reads `Snapshot · Synthetic · Not live`. Only a healthy `Eventhouse wave N/10` status sets `Live`; any other status clears `Live`. `onFrame` alone never sets `Live`, so `D76` offline replay stays `Snapshot` / `Offline replay`.
+  - Wave progress bar: `<svg viewBox="0 0 100 10">` with `10` equal ticks, one per wave; ticks up to the current wave `N` are filled, later ticks are empty. The bar shows progress only, not share.
+  - Counts: `Live N · Silent N`, counted as unique entities in the current wave, with tabular numerals.
+  - Source time in ISO 8601 with offset, in `--mono` `--micro`.
+  - Stream alias for `18`: the Python stream is labelled `Docklands-09`.
+  - Share-height hatch bars (tick height proportional to live share, silent or unknown share in the hatch) are deferred to `D76` offline replay and are not part of the `D74` strip.
+  - Badge colours: `Live` `--action`, `Delayed` and `Unavailable` `--comparison` with a dashed border, `Snapshot` and `Checking` `--secondary`; the word always carries the meaning. The shipped token set has no positive, caution or critical tokens, so none are introduced here.
+- `[data-offline-replay]` reuses the same pulse and counts and adds controls: `Play` / `Pause` toggle button (`aria-pressed`), `Step wave` button, native `<input type="range" min="1" max="10" step="1">` labelled `Wave` with `aria-valuetext="Wave N of 10"`, and the fixed badge `Recorded replay (offline) · Synthetic · Not connected to Fabric` (badge never reads `Live`). Play advances one wave every `1500 ms` and stops at wave `10`; reduced motion keeps Play available but disables tick transitions. Leaving `Explore` pauses and clears timers.
+- Silent assets named in `D74` (`F-14` / `FDR-06`, `MW-409` / `GNB-09`, `GSE-FUEL-07`) render as `Unknown` chips on the twin in every wave.
+- Compact (`< 720 px`): counts wrap under the pulse; controls stay on one row with `44 px` targets; times collapse into a `title` plus an info control.
+
+### 4. Companion desks for `02, 06, 07, 10, 11, 14, 15` (`D75`)
+
+Same right-rail desk frame as `16`..`20` (`--surface`, `--border-subtle`, `--shadow-sm`, card radius, padding `lg`; stacks under the twin below `1200 px`). Order inside every desk: title row, one control group (segmented buttons with `aria-pressed`, steppers with `aria-valuenow`), primary visual (SVG, attribute geometry only), evidence ledger (table with tabular numerals, right-aligned amounts), one-line verdict in the polite live region, and `Rehearsal · session only` badge. Levers reset on reload and never write.
+
+| Desk | Controls | Visual and ledger | Specific states |
+|---|---|---|---|
+| `02` `[data-hr-desk="mobility"]` | Department selector, month pair, suppression threshold toggle (`< 5` on / off for audit view only) | Monthly mobility bridge (joiners, leavers, transfers) in `1/40` FTE ticks; reconciliation row `110.75 -> 108.25 FTE` | Primary suppressed cells: hatch + `Suppressed`. Complementary cells: dotted outline + `Suppressed (complementary)`. Counts `< 5` never rendered in any state; zero employee-level rows |
+| `06` `[data-mtm-desk="hedge"]` | Spot shock and forward shock segmented (`-10%`, `0`, `+10%`), EUR/USD fixing stepper | Cocoa forward curve (spot solid `--action`, shocked dashed `--comparison`), physical versus paper hedge bridge with cover ratio | Baseline cocoa closes at `EUR 114`; every bridge leg labelled with sign and unit (`USD/t`, `EUR k`) |
+| `07` `[data-ml-desk="drift"]` | Grade selector (`All`, `A`, `B`), champion / challenger toggle | PSI two-bin decomposition: stacked bar `Mix shift` (solid) versus `Within-grade drift` (`45°` hatch); coverage matrix by week | Unlabelled outcomes: hatch + `Awaiting label`, never counted as error; gate verdict `Promote`, `Hold` or `Insufficient coverage` |
+| `10` `[data-hosp-desk="census"]` | Denominator toggle (`Physical`, `Staffed`), census step | Waterfall `Physical -> Staffed -> Blocked -> Usable` with signed step labels | Incomplete ward coverage shows `Hospital-wide availability blocked · N of M wards reporting` and suppresses the total bar |
+| `11` `[data-sust-desk="convoy"]` | Scheduled shipment `Include` / `Exclude`, delay stepper (days) | Days-of-supply burn line per item with reorder floor tick; closing stock ledger | Linen traces `+2 -> -5`; negative closing uses `--comparison` with hatch plus `Shortfall` text; `No writeback` badge |
+| `14` `[data-parts-desk="fitment"]` | Seal confirmation, bearing candidate selector, buyer switch | Fitment equivalence matrix (dimension, load, seal) with pass, fail and `Unknown` cells; price tier ladder | `EUR 96` proposal; approval chip `Fictional approval · Dry run`; no purchase order language |
+| `15` `[data-kanban-desk="wip"]` | Card loop cap stepper, `Create card` (dry run), `Hand over` | Shift-hour plan versus actual bars with `28`-unit gap callout; card loop rail; handover ledger | Dry-run card `K-104` uses dashed outline + `Dry run`; sealed production counts stay visibly unchanged with a lock glyph and text `Sealed` |
+
+### 5. Interactive Ontology Graph (`D75`, `src/ontology-graph.mjs`, `[data-ontology-graph]`, `[data-ontology-inspector]`)
+
+- Layout: two columns from `1200 px` (graph `2fr`, inspector `1fr`), stacked below. The preserved tabular edge list follows in a closed `<details>` titled `Edge list (N relationships)`. Mounted in both local and connected modes for `03, 05, 07, 08, 09, 11, 13, 16, 17, 18, 19, 20`.
+- Graph: `<svg role="group" aria-label="<App> ontology, N entities, M relationships" viewBox="0 0 640 400">`. Deterministic layered layout: columns by entity type in first-seen order, rows sorted by ID, no physics simulation and no randomness. Caps: `<= 40` nodes and `<= 80` edges drawn; beyond that the graph shows the first `40` by degree with a `Showing 40 of N` note and the table remains complete.
+- Nodes: `<g class="og-node" role="button" tabindex="-1">` with `<rect>` (card radius `6` in viewBox units, `--surface` fill, `--border-strong` stroke), type glyph, `--mono` ID label via `placeLabelsGreedy`, and a transparent hit rect. Roving tabindex: one tab stop into the graph, arrow keys move to the nearest node in that direction, `Home` / `End` first and last, `Enter` or `Space` selects, `Escape` clears selection. `Unknown` or provisional entities use dashed stroke plus hatch and the word `Unknown`.
+- Edges: `<path class="og-edge">` with arrowhead marker, stroke `--secondary`; predicate label at midpoint (collision-checked). Selection states by class only: selected node `is-active` (`--action` `2 px` stroke), `1-hop` incident edges and neighbours `is-incident` (`--action` stroke), all others `is-dim` (class-driven opacity `0.4`, never hidden).
+- Inspector: entity type, ID, degree, list of connected predicates (`predicate -> target`) as buttons that move selection, and `Stage Ontology MCP prompt`, which uses the `[data-staged-prompt]` component from section 2 in both modes. Empty state: `Select an entity to inspect its relationships.`
+
+### 6. Quick Switcher and Prev / Next rail (`D76`, `src/shell.mjs`, `src/app.mjs`)
+
+- Trigger `[data-open-switcher]`: secondary icon button in the sticky header next to `Settings`, label `Search experiences`, visible key hint `Ctrl K` (`⌘ K` on macOS) in `--micro`. `Ctrl+K` / `Cmd+K` opens from anywhere and prevents the browser default.
+- `#quick-switcher`: native `<dialog>` opened with `showModal()`, width `min(640 px, 100vw - 32 px)`, top offset `12vh` (full-width top sheet below `720 px`), `--surface`, `--shadow-md`, card radius, backdrop `--canvas` at reduced opacity. Content: labelled `input role="combobox"` with `aria-controls`, `aria-expanded` and `aria-activedescendant`; `role="listbox"` results grouped by `Home`, `Experiences`, `Surfaces`; footer hints `↑ ↓ to move · Enter to open · Esc to close`.
+- Results: each `role="option"` row shows ID badge, title, industry and persona in `--secondary`, capability chips (`Stream`, `Ontology`, `Rehearsal`). Ranking: exact ID, then title prefix, then any token match. Up to `24` results. Empty state `No experience matches "<query>"` (query rendered as text). `ArrowUp` / `ArrowDown` wrap within the list, `Enter` navigates and closes, `Escape` closes and restores focus to the invoker.
+- `.exp-stepper-rail`: `<nav aria-label="Experience sequence">` with three native links `← NN Prev`, `Home`, `NN Next →`, each `44 px` high, secondary style, tabular IDs, keeping the active surface in the target hash (and dropping deep-link query values, which belong to one experience). No wrap: on `01` Prev and on `20` Next render as `aria-disabled` text, not links. Home: trailing end of `.experience-hero` from `720 px`, where the hero stays `<= 88 px` at `1366x768`; below `720 px` a single row directly under the hero.
+- Deep-link status: when `src/url-state.mjs` drops parameters, one polite status reads `Ignored N link parameters` with no echo of the rejected values.
+
+### Acceptance checks
+
+Headless Edge gate across all `21` surfaces, both themes, `1366x768`, `1920x1080` and `390x844`: `0` CSP reports and `0` `style` attributes after opening `.ip-depth`, staging a prompt, running replay waves `1..10`, selecting ontology nodes and opening the switcher; `0` small SVG text or label collisions; fold budgets unchanged; focus returns to invoker after the switcher, staged prompt dismiss and inspector clear; keyboard-only paths for every control above.
+
+## D71 | v1.2 Spatial Twins, Desks and `[data-id="19"]`, `[data-id="20"]` Palettes
+
+Approved 2026-12-26 ([D71](DECISIONS.md)). Defines tokens, 3D twin geometry and companion desks for `19` Reinsurance and `20` Aviation before any UI code (`D71` build, `D72` gate). Briefs: [19](experiences/19-reinsurance.md), [20](experiences/20-aviation.md).
+
+- **Palettes (`src/tokens.css` defines `--canvas`, `--surface`, `--ink`, `--action`, `--comparison` per `data-id` exactly as below; `--muted` and `--border` are the design reference for derived chart strokes and must not appear as raw colours outside `tokens.css`):**
+  - `[data-id="19"]` (**19 Catastrophe Reinsurance Tower** - Lloyd's marine slate with actuarial burgundy action and copper comparison):
+    - Light: `--canvas: #F4F1EC`, `--surface: #FFFFFF`, `--ink: #1C2430`, `--muted: #525C69`, `--border: #D4CDC2`, `--action: #7A1F38`, `--comparison: #8B4513`
+    - Dark: `--canvas: #12161D`, `--surface: #1C222C`, `--ink: #F3EEE7`, `--muted: #AAB2BE`, `--border: #363F4C`, `--action: #FFA3B5`, `--comparison: #F0B27A`
+  - `[data-id="20"]` (**20 Airport Gate Turnaround & De-Icing Twin** - apron night cobalt with taxiway amber and instrument cyan):
+    - Light: `--canvas: #EEF3F9`, `--surface: #FFFFFF`, `--ink: #0E1D33`, `--muted: #475A74`, `--border: #C2CEDF`, `--action: #123FA0`, `--comparison: #865100`
+    - Dark: `--canvas: #070F1E`, `--surface: #0F1B31`, `--ink: #EAF2FF`, `--muted: #9CB0CF`, `--border: #233658`, `--action: #5CE1F4`, `--comparison: #FFC247`
+- **Measured WCAG 2.x contrast (2026-12-26, relative luminance formula), surface / canvas:**
+
+| Token | 19 light | 19 dark | 20 light | 20 dark |
+|---|---|---|---|---|
+| ink | 15.62 / 13.86 | 13.84 / 15.71 | 16.91 / 15.15 | 15.26 / 17.01 |
+| muted | 6.79 / 6.03 | 7.47 / 8.48 | 7.04 / 6.31 | 7.80 / 8.69 |
+| action | 10.09 / 8.96 | 8.49 / 9.63 | 9.36 / 8.39 | 11.08 / 12.34 |
+| comparison | 7.10 / 6.30 | 8.64 / 9.80 | 6.58 / 5.90 | 10.69 / 11.91 |
+
+  All text tokens exceed `4.5:1` and all graphic tokens exceed `3:1`. Action and comparison differ by hue only (`1.02:1` to `1.42:1` against each other), so every pair also differs by label and pattern: solid fill versus `45°` hatch for ceded versus reinstatement in `19`, solid bar versus dashed outline for critical versus slack in `20`. `Unknown` always uses the shared diagonal hatch plus the word `Unknown`, never colour alone. `--border` is decorative only (below `3:1`, as in `16`..`18`) and never the sole boundary of a control.
+- **3D CAD twins (`Explore`, `createCadRig`, HTML `.tw-pin-chip` overlays, text-free `{ mode: 'thumb' }` Home bookplates):**
+  - `19 Reinsurance`: Trimetric treaty tower of five stacked translucent slabs (`RET` opaque slate, `L1`..`L4` glass) with slab height proportional to limit (`50`, `50`, `100`, `150`, `150 EUR m`; minimum `18 px` rendered height so `L1` stays targetable). Ceded fill rises inside each slab in `--action`; a narrow side bar in `--comparison` hatch shows reinstatement used. The plinth carries wind-field isobars and flood-basin contours over zones `CZ-01`..`CZ-08`; `CZ-03` and unverified-geocode zones are hatched with an `Unknown` chip, and the slab above known net loss shows a dashed `Unknown` cap rather than an empty slab. Exhausted aggregate renders a closed top cap with `Exhausted`.
+  - `20 Aviation`: Concourse spine with Pier A (`G-A01`..`G-A06`) and Pier B (`G-B01`..`G-B06`) contact stands at `30°` angles, articulated boarding bridges, stand wingspan envelopes drawn as ground outlines (`Code C` `36 m`, `Code E` `65 m`, `G-B06` split into `L`/`R` halves), GSE envelopes for fuel, baggage and catering, and remote pad `PAD-W1` (2 bays) with a holdover countdown arc that empties clockwise and becomes a hatched `Expired` ring. Silent assets and stands render desaturated wireframes with an `Unknown` chip, never a green `Ready` state.
+- **Companion desks (inside `Explore`, same right rail as `16`..`18`):**
+  - `[data-reins-desk="tower"]`: segmented control `168 h` / `72 h` (one home, top of desk), stress lever `0%`, `+10%`, `+20%`, then the layer ledger with columns Layer, Attachment, Ceded, Reinstatement premium, Net benefit, Aggregate left. Amounts in `EUR m` with 2 decimals, tabular numerals, right aligned. Provisional rows carry an `Unknown exposure` badge.
+  - `[data-aviation-desk="turnaround"]`: turn selector, CPM Gantt (one row per task, `--action` solid for zero slack, dashed `--comparison` slack tail with `+N min` label), per-task delay stepper (`0` to `+15 min`, step `1`), precipitation segmented control and taxi-queue stepper. Holdover bar shows elapsed versus floor with the floor as a labelled tick. Slot strip shows `[-5, +10] min` band with the `ETOT` marker.
+- **Workbenches:** `19` `Report` `Layer Erosion` (per-occurrence erosion waterfall + ledger), `Detail` `Bordereau Audit` (zone audit table + `Unknown` blockers). `20` `Report` `Slot Risk` (tolerance strip + slot-risk table), `Detail` `Stand & HOT Audit` (stand fit matrix + holdover bars + silent asset rows). Same two-column frames and table scroll rules as `D58`-`D62`.
+- **Layout and accessibility floor:** identical to `D67` (`style-src 'self'`, `<= 88 px` hero at `1366x768`, `>= 44 px` targets, `--svg-font-floor` `>= 11 px` desktop and `>= 10 px` mobile, `placeLabelsGreedy` zero collisions, keyboard orbit and zoom, reduced-motion `Turntable` guard). Steppers and segmented controls are native buttons with `aria-pressed` or `aria-valuenow`; lever changes keep focus on the control and announce the changed result in one polite live region.
+
+## D67 | Proposed v1.1 Spatial Twins, Workbenches and `[data-id="16".."18"]` Palettes
+
+Approved for specification review 2026-12-26 ([D67](DECISIONS.md)). Defines visual tokens, 3D spatial twin geometry and two-column Decision & Evidence Workbenches for the three `v1.1` experiences (`16` Grid, `17` Pharma, `18` Telecom) ahead of implementation (`D68`):
+
+- **Domain colour palettes (`src/tokens.css`, WCAG AA `>= 4.5:1` body ink & action contrast against surface/canvas in both themes, zero raw colours outside `tokens.css`):**
+  - `[data-id="16"]` (**16 Grid & BESS Dispatch** - mineral dielectric teal & warm copper busbar accent):
+    - Light: `--canvas: #EEF6F4`, `--surface: #FFFFFF`, `--ink: #102A2E`, `--muted: #466166`, `--border: #BFD4D0`, `--action: #00635B`, `--comparison: #8A4500`
+    - Dark: `--canvas: #0B1B1F`, `--surface: #142B30`, `--ink: #EAFBF8`, `--muted: #9DC0C6`, `--border: #284A52`, `--action: #5CEAC8`, `--comparison: #FFC074`
+  - `[data-id="17"]` (**17 Pharma Cold-Chain Release** - cleanroom cobalt & stability-excursion rose):
+    - Light: `--canvas: #F2F6FC`, `--surface: #FFFFFF`, `--ink: #17263C`, `--muted: #4E5F7A`, `--border: #C6D4EA`, `--action: #1B4F9C`, `--comparison: #8C3B5A`
+    - Dark: `--canvas: #0E1726`, `--surface: #18263D`, `--ink: #EEF4FF`, `--muted: #9EB2D4`, `--border: #2B4063`, `--action: #8CC0FF`, `--comparison: #FF9EC4`
+  - `[data-id="18"]` (**18 5G RAN & Fiber Slice Twin** - spectrum violet & coherent optical cyan):
+    - Light: `--canvas: #F5F2FB`, `--surface: #FFFFFF`, `--ink: #221B3A`, `--muted: #5C537A`, `--border: #CFC6EA`, `--action: #5B3296`, `--comparison: #0A6470`
+    - Dark: `--canvas: #151226`, `--surface: #221D3A`, `--ink: #F3EEFF`, `--muted: #B3A8D4`, `--border: #3B3261`, `--action: #C7A6FF`, `--comparison: #6AE4EE`
+- **3D CAD Spatial Twins (`Explore`, `createCadRig` + HTML `.tw-pin-chip` overlays + `{ mode: 'thumb' }` text-free Home bookplates):**
+  - `16 Grid`: 110/20 kV switchyard pad with finned oil transformers (`T1`, `T2`), portal busbar gantries, four radial feeder trenches (`F-11`..`F-14`), containerized `BESS-A`/`BESS-B` bays with HVAC manifolds, and `PV-West` inverter skids. Silent RTU feeders render desaturated wireframes with diagonal `Unknown` pin badges rather than green idle states.
+  - `17 Pharma`: Cutaway Grade-C GMP cold-vault (`2-8 °C` stability racks + `-70 °C` cryo-freezers), dual-door airlock dock, instrumented passive shipper pallets (`PAL-201`..`PAL-206`) and amber quarantine cage. Expired logger calibration shows a dashed `Quarantined` chip distinct from red kinetic `Breach` chips.
+  - `18 Telecom`: Three urban rooftop 3-sector Massive-MIMO masts (`Site-Harbour`, `Site-Midtown`, `Site-Rail`) with translucent directional RF beams linked over subterranean DWDM metro fiber ring `Ring-North` (`Span-N1`..`Span-N4`) to edge `DU/CU` racks and `UPF` slice blades. Optical cut on `Span-N1` renders an open break marker and amber eastbound protection flow on `Span-N2`.
+- **Shared layout & accessibility floor:** Identical D58-D62 invariants apply (`style-src 'self'`, header-only surface switcher, `<= 88 px` `.experience-hero` at `1366x768`, `<= 400 px` desktop / `<= 600 px` mobile Explore visual start, `>= 44 px` touch/pointer hit areas, `--svg-font-floor` `>= 11 px` desktop / `>= 10 px` mobile, `placeLabelsGreedy` zero-collision SVG text, keyboard orbit/zoom and reduced-motion `Turntable` guard).
+
+## D58-D62 | Interaction Fidelity, Strict CSP, HTML Pin Overlays, Fold Compaction and Collision-Free Labels
+
+Approved 2026-12-24 ([D58](DECISIONS.md)). Refines the D55 design system across `Home` and `01`..`15` while preserving all tokens, privacy boundaries, unknown-versus-zero rules and zero-dependency constraints:
+
+- **Single surface navigation home & compact hero (`src/shell.mjs`, `src/app.mjs`, `src/industry.mjs`, `src/gallery.css`).** Supersedes D55's duplicate surface pills inside `.experience-hero`: the sticky top bar (`Explore`, `Report`, `Detail`, `Guide`) is the single surface switcher (`includeSurfaces: false` in `experienceHero`), while `.experience-hero` renders a compact single-line bar (`<= 88 px` at `1366x768`) with ID badge, `h1`, inline domain/persona meta and concise decision question.
+- **Segmented 3D Command Deck & above-the-fold viewports (`src/twin-stage.mjs`, `src/cad3d.mjs`, `src/gallery.css`).** `.tw-command-deck` pairs shader pills (`Solid`, `X-Ray`, `Delta`), primary camera controls (`Reset`, `Turntable`) plus a `More` overflow menu (`Zoom +`, `Zoom −`, `Top`, `Front`, `Side`), and compact domain replay/stress controls so every Explore primary visual begins `<= 400 px` from viewport top at `1366x768` and `<= 600 px` at `390x844`. Under `prefers-reduced-motion: reduce`, `Turntable` renders `aria-disabled="true"` and announces why motion is suppressed instead of silently no-opping.
+- **Crisp HTML `.tw-pin-chip` overlays & `--svg-font-floor` (`src/twin-stage.mjs`, `src/cad3d.mjs`, `src/art.mjs`).** Supersedes SVG `<text>` inside `.tw-pin`: 3D badges render as crisp HTML `<button class="tw-pin-chip">` (interactive) or `<div class="tw-pin-chip">` (readout) overlays positioned via `--pin-x`/`--pin-y` CSS custom properties with synchronized SVG leader stems, real-pixel `ResizeObserver` relayout, and compact `< 560 px` priority filtering. Remaining SVG chart/diagram text honours `--svg-font-floor` (`>= 11 px` desktop, `>= 10 px` mobile), and Home bookplates render in text-free `{ mode: 'thumb' }`.
+- **44 px touch/pointer targets, favicon exception & strict CSP (`src/gallery.css`, `src/studio.css`, `src/industry.css`, `src/insights.mjs`, `src/favicon.svg`).** Compact controls maintain `>= 2.25rem` (`36 px`) visual height on desktop with `::before { inset: -4px }` hit expansion and `var(--target)` (`44 px`) on `< 640 px` screens. All inline `style="..."` attributes are replaced by semantic CSS classes and SVG presentation attributes. Standalone `src/favicon.svg` is loaded outside document CSS by the browser tab chrome and is the single documented exception using static brand hex fills.
+- **Stretched Report visuals, scrollable Detail tables, status-badged Settings & deterministic label layout (`src/label-layout.mjs`, `src/industry-visuals.mjs`, `src/twins-*.mjs`).** Two-column Report frames stretch chart height to match the evidence register; wide Detail tables scroll cleanly inside `.ip-table-scroll`; `Settings` scrolls within `calc(100dvh - 4rem)` with `Active`/`Configured`/`N/A` badges; and `placeLabelsGreedy` + ISO dimension arrowheads eliminate SVG/HTML label overlaps and viewBox clipping across all 16 surfaces.
+
+## D55 | Precision Typography, Control & Surface Architecture, and App-by-App Hero & Visual Deepening
+
+Approved 2026-12-22. Readers: the owning coder, tester and reviewer for
+`feat/d55-hero-explore-twins`. Work proceeds one surface at a time (design
+system, then `Home`, then the Experience Hero Bar, then the shared studio, then
+`01`..`15` in order); each step is analysed, reviewed, designed, planned and
+fixed before the next begins.
+
+### Invariants (apply to every rule below)
+
+- Preserve every Fabric contract: Direct Lake, Fabric SQL (`05`), Finance,
+  Eventstream/Eventhouse (`04`, `08`, `09`), D30 HR `< 5` suppression,
+  D43/D47/D50/D51 unknown-versus-zero rules, `13` bitemporal notice cutoffs and
+  non-persistent `14`/`15` rehearsals. No operational writes, no simulated live
+  results, no hidden fallback.
+- Token purity: zero raw hex, `rgb()`, `rgba()`, `hsl()` or named colours outside
+  `src/tokens.css`. New colour derivations use `color-mix(in srgb, var(--x) N%,
+  var(--y) | transparent)` only.
+- Keep every existing `:root` custom property name in `src/tokens.css`
+  (`--xs`..`--hero`, `--tight`, `--card`, `--pill`, `--target`, `--sheet`,
+  `--preview`, `--page`, `--ring`, `--offset`, `--quick`, `--font`, `--caption`,
+  `--label`, `--body`, `--section`, `--title`, `--figure`) and every light, dark
+  and `[data-id]` colour token. New tokens are additive.
+- Zero new dependencies. Keyboard, focus ring, `prefers-reduced-motion` and
+  `:root.reduced` behaviour stay intact; every new motion collapses at
+  `--quick: 0ms`.
+- Verify both themes at `1366x768`, `1920x1080` and a `390px` narrow width.
+
+### 1. Typography, hierarchy and rhythm
+
+Files: `src/tokens.css`, `src/gallery.css`, `src/studio.css`,
+`src/industry.css`, `src/rehearsal.css`.
+
+- **New tokens in `:root`:**
+  - `--sans: var(--font);` (alias; `--font` remains the source).
+  - `--mono: ui-monospace, "Cascadia Mono", Consolas, monospace;`
+  - `--micro: 600 0.6875rem/1.25 var(--sans);` (11 px, badges and axis labels)
+  - `--data: 500 0.8125rem/1.4 var(--sans);` (13 px, table cells and readouts)
+  - `--track-display: -0.028em;` applied to `--figure` and `h1` display text.
+  - `--track-title: -0.018em;` applied to `--title` and `--section` headings.
+  - `--section-gap: 1.75rem;` (28 px) top margin before section headings.
+- **Asymmetric rhythm.** A heading's top margin is always larger than its gap
+  to the following content: `h2`/`h3` use `margin-block: var(--section-gap)
+  var(--sm)`; the first heading in a container uses `margin-top: 0`. Testable:
+  computed `margin-top` > `margin-bottom` for every `h2`/`h3` not first in its
+  container.
+- **Tabular numerals.** `font-variant-numeric: tabular-nums` on every numeric
+  KPI, figure, axis label, tick, badge, count, percentage, clock, timestamp and
+  table numeric column (`.kpi`, `.figure`, `.metric`, `.badge`, `.count`,
+  `.clock`, SVG `text` in charts and twins, `td[data-num]`).
+- **No uppercase eyebrow kickers.** Remove `.os-kicker` from markup and CSS.
+  No `text-transform: uppercase` on any element rendered above a heading.
+  Context moves into sentence-case metadata after the `h1` or into hero pills.
+- **Type use.** `--micro` for badges, legends, axis ticks; `--data` for table
+  cells and inspector values; `--mono` only for IDs, UUIDs, ISO timestamps and
+  code snippets (`mcp.json`).
+
+### 2. Buttons, chips, boxes, borders and elevation
+
+- **New tokens in `:root`:**
+  - `--ctl-radius: 0.5rem;` (8 px)
+  - `--border-subtle: color-mix(in srgb, var(--border) 46%, var(--surface));`
+  - `--border-strong: color-mix(in srgb, var(--border) 82%, var(--surface));`
+  - `--shadow-xs: 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);`
+  - `--shadow-sm: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 4px 12px color-mix(in srgb, var(--ink) 7%, transparent);`
+  - `--shadow-md: 0 2px 4px color-mix(in srgb, var(--ink) 9%, transparent), 0 12px 28px color-mix(in srgb, var(--ink) 12%, transparent);`
+  - All shadows have a positive y offset and no zero-offset spread; no glow
+    halos (no shadow coloured with `--action` or `--comparison`).
+  - Because the border tokens resolve against `--surface`, they stay correct
+    per theme and per `[data-id]`; they are declared on `:root` and re-declared
+    nowhere else.
+- **Three-tier control hierarchy.**
+  1. **Primary** (`.primary`, `.rh-primary`, `[aria-pressed="true"]`): solid
+     `var(--action)` fill, `var(--surface)` ink, `1px solid var(--action)`,
+     `var(--shadow-xs)`, `var(--ctl-radius)`. Hover darkens via
+     `color-mix(in srgb, var(--action) 88%, var(--ink))`. Never underlines.
+  2. **Secondary** (`button`, `select`, `summary`, `.btn`): `var(--ctl-radius)`
+     (replacing the 12 px `--card` radius on controls), `1px solid
+     var(--border-subtle)`, `var(--surface)` fill, `var(--ink)` text. Hover
+     shifts border to `color-mix(in srgb, var(--action) 55%,
+     var(--border-subtle))`; no text underline.
+  3. **Chip** (`.chip`): `var(--pill)` radius, explicit `1px solid
+     var(--border-subtle)` and `var(--surface)` background so chips stay crisp
+     on `--canvas` (`.studio`, `.tw-controls`, `.gd-q-row`). Active chip uses
+     the primary tier.
+  - Only `a:hover` underlines. Testable: no `button`, `.chip`, `summary` or
+    `select` has `text-decoration: underline` on `:hover`.
+  - Minimum hit target stays `var(--target)` (44 px) on touch-relevant
+    controls; dense desktop toolbars may render 32 px visual height inside a
+    44 px hit area.
+- **Workbench frames.** `.cover`, `.tw-root`, `.bt`, `.pl`, `.cf-root`,
+  `.studio`, `.rehearsal .rh-panel`, `.industry` and `.reader` use `1px solid
+  var(--border-subtle)`, `var(--shadow-sm)`, `var(--card)` radius,
+  `var(--surface)` fill. Outer spacing between frames: `var(--lg)` to
+  `var(--xl)`. Internal label-to-value grouping: `2px` to `var(--xs)`. Nested
+  boxes inside a frame drop their shadow and use `--border-subtle` only (one
+  elevation level per frame). Dividers inside frames use `--border-subtle`;
+  `--border-strong` is reserved for table headers, selected rows and input
+  focus-adjacent edges.
+
+### 3. Hero pages
+
+- **`Home` (`src/app.mjs`, `src/art.mjs`, `src/gallery.css`).**
+  - Command bar: search input with a visible `/` `<kbd>` hint badge (`--micro`,
+    `--mono`, `--border-subtle`), hidden once the input has focus or text.
+  - Facet filters render as bordered chips, each showing its live match count
+    (`Live Streams 3`) in tabular numerals; active facets use the primary tier
+    and expose `aria-pressed`.
+  - Mosaic cards: `var(--shadow-sm)` at rest, `var(--shadow-md)` plus
+    `translateY(-2px)` on hover/focus-within (no motion when reduced).
+  - Bookplates (`src/art.mjs`, all 15 slugs): shaded structural planes (three
+    face tones via `color-mix` of `--action`/`--surface`/`--ink`), a datum
+    crosshair at the model origin and crisp leader-line callouts. Token pure.
+  - Card footer: `Explore` (primary) followed by `Report` and `Guide`
+    (secondary), one row, left aligned.
+- **Experience Hero Bar (`.cover-compact`, `src/app.mjs`,
+  `src/gallery.css`).** On `Explore`, `Report` and `Detail`, one bar replaces
+  any stacked header boxes and contains, in order: the experience ID badge
+  (`01`, `--mono`, `--micro`), persona and industry pills (chip tier), the `h1`
+  title (`--title`, `--track-title`), the core decision question (`--body`,
+  `--secondary`), and surface quick-pills (`Explore`, `Report`, `Detail`,
+  `Guide`) with the current surface marked `aria-current="page"`. Testable:
+  exactly one `h1` and no second header frame above the first workbench;
+  primary content starts within the first `1366x768` viewport.
+
+### 4. Shared Explore studio and app-by-app deepening
+
+- **Shared studio (`src/studio.mjs`, `src/insights.mjs`, `src/studio.css`).**
+  - `.studio .register` exposes `Ask Fabric IQ ↗` (prefill only, no
+    auto-submit) and `Decision Brief` (ISO 8601 timestamp, snapshot identity
+    and provenance) for the selected scenario mark; both disabled until a mark
+    is selected.
+  - Charts `bridge`, `trend`, `bars`, `diverge`, `grid`, `floor`, `beds` and
+    `chips` gain horizontal and vertical reference gridlines
+    (`--border-subtle`, 1 px), axis ticks (`--micro`, tabular), and a callout
+    badge on the selected mark showing its value or `Unknown`.
+  - `05` `globe()`: pointer drag controls `yaw` and `pitch` (pitch clamped to
+    ±80°), wheel controls `zoom`, a `Reset globe` secondary button restores the
+    default camera, limb shading via a radial `color-mix` gradient, port
+    labels, and dashed geodesic arcs whenever ETA is `null` or unknown (for
+    example `S-403` in the Morning cut). Unknown ETA never renders as solid or
+    as zero.
+- **Per-app upgrades.** Each item is one testable visual or interaction change
+  within that app's existing data contract.
+  - `01 Executive`: consolidation bridge datum line at zero and ledger variance
+    pills (signed, tabular).
+  - `02 HR`: transfer skybridge flow pulses, trend confidence area, and a clear
+    `< 5` vault state that never shows a reconstructable value.
+  - `03 RCA`: fault-onset `0 min` datum, one unioned 30 min downtime bracket,
+    and visual separation of precursors from the fault.
+  - `04 Plant Live`: `85%` OEE target ticks on grid tiles and refined ISA-95
+    bay controls; stopped and silent stay distinct.
+  - `05 Logistics`: interactive 2-axis 3D globe, dashed unknown-ETA arcs and
+    gantry trolley motion (reduced-motion safe).
+  - `06 MTM`: silo fill sight-glasses and signed FX/price waterfall connectors.
+  - `07 ML Fleet`: `0.20` TVD drift plane and prior-period benchmark markers.
+  - `08 Car Fleet`: SoC readiness threshold markers (`60%`/`70%`/`80%`) and
+    crisp bay telemetry badges; stale and silent excluded from ready capacity.
+  - `09 Building Twin`: extruded 3D room slabs in `floorPlan` with HVAC,
+    occupancy and unknown hatch, plus refined BIM controls.
+  - `10 Hospital`: ward capacity legend swatches, `%` occupancy readouts and a
+    cross-wing transfer corridor.
+  - `11 Sustainment`: 4-day receipt exclusion gate line and hoist rig.
+  - `12 Retail`: waterfall step connectors and a return-loop flow.
+  - `13 Palafabric`: structured bitemporal sector notice cards with capacity
+    meters and dual borders on conflicts; notice cutoffs unchanged.
+  - `14 Spare Parts`: `Ø35 mm · 2RS` tolerance callouts and an interactive
+    5-stage procurement progress rail in `src/rehearsal.mjs` (non-persistent).
+  - `15 Kanban`: hourly target line across 3D pallet stacks, 4-lane Kanban
+    count badges and a 3-step shift handover rail in `src/rehearsal.mjs`
+    (non-persistent).
+
+### Acceptance checks
+
+- `scripts/check.ps1` passes; the token-purity scan finds no raw colour outside
+  `src/tokens.css`; `package.json` dependencies unchanged.
+- No `.os-kicker` selector or markup remains.
+- Every new token resolves in light, dark and all 15 `[data-id]` scopes.
+- qa screenshots for `Home` and each of `01`..`15` (`Explore`, plus `Report`
+  hero) in both themes at `1366x768`.
+
+## D54 | Every-route 2035 Decision Workbench, Flight-Deck Guides and Live Fabric Hub
+
+Extend the 2035 Spatial Decision Operating System from `Explore` across all
+remaining surfaces (`Report`, `Detail`, `Guide`, `Home` and `Connections`) so
+every route in all 16 apps operates as an executive decision and provenance
+instrument.
+
+- **Interactive `Report` & `Detail` Decision Workbench (`src/industry.mjs`,
+  `src/industry.css`, `src/depth-view.mjs`).** Pair the ~60% SVG visual canvas
+  with a ~40% interactive **Evidence Register & Record Inspector** on wide
+  screens (`>= 1080px`) and clean vertical stacking on narrow screens. Provide
+  instant client-side evidence row filtering, keyboard/pointer column sorting
+  (`aria-sort`) that preserves `Unknown`, `Withheld`, `Suppressed (< 5)`, `···`
+  and the em dash glyph (`U+2014`) distinctly at the tail rather than coercing missing data to `0`,
+  clickable/keyboard-selectable rows (`aria-selected`) with a live **Selected
+  Record & Provenance Inspector**, and closed-loop **`Ask Fabric IQ ↗`** +
+  ISO-8601 **`Decision Brief`** actions on both standard evidence tables and
+  expanded `Explore scenario` (`depth-view.mjs`) rows. Lead headers with `h1`
+  followed by concise sentence-case metadata rather than uppercase eyebrow
+  kickers.
+- **Cross-route `Ask Fabric IQ` & Enriched `Connections` (`src/connected.mjs`,
+  `src/app.mjs`, `scripts/standalone.mjs`).** Mount the authenticated `Ask
+  Fabric IQ` dock in `askOnly` mode on connected `Report`, `Detail` and `Guide`
+  routes so grounded prompts launched from evidence rows or guide walkthroughs
+  populate a live model query dock immediately on the current page without
+  auto-submitting. Surface verified native **Power BI Report** deep links when
+  `binding.report` is present and provide a copyable, secret-free **VS Code
+  `mcp.json`** snippet alongside `Copy MCP address` in `Connections`.
+- **Interactive `Guide` Presenter Flight Deck (`src/app.mjs`, `src/gallery.css`).**
+  Lead each Guide with a token-pure **Fabric Architecture & Lineage Pipeline
+  SVG** adapted to that demo's real architecture (`Eventstream + Eventhouse` on
+  `04/08/09`, `Fabric SQL` on `05`, `< 5` cohort privacy gate on `02`,
+  bitemporal notice cutoffs on `13`, non-persistent rehearsal boundary on
+  `14/15`, and configured `Ontology` graph on `03/05/07/08/09/11/13`), a direct
+  surface jump bar (`Explore 3D Twin`, `Report`, `Detail`, `Connections`), and
+  one-click **`Ask Fabric IQ ↗`** buttons on every example question.
+- **Keyboard 3D CAD Orbit & Home Mission Lenses (`src/cad3d.mjs`, `src/app.mjs`).**
+  Support full keyboard 3D viewport control (`Arrow` keys to orbit/tilt, `+/-`
+  to zoom, `0` to reset cutaway, `r` to toggle turntable) on focused 3D `<svg>`
+  stages, and add **Mission Lens** filter presets (`All 15`, `Live Streams`,
+  `Ontology Graph`, `Workflow Rehearsals`) plus direct `Report` quick-links on
+  Home cards while preserving all facet, search and browser history contracts.
+
+## D53 | 2035 Spatial Decision Operating System across Home and all 15 experiences
+
+Unify the gallery directory and all 15 standalone apps (`01`..`15`) as a cohesive,
+above-the-fold **Spatial Decision Operating System**: every working screen pairs a
+3D interactive CAD twin with counterfactual stress simulation, grounded AI
+context handoff and bitemporal/provenance receipts while remaining 100%
+zero-dependency and token-pure.
+
+- **Home Spatial Command Mosaic (`src/app.mjs`, `src/gallery.css`).** Default
+  Home cards to bespoke trimetric **3D Blueprints** (`src/art.mjs`) with an
+  instant **3D Blueprints / Photography** surface switcher, workspace topology
+  strip (`15 Spatial Twins · 15 Direct Lake Models · 15 Analysts · 3 Eventhouse
+  Streams · 7 Ontologies`), `/` keyboard search focus and per-card capability
+  telemetry tags (`3D TWIN`, `LIVE STREAM`, `ONTOLOGY`, `DIRECT LAKE`,
+  `REHEARSAL`).
+- **Above-the-fold working command header & upright precision type.** Replace
+  stock-photo hero pushdowns on `Explore`, `Report` and `Detail` with a compact
+  `.cover-compact` command bar so the 3D twin and primary exception register
+  appear in the first `1366x768` viewport without scrolling; retain editorial
+  bookplate framing on `Guide`. Remove `900 italic` display styles and >`1px`
+  side accent stripes across `gallery.css`, `studio.css`, `industry.css` and
+  `rehearsal.css`.
+- **2035 3D CAD shader, shadow, reticle & HUD engine (`src/cad3d.mjs`,
+  `src/twin-stage.mjs`, `04`, `08`, `09`).** Cast orthographic ground-plane
+  contact shadows for elevated 3D solids; support `CAD Solid`, `X-Ray`
+  holographic wireframe and `Variance` anomaly-isolation shader modes; render a
+  live rotating 3D `X·Y·Z` axis gizmo, `YAW / PITCH / ZOOM` readout and 3D
+  bounding target reticle around the active node; and add `Auto-orbit` turntable
+  plus `Theater` (`Esc` to exit) full-bleed viewport expansion.
+- **Counterfactual stress levers & closed-loop AI/Decision Brief handoff.**
+  Equip every twin (`01`..`15`) with a domain-authentic counterfactual stress
+  slider showing live `Baseline -> Simulated` impact without mutating underlying
+  Fabric rows or breaking domain guardrails, plus one-click **`Ask Fabric IQ`**
+  context prefill (`fabric-iq:prefill` into `.history-panel`) and an inline
+  copyable **`Decision Brief`** provenance receipt.
+
+## D52 | Gallery-wide 3D CAD system twins, domain ontologies and replay workbenches
+
+Extend the zero-dependency 3D trimetric CAD architecture (`src/cad3d.mjs` +
+`src/twin-stage.mjs`) across all remaining experiences (`01`, `02`, `03`, `05`,
+`06`, `07`, `10`, `11`, `12`, `13`, `14`, `15`) and upgrade all remaining Home
+and Guide bookplates (`src/art.mjs`) to cohesive 3D trimetric CAD illustrations.
+Every twin uses only its experience's `[data-id]` CSS tokens and `color-mix()`
+derivations, provides drag-to-orbit, wheel zoom, camera presets (`3D Cutaway`,
+`Orbit 3D`, `Top plan`, `Section`, `−`, `+`, `Reset 3D`), keyboard-accessible
+node selection, a domain ontology/provenance inspector, and a deterministic
+replay or counterfactual scrubber (`Play`/`Pause`, step controls, slider) that
+stops cleanly on route exit and honours `prefers-reduced-motion`.
+
+- **Enterprise, finance, HR and commercial twins (`01`, `02`, `06`, `12`).**
+  `01 Executive Briefing` mounts a 3D corporate consolidation campus and
+  6-pillar ledger variance bridge (`Plan -> Income, Fees, Rebates, Payroll,
+  Operating, Costs -> Actual`) synced with the 96-cell unit explorer. `02 HR
+  Reporting` renders a 3D organizational campus with internal transfer
+  skybridges distinct from external hires/exits and frosted locked vaults for
+  D30 small-group (`< 5`) suppressed scopes. `06 Commodity Purchasing & MTM`
+  models 3D octagonal cocoa, sugar and butter port silos feeding a roasting
+  vessel beside a 5-step EUR/USD Price/FX/Quantity revaluation plinth. `12
+  Retail Profitability` models 3D Store, Delivery and Collection sortation
+  chutes with a returns grading loop and a 7-stage Gross-to-Contribution
+  waterfall.
+- **Industrial, mechanical CAD and lean manufacturing twins (`03`, `14`, `15`).**
+  `03 Root Cause Investigator` renders a 3D rotary filler turret and case
+  packer drive train with `-15..+30 min` fault scrubbing, unioned stop math
+  (`30 min` on Filler, never `40 min`) and precursor-versus-causation rules.
+  `14 Spare Parts Assistant` leads the procurement rehearsal with a 3D
+  axially explodable centrifugal pump `P-04` and `Ø35 mm BR-351 2RS` sealed
+  ball-bearing CAD assembly (`0%..100%` explode slider, `2RS` vs `ZZ` gate,
+  `NW01` stock shelf). `15 Manufacturing Kanban` leads the handover rehearsal
+  with a 3D North Works Line 04 cell, `09:00` late-tray starvation buffer,
+  hourly pallet stacks (`06:00..13:00`), Andon stack and 4-lane Kanban stand.
+- **Maritime, MLOps, clinical, sustainment and bitemporal twins (`05`, `07`, `10`, `11`, `13`).**
+  `05 Global Logistics` pairs its 3D corridor globe with a 3D ship-to-shore
+  port gantry and container berth replay rig (`0..56 h`, keeping `S-403`
+  missing estimate explicitly unknown). `07 ML Model Fleet Manager` models a
+  3D liquid-cooled GPU inference cluster, grade-splitting prism (`All`, `A`,
+  `B`), TVD drift chambers (`0.20` gate) and delayed label maturity (`80%`
+  gate). `10 Hospital Capacity` renders a 3D four-wing clinical pavilion
+  (`East`, `West`, `North`, `South`) with `Staffed` vs `Usable` denominator
+  switching and hatched missing census (`North` at `09:00`). `11 Defence
+  Sustainment` renders a fictional civilian-style high-bay support warehouse
+  with receiving dock, QA acceptance cage and 4-day receipt exclusion check.
+  `13 Palafabric` renders a 3D civil tabletop district model with bitemporal
+  `09:30` Original versus `10:30` Corrected knowledge cuts, separating relayed
+  copies from independent desk notices without mutating prior cuts.
+
+## D51 | Connected Car Fleet: 3D trimetric EV mobility depot and charging canopy
+
+Lead `08` Explore with a rotatable, zoomable 3D trimetric CAD depot cutaway
+(`createCadRig`, `+20 px` bay rake, `-54 px` depth return, plumb verticals) of
+**Central & Airport Mobility Depots** paired with a priority-ordered readiness
+wall, ontology/session inspector, synchronized SoC and pickup-gap traces, and
+live `F08_Emitter` stream viewport controls. Use only `[data-id="08"]` tokens
+(`--canvas`, `--surface`, `--ink`, `--action`, `--comparison`, `--focus`,
+`--border`, `--muted`, `--tint`, `--compare-tint`) and `color-mix()`
+derivations; zero raw colours, street maps, GPS coordinates, driver IDs, remote
+vehicle actions or new dependencies.
+
+- **Trimetric gull-wing solar canopies, substation poché and 8 EV bays.** Step
+  an open-section MV substation and `500 kWh` BESS switchgear tower on the left
+  and a glazed pickup dispatch kiosk on the right above `45°` concrete slab
+  poché and diagonal earth hatch. Span eight angled charging stalls (`B01` to
+  `B08`) across **Canopy A · Central** (`EV-101` to `EV-104` / `Car01` to
+  `Car04`) and **Canopy B · Airport** (`EV-201` to `EV-204` / `Car05` to
+  `Car08`) around a central circulation apron. Sculpt each stall with a 3D
+  `150 kW DC` / `22 kW AC` charger pedestal (`CH-01` to `CH-08`), dynamic
+  tether cable and upward energy chevrons when charging, sculpted 3D EV body by
+  battery class (`City 55 kWh`, `Comfort 64 kWh`, `Tourer 77 kWh`), outbound
+  apron shift when driving in live stream, and a skewed bay-fascia plaque with
+  vehicle ID, state badge and SoC bar.
+- **Strict eligibility, threshold toggle and unknown/silent separation.** Count
+  a vehicle as **Eligible (`Ready`)** only when physically parked at the depot
+  with fresh telemetry, `SoC >= threshold` (`60%` baseline, `70%` or `80%`
+  illustration) and no reservation or open charging session. `Confirmed gap` is
+  `eligible - pickups`. Vehicles with `State === 'Stale'` (`EV-102` at `09:00`
+  CET), `Quality === 'stale'` / `State === 'unknown'` (`Car05` from wave 4) or
+  `State === 'silent'` (`Car07` once `SilentSec > 60`) render a diagonal
+  telemetry-absent hatch veil, display `No signal` / `Stale` (em dash glyph `U+2014`), never show
+  `0%` and are counted under **Unknown**, never **Ready**.
+- **Depot replay, synchronized traces, 6-depot outage strip and pause buffer.**
+  Default to **Depot replay** (`09:00` and `10:00` CET from `08` Direct Lake
+  `Vehicles` and `Decision`) with depot scope chips (`All depots`, `Central`,
+  `Airport`), threshold chips (`60%`, `70%`, `80%`), Play/Pause, keyboard
+  navigation (`ArrowLeft`/`Right` steps replay hours, `ArrowUp`/`Down` selects
+  bays) and aligned traces for **Vehicle SoC vs threshold (%)** (breaking
+  cleanly across stale intervals) and **Eligible cars vs open pickups** plus
+  the `Decision` six-depot morning pickup risk strip (`Central Station` charger
+  outage). **Live stream** validates `24`-row `F08_Emitter` `SignalLatest`
+  frames and supports **Pause viewport / Resume viewport** wave buffering.
+
+## D50 | Plant Live: 3D trimetric manufacturing hall and shift status wall
+
+Lead `04` Explore with a two-axis trimetric CAD factory cutaway (`+22 px`
+aisle rake per bay, `-56 px` depth return, plumb verticals) of **North
+Works · Hall B** paired with a ranked shift status wall, synchronized
+dual trace panels and live `F04_Emitter` stream viewport controls. Use
+only `[data-id="04"]` tokens (`--canvas`, `--surface`, `--ink`,
+`--action`, `--comparison`, `--focus`, `--border`, `--muted`, `--tint`,
+`--compare-tint`) and `color-mix()` derivations; zero raw colours,
+external assets, blur filters or new dependencies.
+
+- **Trimetric sawtooth hall, poché and shopfloor bays.** Frame six
+  packaging and assembly lines (`Line 01` to `Line 06`) across upper and
+  lower aisles beneath three north-light sawtooth clerestory roof bays
+  (`A` to `D`), Warren steel roof trusses, HV busbar trunking and
+  rooftop exhaust stacks. Step an open-section electrical switchgear and
+  SCADA/PLC riser gallery on the left and a sectional dispatch loading
+  dock on the right above mitered `45°` concrete slab poché, pad
+  footings and diagonal earth hatch. Sculpt each cell in 3D with a
+  rotary infeed hopper, perspective roller conveyor and cartons, thermal
+  induction sealer tunnel with upward heat chevrons (`TemperatureC`),
+  optical reject gate, stack-light Andon beacon, operator figure and a
+  skewed kerb-fascia plaque (`L01` to `L06`, status, pace bar and OEE).
+- **Stopped versus silent discipline and OEE math.** Recompute hall and
+  line OEE strictly from summed components (`ProductiveSeconds` over
+  `PlannedSeconds` of reporting lines, and `computeOee` from summed
+  planned seconds, operating seconds, total units, good units and ideal
+  cycle), never by averaging percentages. A constrained or stopped line
+  (`Line 06` in hourly replay, `line-c` in `Shift B` loss decomposition)
+  lights its Andon beacon and sealer bay in warm amber (`--comparison`)
+  and ranks first in OEE losses. A line with missing heartbeat
+  (`ProductiveSeconds === null` on `Line 03` at `10:00`, `line-d` in
+  `Shift B`, or `State === 'silent'` on `Line03` in Eventhouse stream)
+  hatches its telemetry zone, shows `No signal` (em dash glyph `U+2014`), never displays
+  `0%` and sits unranked below reporting lines.
+- **Shift replay, synchronized traces and stream pause buffer.** Default
+  to **Shift replay** (`08:00` to `12:00` CET from `04 Measures` Direct
+  Lake `Production` and `Decision`), paused at `10:00` CET (`Line 06`
+  constrained alongside `Line 03` silent), with Play/Pause (`900 ms`
+  cadence, reduced-motion safe), a 4-hour slider, keyboard navigation
+  (`ArrowLeft`/`Right` steps hours, `ArrowUp`/`Down` selects lines) and
+  two aligned traces sharing one time cursor: **Productive pace (%)**
+  with a clean gap break on missing signal, and **Sealer temperature
+  (°C)** with reject counts. **Live stream** displays verified
+  `F04_Emitter` Eventhouse `SignalLatest` waves (`Line01` to `Line04`,
+  marking `Line 05` and `Line 06` uninstrumented in the live feed) and
+  provides **Pause viewport / Resume viewport**, freezing the rendered
+  frame while buffering incoming verified waves cleanly until resumed.
+
+## D49 | Building: shaded 3D BIM section-axonometric
+
+Replace the flat frontal box with a true two-axis trimetric BIM/CAD
+section-axonometric (`+24 px` front cut slope per bay, `-62 px` depth
+return, plumb verticals) framed on a drafted engineering sheet. A
+facilities manager must recognise each room's programme and real area
+(`building.kql` `AreaM2`, `366 m²` total GFA) while reading all six
+sensor channels at a glance. Build the inline SVG once; reuse patterns,
+token-driven SVG gradients and repeated parts. No new dependencies,
+external assets, blur filters or per-frame geometry.
+
+- **Trimetric massing, section poché and plenum.** Step a taller
+  open-section concrete circulation and MEP riser tower on the left
+  above a 3-bay frame (`1` to `4`) with cantilevered roof eaves, tilted
+  rooftop solar PV racks on bays `1`–`2` and an acoustic AHU/condenser
+  penthouse with supply/return manifolds on bay `3`. Render intersected
+  concrete slabs, columns, shear walls, parapet and stepped pad footings
+  in high-contrast architectural poché (`2 px` mitered cut outline +
+  45° section hatch) above diagonal earth hatch. Separate upper and
+  ground ceilings with a recessed dark MEP plenum carrying bay beams,
+  sectioned supply ducts and cable trays fed from the core riser shaft.
+- **Dynamic interior lighting, facade and site.** Wrap each room's
+  walls, floor, ceiling soffit and fit-out in `.bt-shell` driven by the
+  room's `lights` state: lit rooms bathe walls and floors in warm
+  illuminated wash (`--focus` / `--surface` mix) while unlit rooms sit
+  in cool architectural shadow, and right-hand curtain-wall bays mirror
+  `R103` / `R203` lighting. Articulate the unitized curtain wall with
+  slab spandrels, mullions, cantilevered entrance canopy, double glass
+  doors, a stepped stone plaza terrace, planter and two faceted CAD
+  scale trees.
+- **Fit-out and precision BIM sensor zones.** Keep primary furniture in
+  the left/centre floor zone so it never collides with the low-profile
+  3D perimeter trench/finned convector (`bt-rad`) and upward thermal
+  chevrons (`bt-waves`), perspective floor motion pads (`bt-steps`) or
+  sculpted architectural scale figure (`bt-person`), which stands above
+  the slab-docked CAD room plaque (`bt-tag`) and clears both cut
+  columns. Project linear LED blade luminaires (`bt-lamp`) and ceiling
+  enterprise AP pucks (`bt-wifi`) in perspective on the soffit.
+  Ground: `R101` Reception (`54 m²`), slatted L-desk, monitor and lounge
+  sofa; `R102` Studio (`86 m²`), twin workstation benches with acoustic
+  spines, monitors and chairs; `R103` Cafe (`72 m²`), ribbed espresso
+  bar, vitrine and bistro tables into the glazed bay. First: `R201`
+  Library (`48 m²`), full-height bookshelves, reading desk and lamp;
+  `R202` Boardroom (`40 m²`), dual wall display, credenza and six-seat
+  table; `R203` Workshop (`66 m²`), steel workbench, drawer unit,
+  pegboard and test rack.
+- **Drafting sheet.** Frame the stage with subtle blueprint grid, sheet
+  crop ticks, column grid bubbles `1` to `4`, elevation datums `GF`,
+  `FF` and `RF`, an `N / X·Y·Z` orientation triad, elbow leaders and a
+  bottom CAD title block (`North Block · Section A–A · 366 m² GFA · Not
+  to scale`). Drop secondary callouts and fine grid lines on compact
+  screens.
+
+Keep decorative layers out of hit testing and the accessibility tree.
+Paint sensor marks, opaque room plaques with kW bars, then selection and
+keyboard focus above the architecture. Check all six room targets in
+both themes at compact and wide sizes. Scrub through the occupancy
+outage: unknown must remain distinct from vacant. Preserve D47 replay,
+Stream, inspector, table and reduced-motion behaviour.
+
+## D47 | Building: a day inside North Block
+
+For facilities managers, lead 09 Explore with a two-storey office
+cutaway of the six monitored rooms, not the whole campus. Draw an
+angled roof with plant and vents, parapet, slab edges, glazed facade,
+entrance, stair core, ground shadow and furnished rooms. Use the 09
+palette and existing theme, type, spacing and focus tokens. Original
+inline SVG, no external assets. Windows brighten with lights, warm
+radiators show heat, silhouettes indicate presence, arcs show Wi-Fi,
+footsteps indicate motion and a labelled bar shows power. Use icons,
+labels and hatching as well as colour. Show unknown, never infer vacancy
+from silence, motion or device counts. The selected room has an outline
+and a compact inspector with all six readings and units.
+
+Default to **Day replay**, a fixed synthetic Wednesday, 2026-12-16,
+UTC+01:00. Below the building align a power trace, selected time cursor,
+Play/Pause, a keyboard slider from 00:00 through 23:45 (96 quarter hours)
+and the time. Open paused at 08:30. Play advances every 500 ms, stops
+at the end and restarts from midnight on the next Play. Scrubbing pauses.
+Keep the room selected and update every room, totals, trace and inspector
+together. Show preheat before arrivals, a lunch dip, an occupancy outage
+and lights left on after hours. Respect reduced motion. Stack on narrow
+screens; provide keyboard room selection and a readable sensor table.
+
+**Stream** shows only verified Building Eventhouse frames, with run,
+wave, device quality and last observation. Never mix replay and stream.
+Stream selection pauses playback, preserves the cursor and starts no
+job. Reuse the explicit Start/Resume controls. On interruption label
+retained data and on completion label the final snapshot. Keep Ask,
+the separate Direct Lake comparison, report, detail and Guide accessible.
+Stop playback on exit. Missing replay offers retry, not generated values.
+
+## D46 | Interrupted telemetry
+
+After a confirmed start, keep the run and last verified readings in
+the current view. If a read fails, use the existing control for
+**Resume telemetry**. Report the interruption and identify any retained
+snapshot. Resume reads the next missing wave, never starts another job.
+Keep the control disabled during a request. After the final wave return
+to **Start telemetry**. Never label a replay or a retained frame live.
+
+If the session ends, a direct visit offers **Sign in to Fabric**.
+Embedded visits require a new host handoff. Only the original viewer
+can resume the run. Signing in does not submit a job, read a wave or
+send a question. If the viewer changes, explain that the original
+account is required without displaying account identifiers.
+
+## D45 | Opening a protected app directly
+
+Keep the requested view and its navigation. Restore a signed-in named
+viewer silently on a direct visit. If the app needs a separate Fabric
+session, offer one keyboard-accessible **Sign in to Fabric** action in the
+existing theme. Never launch a popup on page load. Announce progress,
+prevent repeat clicks, show a safe error and allow retry. After sign-in
+return to the same view. Do not gate Guide, the directory or local examples.
+In a frame require the host handoff, never a stale standalone session.
+
+## D43 | Expanded decision view
+
+Preserve the short walkthrough. On each connected Report, offer a secondary
+**Explore scenario** disclosure beneath the question, closed by default.
+Load only on demand. Keep the experience's palette, shared spacing, type,
+radius and keyboard focus tokens. Never label historical cases as live.
+
+Lead with the business metric, selected period and unit. Use labelled
+native selectors for metric, period and segment, then a ranked comparison
+of entities with a signed baseline and scenario on a shared zero axis.
+Pair the marks with exact values, a gap and selected-record evidence,
+including its source key. Selecting a row by keyboard or pointer updates
+the evidence. Show the baseline independently of the scenario, with a
+reset action. Never combine unlike units or treat unknowns as zero.
+Keep the comparison readable without colour and stack controls on narrow
+screens. Use both themes. Identify the expanded synthetic snapshot and
+fail visibly if its source is unavailable. Never substitute rehearsal data.
+
+## D42 | Executive Briefing, local Report
+
+Start at November 2026, all regions and channels, monthly approved close.
+Keep Month first in a compact keyboard-accessible picker, then Region,
+Channel and Period (Month or calendar Year to date). Keep selections and
+focus when changing scope. The four regional offsets lead to the four
+channel units in a region, then to 36 signed accounts for one unit.
+Keep a scoped family bridge at the leaf. Give each account a code, name,
+family, plan, actual and gap. Keep wide evidence in its own scroll region.
+
+Compare approved and actual processed EUR, net fee yield in basis points
+and signed contribution in the same scope. Separate customer payments from
+income. Identify the one-off cost in the ledger. Use the existing finance
+palette, typography and keyboard focus in both themes, and a readable
+signed alternative on compact screens. Preserve the separate Close
+rehearsal and the connected Month-only report.
+
+## D41 | Executive Briefing, local Detail
+
+Keep Month first. Use the existing keyboard-accessible chip groups for Budget
+version (Original, Approved, default Approved) and Account family (default
+All). Original is an archived synthetic comparison, never a forecast or a
+second amount to add. Keep the selected month and actuals fixed when changing
+version. Show signed plan, actual and gap above the family waterfall. Account
+family narrows the account trail only. Show account code and name, family,
+plan, actual and signed gap in a scrollable table. All restores the trail.
+Use the existing finance palette, focus and spacing tokens in both themes.
+The connected experience keeps its approved plan and existing controls.
+
 ## Industry pages | D37
 
 Use short domain names between Explore and Guide. Give the active link an underline and `aria-current`. Wrap navigation on narrow screens. Keep the experience palette and shared typography, spacing and focus tokens. Use a compact heading in place of the large cover on report pages. Lead with a question and a measured finding in business units, then the industry visual, then the supporting figures. Place source and period next to the finding.
@@ -123,3 +828,21 @@ Token values below and brief palette tables are the only permitted literal desig
 | positive / caution / critical | `#11623D` / `#824500` / `#A01D37` | `#79E4AA` / `#FFD27A` / `#FFA1B5` |
 
 Every brief overrides **canvas, surface, ink, action, comparison** in that order. Inherit remaining tokens. Action and comparison are chart strokes and labelled foregrounds on surfaces, not text on each other. Use surface-coloured text on action fills only after checking. Proposed target WCAG 2.2 AA: verify normal text at least 4.5:1, large text and essential graphical controls 3:1, including focus, hover, charts and both themes. No contrast or usability result asserted.
+## D44 | Standalone navigation
+
+Keep the existing mosaic, photos, filters, search and themes. Open and
+Guide are native links to the matching protected app. Stay in the same
+tab at top level. Under D50, framed navigation uses `target="_top"` so
+gallery and child links navigate in the current browser window without
+opening a new tab. Preserve old gallery hashes as redirects to the same
+view. Each standalone app opens directly on Explore and retains its own
+themed navigation, settings, guide, report, detail and connections. Back
+to gallery links to the root directory. Reject another app's route rather
+than showing another dataset.
+
+## D50 | Interactive 3D viewports, ISA-95 plant taxonomy, top stream bar and same-window navigation
+
+- **Native 3D orbit and zoom (`04`, `05`, `09`):** Provide zero-dependency interactive 3D camera controls across `04 Plant Live`, `05 Global Logistics` and `09 Building Digital Twin`. Support pointer drag orbit (`yaw` and `pitch`), wheel zoom and explicit accessible camera toolbar buttons (`+`, `−`, `Reset` and view presets) outside keyboard-focusable scene targets. All colours resolve through semantic CSS tokens in both light and dark themes.
+- **ISA-95 / PackML plant taxonomy (`04`):** Structure `04 Plant Live` around an explicit ISA-95 / IEC 62264 equipment hierarchy (`Enterprise -> Site: North Works -> Areas: Primary Filling & Packaging, Secondary Case Packing -> WorkCenters: WC-L01..WC-L06 -> WorkUnits: Depalletizer & Infeed, Volumetric Filler, Thermal Induction Sealer, Vision Checkweigher & Reject Gate -> SensorTags`) with PackML equipment states (`EXECUTE`, `HELD`, `SUSPENDED`, `UNMONITORED`, `NO_SIGNAL`). Keep silent/unreported heartbeats strictly distinct from stopped lines (`0%`).
+- **Top streaming toolbar (`04`, `08`, `09`):** Mount the presenter-triggered Spark notebook telemetry control bar (`Start telemetry`, run status, metric selector and latest Eventhouse window) at the top of `mountConnected` above the twin stage and scenario workspace.
+- **Same-window links:** Replace `target="_blank" rel="noopener"` with `target="_top"` when framed and plain same-tab navigation when unframed across gallery cards, Guide links and standalone `Back to gallery` links.

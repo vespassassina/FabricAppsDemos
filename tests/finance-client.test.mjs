@@ -13,7 +13,10 @@ const HOOK_KEY = '__financeClientTestHooks';
 const hook = name => `globalThis[${JSON.stringify(HOOK_KEY)}].${name}`;
 const MOCK_SOURCE = {
   '@microsoft/rayfin-auth': `export const browserSession = (...args) => ${hook('browserSession')}(...args);`,
-  '@microsoft/rayfin-auth-provider-fabric': `export const initEmbeddedAuth = (...args) => ${hook('initEmbeddedAuth')}(...args);`,
+  '@microsoft/rayfin-auth-provider-fabric': [
+    `export const initEmbeddedAuth = (...args) => ${hook('initEmbeddedAuth')}(...args);`,
+    `export const ensureSignedInWithFabric = (...args) => ${hook('ensureSignedInWithFabric')}(...args);`,
+  ].join('\n'),
   '@microsoft/rayfin-client': [
     `export const RayfinClient = { create: (...args) => ${hook('createRayfinClient')}(...args) };`,
     `export const resolveRayfinConfig = (...args) => ${hook('resolveRayfinConfig')}(...args);`,
@@ -49,6 +52,8 @@ const RUN = 'a1b2c3d4e5f60718';
 const BROWSER_SESSION = { kind: 'browser-session' };
 const FABRIC_MODEL = { kind: 'fabric-semantic-model' };
 const TEST_OPTS = { timeout: 5000 };
+// Stands in for a parent frame's WindowProxy: any object that is not the window itself.
+const PARENT_WINDOW = { name: 'parent-frame' };
 
 // Matches the signed-in OpaqueSession shape: isAnonymous and user.id are present.
 const viewerSession = (id = 'viewer-one') => ({ isAuthenticated: true, isAnonymous: false, user: { id } });
@@ -96,6 +101,7 @@ function resetWorld(configOverrides = {}) {
     resolveError: null,
     resolveArgs: [],
     handoffCalls: [],
+    popupCalls: [],
     handoff: async () => {
       world.session = viewerSession();
       return world.session;
@@ -152,7 +158,23 @@ const hooks = {
     world.handoffCalls.push({ auth, options });
     return world.handoff(auth, options);
   },
+  // The user-gesture popup login. Recorded, never expected on page load: any call is an automatic popup.
+  ensureSignedInWithFabric(auth, options) {
+    world.popupCalls.push({ auth, options });
+    return Promise.resolve(null);
+  },
 };
+
+// The window mock from beforeEach has no top or self. These helpers set the two frame relationships explicitly.
+function setTopLevelWindow() {
+  window.self = window;
+  window.top = window;
+}
+
+function setEmbeddedWindow() {
+  window.self = window;
+  window.top = PARENT_WINDOW;
+}
 
 function deferred() {
   let resolve;
@@ -242,7 +264,7 @@ test('createFinanceClient returns only after the embedded handoff authenticates 
 
   gate.resolve();
   const client = await pending;
-  assert.deepEqual(Object.keys(client).sort(), ['dispose', 'readClose']);
+  assert.deepEqual(Object.keys(client).sort(), ['dispose', 'readClose', 'readDecision']);
   assert.deepEqual(world.resolveArgs, [[{}]], 'deployment values come from resolveRayfinConfig({})');
   // Supersedes the earlier same-origin-only expectation: the client uses the SDK-resolved backend base.
   assert.equal(world.clientCreates[0].baseUrl, world.config.baseUrl, 'the client must use the SDK-resolved backend base');
@@ -479,6 +501,110 @@ test('createFinanceClient refuses an authenticated session with a null user and 
   };
   await assert.rejects(createFinanceClient(), Error);
   assert.equal(world.disposeCount, 1, 'a session without a user must dispose the client exactly once');
+});
+
+// Top-level window (window.self === window.top === window, no embed flags). The SDK's initEmbeddedAuth
+// returns null here, so a restored session from auth.getSession() is the only sign-in source.
+const nullHandoff = async () => null;
+
+test('createFinanceClient accepts a restored named viewer in a top-level window when the handoff returns null', TEST_OPTS, async () => {
+  resetWorld();
+  setTopLevelWindow();
+  world.handoff = nullHandoff;
+  world.session = viewerSession('viewer-one');
+  const client = await createFinanceClient();
+  await client.readClose('2025-01');
+  assert.equal(world.connectorQueries.length, 1, 'the read must reach the connector after the pre and post viewer checks pass');
+  assert.equal(world.disposeCount, 0, 'a successful top-level sign-in must keep the client open');
+  assert.equal(world.popupCalls.length, 0, 'no popup or user-gesture login may start on page load');
+});
+
+test('top-level readClose refuses when the identity changes to viewer-two before dispatch', TEST_OPTS, async () => {
+  resetWorld();
+  setTopLevelWindow();
+  world.handoff = nullHandoff;
+  world.session = viewerSession('viewer-one');
+  const client = await createFinanceClient();
+  world.session = viewerSession('viewer-two');
+  await assertReadRefused(client);
+  assert.equal(world.popupCalls.length, 0, 'no popup or user-gesture login may start after an identity change');
+});
+
+test('top-level readClose rejects a result that resolves after the identity changes to viewer-two', TEST_OPTS, async () => {
+  resetWorld();
+  setTopLevelWindow();
+  world.handoff = nullHandoff;
+  world.session = viewerSession('viewer-one');
+  const gate = deferred();
+  world.query = () => gate.promise;
+  const client = await createFinanceClient();
+  const outcome = client.readClose('2025-01').then(value => ({ value }), error => ({ error }));
+  await settle();
+  assert.equal(world.connectorQueries.length, 1, 'the read must be dispatched before the identity changes');
+
+  world.session = viewerSession('viewer-two');
+  gate.resolve(validResponse());
+  const result = await outcome;
+  assert.ok(result.error instanceof Error, `a top-level result from viewer-one must not reach viewer-two; it resolved with ${JSON.stringify(result.value)}`);
+  assert.equal(world.popupCalls.length, 0, 'no popup or user-gesture login may start after an identity change');
+});
+
+test('top-level sign-in refuses every restored session that is not a named signed-in viewer', TEST_OPTS, async t => {
+  const cases = [
+    ['no session', { isAuthenticated: false }],
+    ['undefined session', undefined],
+    ['anonymous viewer', { isAuthenticated: true, isAnonymous: true, user: { id: 'viewer-one' } }],
+    ['null user', { isAuthenticated: true, isAnonymous: false, user: null }],
+    ['blank user id', { isAuthenticated: true, isAnonymous: false, user: { id: '   ' } }],
+  ];
+  for (const [label, restored] of cases) {
+    await t.test(label, async () => {
+      // Control: the same top-level harness succeeds with a named viewer, so a refusal is not a broken harness.
+      resetWorld();
+      setTopLevelWindow();
+      world.handoff = nullHandoff;
+      world.session = viewerSession('viewer-one');
+      await assert.doesNotReject(createFinanceClient());
+
+      resetWorld();
+      setTopLevelWindow();
+      world.handoff = nullHandoff;
+      world.session = restored;
+      await assert.rejects(createFinanceClient(), Error);
+      assert.equal(world.disposeCount, 1, 'a refused top-level sign-in must dispose the client exactly once');
+      assert.equal(world.popupCalls.length, 0, 'no automatic popup may start for a refused top-level sign-in');
+      assert.equal(world.connectorQueries.length, 0, 'no connector read may occur after a refused sign-in');
+    });
+  }
+});
+
+test('an embedded window with a null handoff fails closed even when a stale named viewer exists', TEST_OPTS, async () => {
+  // Control: the embedded handoff that authenticates the viewer succeeds.
+  resetWorld();
+  setEmbeddedWindow();
+  await assert.doesNotReject(createFinanceClient());
+
+  resetWorld();
+  setEmbeddedWindow();
+  world.handoff = nullHandoff;
+  world.session = viewerSession('viewer-one');
+  await assert.rejects(createFinanceClient(), Error);
+  assert.equal(world.disposeCount, 1, 'a null embedded handoff must dispose the client exactly once');
+  assert.equal(world.popupCalls.length, 0, 'no automatic popup may start in an embedded window');
+  assert.equal(world.connectorQueries.length, 0, 'no connector read may occur after a refused sign-in');
+});
+
+test('a window without top or self is treated as embedded and fails closed on a null handoff', TEST_OPTS, async () => {
+  // Control: the unchanged mock window (no top or self) succeeds with an authenticating handoff.
+  resetWorld();
+  await assert.doesNotReject(createFinanceClient());
+
+  resetWorld();
+  world.handoff = nullHandoff;
+  world.session = viewerSession('viewer-one');
+  await assert.rejects(createFinanceClient(), Error);
+  assert.equal(world.disposeCount, 1, 'a null handoff without top or self must dispose the client exactly once');
+  assert.equal(world.popupCalls.length, 0, 'no automatic popup may start without top or self');
 });
 
 test('readClose refuses when the identity changes to viewer-two before dispatch', TEST_OPTS, async () => {

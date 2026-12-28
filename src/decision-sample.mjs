@@ -1,0 +1,87 @@
+// Local preview only. A deterministic Decision projection for each of the 20 experiences, so the
+// scenario disclosure works offline. It mirrors the connected Decision table shape (ten fields) and is
+// never shipped in the Fabric package: production reads Decision from the model and has no fallback.
+// Unknown stays null in every experience; it is never coerced to zero.
+
+// Each entry: metric, unit, period, two segments, a shared evidence note, the note for an Unknown row,
+// and eight rows of [segment index, entity, baseline, scenario].
+const SPECS = {
+  '01': ['revenue_vs_plan', 'EUR m', '2026-Q4', ['EMEA', 'Americas'], 'Booked revenue against plan in the synthetic close.', 'Close adjustment not yet posted, so the scenario is Unknown.',
+    [[0, 'Industrial', 412.5, 398.2], [0, 'Services', 188.4, 201.9], [0, 'Software', 96.0, 104.3], [0, 'Licensing', 41.2, 41.2],
+     [1, 'Industrial', 355.8, 331.0], [1, 'Services', 143.6, 150.2], [1, 'Software', 120.4, 131.7], [1, 'Licensing', 52.9, null]]],
+  '02': ['attrition_rate', '%', '2026-Q4', ['Engineering', 'Operations'], 'Annualised leaver rate per team in the synthetic HR snapshot.', 'Cohort below five people is suppressed, so the value is Unknown.',
+    [[0, 'Platform', 9.4, 11.2], [0, 'Data', 7.8, 7.1], [0, 'Security', 6.2, 6.9], [0, 'Research', 4.0, null],
+     [1, 'Plant crew', 14.6, 12.3], [1, 'Logistics', 12.1, 13.8], [1, 'Quality', 8.3, 8.3], [1, 'Maintenance', 10.7, 9.4]]],
+  '03': ['stop_duration', 'min', '2026-12', ['Line A', 'Line B'], 'Unplanned stop minutes before the recorded stop event.', 'Sensor offline before the stop, so the value is Unknown.',
+    [[0, 'Filler', 42, 31], [0, 'Capper', 18, 22], [0, 'Labeller', 27, 27], [0, 'Palletiser', 0, 9],
+     [1, 'Filler', 36, 40], [1, 'Capper', 12, 8], [1, 'Labeller', 51, null], [1, 'Palletiser', 15, 11]]],
+  '04': ['good_output', 'units/h', '2026-12', ['Packaging', 'Assembly'], 'Confirmed good units per hour against schedule, sealed intervals only.', 'Device silent, so output is Unknown and not downtime.',
+    [[0, 'Line 1', 1180, 1120], [0, 'Line 2', 1240, 1262], [0, 'Line 3', 960, 985], [0, 'Line 4', 1010, null],
+     [1, 'Line 5', 720, 688], [1, 'Line 6', 745, 760], [1, 'Line 7', 810, 802], [1, 'Line 8', 690, 705]]],
+  '05': ['arrival_delay', 'h', '2026-12', ['Sea', 'Air'], 'Forecast arrival delay per synthetic lane.', 'Position signal lost, so the delay is Unknown.',
+    [[0, 'Rotterdam to Singapore', 18, 30], [0, 'Hamburg to Santos', 9, 7], [0, 'Antwerp to Durban', 24, 24], [0, 'Valencia to Haifa', 5, null],
+     [1, 'Frankfurt to Chicago', 3, 6], [1, 'Amsterdam to Dubai', 4, 2], [1, 'Paris to Montreal', 0, 5], [1, 'Vienna to Tokyo', 7, 9]]],
+  '06': ['mtm_revaluation', 'EUR m', '2026-12', ['Metals', 'Energy'], 'Mark-to-market change split from price and FX in the synthetic book.', 'No price fix received, so the revaluation is Unknown.',
+    [[0, 'Copper', 3.8, 5.1], [0, 'Aluminium', -1.2, -2.6], [0, 'Nickel', 0.9, 0.4], [0, 'Zinc', 0.6, null],
+     [1, 'Brent', 2.4, -1.8], [1, 'TTF gas', -3.1, -4.4], [1, 'Power base', 1.1, 1.9], [1, 'EUA carbon', 0.7, 0.7]]],
+  '07': ['feature_drift', 'PSI', '2026-12', ['Production', 'Staging'], 'Population stability index per deployed model version.', 'Monitoring job did not run, so drift is Unknown.',
+    [[0, 'churn-v4', 0.08, 0.14], [0, 'fraud-v7', 0.21, 0.19], [0, 'demand-v3', 0.05, 0.05], [0, 'vision-v2', 0.12, null],
+     [1, 'churn-v5', 0.04, 0.06], [1, 'fraud-v8', 0.09, 0.03], [1, 'demand-v4', 0.11, 0.17], [1, 'vision-v3', 0.02, 0.02]]],
+  '08': ['state_of_charge', '%', '2026-12', ['Berlin', 'Munich'], 'Median battery charge of available cars per depot.', 'Telemetry silent, so charge is Unknown.',
+    [[0, 'Depot Mitte', 74, 68], [0, 'Depot Ost', 61, 66], [0, 'Depot Nord', 82, 80], [0, 'Depot Sued', 55, null],
+     [1, 'Depot Altstadt', 69, 72], [1, 'Depot Messe', 48, 41], [1, 'Depot Flughafen', 77, 77], [1, 'Depot Pasing', 0, 18]]],
+  '09': ['vacant_energy', 'kWh', '2026-12', ['Floor 1', 'Floor 2'], 'Energy measured in confirmed vacant intervals per room.', 'Occupancy unknown, so vacant energy is Unknown and not zero.',
+    [[0, 'Room 1.01', 38.4, 31.0], [0, 'Room 1.02', 22.1, 24.5], [0, 'Room 1.03', 15.0, 15.0], [0, 'Room 1.04', 9.6, null],
+     [1, 'Room 2.01', 44.2, 36.8], [1, 'Room 2.02', 27.5, 29.9], [1, 'Room 2.03', 0, 6.3], [1, 'Room 2.04', 18.8, 17.1]]],
+  '10': ['spare_beds', 'beds', '2026-12', ['Medical', 'Surgical'], 'Usable spare beds per ward after staffing.', 'Census not yet reported, so spare beds are Unknown.',
+    [[0, 'Ward 3A', 4, 2], [0, 'Ward 3B', 6, 7], [0, 'Ward 4A', 1, 0], [0, 'Ward 4B', 3, null],
+     [1, 'Ward 5A', 5, 3], [1, 'Ward 5B', 2, 4], [1, 'Ward 6A', 7, 7], [1, 'Ward 6B', 0, 1]]],
+  '11': ['stock_cover', 'days', '2026-12', ['North depots', 'South depots'], 'Days of everyday supplies on hand per support depot.', 'Stock count pending, so cover is Unknown.',
+    [[0, 'Depot Alder', 21, 16], [0, 'Depot Birch', 14, 15], [0, 'Depot Cedar', 9, 6], [0, 'Depot Dune', 18, null],
+     [1, 'Depot Elm', 26, 24], [1, 'Depot Fir', 11, 13], [1, 'Depot Gorse', 7, 7], [1, 'Depot Heath', 30, 27]]],
+  '12': ['margin_after_fulfilment', '%', '2026-Q4', ['Online', 'Stores'], 'Margin after pick, pack and delivery cost per channel and category.', 'Fulfilment cost not allocated, so margin is Unknown.',
+    [[0, 'Apparel', 18.2, 15.9], [0, 'Home', 12.4, 13.1], [0, 'Electronics', 6.8, 4.2], [0, 'Grocery', 3.1, null],
+     [1, 'Apparel', 24.6, 25.0], [1, 'Home', 16.3, 14.8], [1, 'Electronics', 9.9, 9.9], [1, 'Grocery', 5.4, 6.2]]],
+  '13': ['open_closure_reports', 'reports', '2026-12', ['Urban', 'Rural'], 'Reported service closures still needing clarification.', 'Report could not be matched to a service, so the count is Unknown.',
+    [[0, 'Clinics', 6, 3], [0, 'Libraries', 4, 4], [0, 'Bus routes', 9, 12], [0, 'Post offices', 2, null],
+     [1, 'Clinics', 11, 8], [1, 'Libraries', 3, 5], [1, 'Bus routes', 14, 10], [1, 'Post offices', 0, 2]]],
+  '14': ['stock_on_hand', 'pcs', '2026-12', ['Bearings', 'Seals'], 'Spare parts on hand against the recommended buy.', 'Warehouse count pending, so stock is Unknown.',
+    [[0, '6204-2RS', 120, 90], [0, '6205-2RS', 64, 80], [0, '6306-C3', 35, 35], [0, '22210-E', 12, null],
+     [1, 'Seal 35x52x7', 200, 150], [1, 'Seal 40x62x8', 88, 96], [1, 'O-ring 90x3', 310, 300], [1, 'V-ring 45', 0, 25]]],
+  '15': ['missing_units', 'units', '2026-12', ['Cell 1', 'Cell 2'], 'Units missing against the kanban card quantity.', 'Card not scanned, so the quantity is Unknown.',
+    [[0, 'Housing', 8, 5], [0, 'Shaft', 4, 4], [0, 'Gasket', 11, 14], [0, 'Fastener kit', 5, null],
+     [1, 'Housing', 3, 1], [1, 'Shaft', 0, 2], [1, 'Gasket', 7, 6], [1, 'Fastener kit', 9, 9]]],
+  '16': ['feeder_loading', 'MW', '2026-12', ['Substation North', 'Substation South'], 'Feeder loading against the battery reserve in the synthetic grid.', 'Feeder FDR-06 is silent, so loading is Unknown and not zero.',
+    [[0, 'FDR-01', 14.2, 16.8], [0, 'FDR-02', 7.5, 6.9], [0, 'FDR-03', 11.0, 13.4], [0, 'FDR-06', 9.1, null],
+     [1, 'FDR-04', 12.6, 12.6], [1, 'FDR-05', 8.3, 10.2], [1, 'F-14', 5.7, 4.1], [1, 'FDR-07', 0, 3.8]]],
+  '17': ['excursion_minutes', 'min', '2026-12', ['Lots A', 'Lots B'], 'Minutes above the cold-chain limit per biologics lot.', 'Logger gap, so the excursion is Unknown and the lot stays on hold.',
+    [[0, 'Lot BX-101', 0, 14], [0, 'Lot BX-102', 22, 18], [0, 'Lot BX-103', 6, 6], [0, 'Lot BX-104', 31, null],
+     [1, 'Lot BY-201', 3, 9], [1, 'Lot BY-202', 0, 0], [1, 'Lot BY-203', 17, 11], [1, 'Lot BY-204', 8, 12]]],
+  '18': ['prb_utilisation', '%', '2026-12', ['Harbor', 'Ring road'], 'Radio resource utilisation per gNodeB and microwave link.', 'Site GNB-09 is silent, so utilisation is Unknown and not zero.',
+    [[0, 'GNB-01', 62, 71], [0, 'GNB-02', 54, 51], [0, 'GNB-03', 78, 86], [0, 'GNB-09', 66, null],
+     [1, 'GNB-04', 49, 52], [1, 'GNB-05', 83, 79], [1, 'MW-409', 71, 88], [1, 'GNB-06', 0, 24]]],
+  '19': ['layer_loss', 'EUR m', '2026-12', ['Property cat', 'Marine'], 'Modelled loss to each treaty layer after hours-clause aggregation.', 'Claim layer pending, so the loss is Unknown.',
+    [[0, 'Layer 1', 18.0, 24.5], [0, 'Layer 2', 6.4, 12.9], [0, 'Layer 3', 0, 3.1], [0, 'Layer 4', 0, null],
+     [1, 'Layer 1', 9.2, 8.7], [1, 'Layer 2', 2.3, 4.6], [1, 'Layer 3', 0, 0.9], [1, 'Layer 4', 0, 0]]],
+  '20': ['turnaround_delay', 'min', '2026-12', ['Pier A', 'Pier B'], 'Departure delay against slot tolerance per gate turnaround.', 'Ground support unit GSE-FUEL-07 is silent, so delay is Unknown.',
+    [[0, 'Gate A1', 6, 11], [0, 'Gate A2', 14, 9], [0, 'Gate A3', 0, 4], [0, 'GSE-FUEL-07', 8, null],
+     [1, 'Gate B1', 3, 3], [1, 'Gate B2', 17, 22], [1, 'Gate B3', 9, 5], [1, 'Gate B4', 12, 15]]],
+};
+
+export function decisionSample(id) {
+  const spec = SPECS[id];
+  if (!spec) throw Error(`No decision sample for experience "${id}"`);
+  const [metric, unit, period, segments, note, unknownNote, rows] = spec;
+  return rows.map(([segment, entity, baseline, scenario], i) => ({
+    ordinal: i + 1,
+    metric,
+    unit,
+    period,
+    segment: segments[segment],
+    entity,
+    baseline,
+    scenario,
+    evidence: baseline === null || scenario === null ? `${note} ${unknownNote}` : note,
+    sourcekey: `DEC-${id}-${String(i + 1).padStart(2, '0')}`,
+  }));
+}

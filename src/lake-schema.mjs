@@ -14,6 +14,11 @@ export const schemas = {
   '13': ['Reports', 'Cut:s Service:s Status:s Evidence:s Offers', 8],
   '14': ['Parts', 'Part:s ShaftMM Seal:s OnHand Reserved PriceCents Approved', 2],
   '15': ['Shift', 'Hour Good Planned', 8],
+  '16': ['Feeders', 'Cut:s Feeder:s Bus:s RatedKVA ActiveKW? ReactiveKVAR? CurtailedKW Order:s BessSOE', 8],
+  '17': ['ColdChain', 'Lot:s Product:s Leg:s HoursAt5C HoursAt11C MinDeciC? CertValid GapMinutes', 8],
+  '18': ['Slices', 'Window:s Sector:s Span:s SinrDeciDB? SpanUtil Bin4ms Bin8ms Bin16ms Maint:s BreachMin', 10],
+  '19': ['Occurrences', 'Clause:s Occurrence:s Layer:s NetSubjectK CededK Status:s', 20],
+  '20': ['Tasks', 'Turn:s Task:s Stand:s DurationMin SlackMin? GseState:s', 10],
 };
 
 export function columns(id) {

@@ -21,7 +21,8 @@ const HOOK_KEY = '__connectorBoundaryTestHooks';
 const hook = name => `globalThis[${JSON.stringify(HOOK_KEY)}].${name}`;
 const MOCK_SOURCE = {
   '@microsoft/rayfin-auth': `export const browserSession = (...args) => ${hook('browserSession')}(...args);`,
-  '@microsoft/rayfin-auth-provider-fabric': `export const initEmbeddedAuth = (...args) => ${hook('initEmbeddedAuth')}(...args);`,
+  '@microsoft/rayfin-auth-provider-fabric': `export const initEmbeddedAuth = (...args) => ${hook('initEmbeddedAuth')}(...args);
+export const ensureSignedInWithFabric = () => { throw Error('unexpected popup'); };`,
   '@microsoft/rayfin-client': [
     `export const RayfinClient = { create: (...args) => ${hook('createRayfinClient')}(...args) };`,
     `export const resolveRayfinConfig = (...args) => ${hook('resolveRayfinConfig')}(...args);`,
@@ -54,7 +55,7 @@ const WORKSPACE = '11111111-2222-4333-8444-555555555555';
 const OTHER_WORKSPACE = '22222222-3333-4444-8555-666666666666';
 const ITEM = '66666666-7777-4888-8999-aaaaaaaaaaaa';
 const TENANT = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
-const REQUEST_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const REQUEST_ID = '77777777-7777-4777-8777-777777777777';
 const KNOWN_MESSAGE = 'An unexpected error occurred.';
 const BROWSER_SESSION = { kind: 'browser-session' };
 const FABRIC_MODEL = { kind: 'fabric-semantic-model' };

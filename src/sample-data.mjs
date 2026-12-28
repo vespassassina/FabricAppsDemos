@@ -1,4 +1,5 @@
 import workforce from './workforce.mjs';
+import { evaluateTower, AVIATION_SEED, computeTurnCpm } from './v12-data.mjs';
 import { schemas, columns, queryFor } from './lake-schema.mjs';
 
 const data = {};
@@ -28,7 +29,7 @@ seed('04','line and replay hour',production.flatMap((hours,i) => hours.map((n,h)
 seed('05','shipment with two forecast cuts',[
   ['S-401','Rotterdam','Singapore',37,42,3,36],['S-402','Rotterdam','Dubai',28,26,1,29],['S-403','Rotterdam','Durban',44,null,-2,47],
   ['S-404','Santos','Rotterdam',39,46,-3,45],['S-405','Santos','Lagos',24,22,4,22],['S-406','Santos','Dubai',55,52,2,51],
-], 'Forecast Coverage','DIVIDE ( COUNT ( @[EstimateHours] ), COUNTROWS ( @ ) )','0.0%');
+], 'Forecast Coverage','DIVIDE ( COALESCE ( COUNT ( @[EstimateHours] ), 0 ), COUNTROWS ( @ ) )','0.0%');
 seed('06','commodity delivery book, FX in EUR cents per USD',[
   ['Cocoa · Mar',4,100,120,140,3,90,95],['Sugar · May',8,70,80,75,6,90,95],['Butter · Jul',5,110,100,130,4,90,95],
 ], 'Closing EUR','SUMX ( @, @[ClosingTonnes] * ( @[MarkUSD] - @[FixedUSD] ) * @[ClosingFX] ) / 100','€#,0.00');
@@ -65,4 +66,49 @@ seed('14','bearing and current quote',[['BR-351',35,'2RS',5,3,4800,1],['BR-352',
   'Approved Stock','CALCULATE ( SUM ( @[OnHand] ) - SUM ( @[Reserved] ), @[Approved] = 1 )');
 seed('15','North Works Line 04 shift hour',[100,102,98,72,100,101,99,104].map((v,i) => [i+6,v,100]),
   'Attainment','DIVIDE ( SUM ( @[Good] ), SUM ( @[Planned] ) )','0.0%');
+seed('16','substation feeder and 5-minute SCADA replay cut',[
+  ['17:30','FDR-01','Bus-A',18000,10400,3100,0,'None',72],
+  ['17:30','FDR-02','Bus-A',18000,9200,2100,1500,'ORD-19',72],
+  ['17:30','FDR-04','Bus-B',20000,13800,8600,0,'None',72],
+  ['17:30','FDR-06','Bus-B',15000,9100,3400,0,'None',72],
+  ['18:15','FDR-01','Bus-A',18000,12200,3800,0,'None',62],
+  ['18:15','FDR-02','Bus-A',18000,7500,2000,3000,'ORD-19',62],
+  ['18:15','FDR-04','Bus-B',20000,16000,12000,0,'None',62],
+  ['18:15','FDR-06','Bus-B',15000,null,null,0,'None',62],
+], 'Reporting Feeders','IF ( HASONEVALUE ( @[Cut] ), COUNT ( @[ActiveKW] ) )');
+seed('17','biologics lot and custody handover leg',[
+  ['LOT-B201','mAb-740','Origin Vault',24,1,46,1,0],
+  ['LOT-B201','mAb-740','Basel Airlock',23,1,48,1,0],
+  ['LOT-B204','mAb-740','Frankfurt Tarmac',22,14,49,1,0],
+  ['LOT-B204','mAb-740','Basel Airlock',49,11,50,1,0],
+  ['LOT-B206','Cell-Vec-19','Dublin CryoPack',22,0,-4,1,0],
+  ['LOT-B206','Cell-Vec-19','Basel Vault',24,0,44,1,0],
+  ['LOT-B205','Enzyme-K12','Antwerp Road',24,0,null,0,120],
+  ['LOT-B205','Enzyme-K12','Quarantine Cage',12,0,null,0,0],
+], 'Cumulative TOR Hours','SUM ( @[HoursAt11C] )');
+seed('18','5G URLLC sector and 15-minute TWAMP window',[
+  ['09:05','Harbor-Alpha','Span-N2',198,58,420,78,2,'None',0],
+  ['09:05','Harbor-Beta','Span-N2',191,58,425,73,2,'None',0],
+  ['09:05','Midtown-Alpha','Span-M1',164,39,410,88,2,'None',0],
+  ['09:05','East-Port','Span-E4',175,48,340,130,30,'MW-409',5],
+  ['09:05','Docklands-09','Span-N2',null,58,0,0,0,'None',0],
+  ['09:20','Harbor-Alpha','Span-N2',194,96,320,140,40,'None',15],
+  ['09:20','Harbor-Beta','Span-N2',188,96,330,135,35,'None',15],
+  ['09:20','Midtown-Alpha','Span-M1',42,41,290,160,50,'None',15],
+  ['09:20','East-Port','Span-E4',175,52,300,150,50,'MW-409',15],
+  ['09:20','Docklands-09','Span-N2',null,96,0,0,0,'None',0],
+], 'Billable Breach Minutes','CALCULATE ( SUM ( @[BreachMin] ), @[Maint] = "None" )');
+const towerRows = [];
+for (const clauseH of [168, 72]) {
+  const tower = evaluateTower({ clauseH });
+  tower.occurrences.forEach((o, i) => tower.layers.forEach((l, j) => towerRows.push(
+    [`${clauseH} h`, `OCC-${i + 1}`, l.id, Math.round(o.netSubjectEurM * 1000), Math.round(o.ceded[j] * 1000), l.status])));
+}
+seed('19','hours clause, occurrence and treaty layer',towerRows,
+  'Ceded EUR m','IF ( HASONEVALUE ( @[Clause] ), DIVIDE ( SUM ( @[CededK] ), 1000 ), BLANK ( ) )','#,0.00');
+const turnTasks = [...AVIATION_SEED.turns.find(t => t.turnId === 'T-417').tasks.map(t => ['T-417', t.taskId, 'G-A03', t.durationMin,
+    computeTurnCpm().tasks[t.taskId].slackMin, 'Live']),
+  ['T-438', 'fuel', AVIATION_SEED.turns.find(t => t.turnId === 'T-438').standId, 18, null, 'Silent']];
+seed('20','turnaround task and equipment state',turnTasks,
+  'Zero-Slack Tasks','CALCULATE ( COUNTROWS ( @ ), @[SlackMin] = 0 )');
 export default data;

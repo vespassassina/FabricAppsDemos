@@ -1,4 +1,4 @@
-"""Provision and configure the 15 workspace-only Fabric Data Agents named 'NN Analyst'.
+"""Provision and configure the 20 workspace-only Fabric Data Agents named 'NN Analyst'.
 
 Run from the repository ROOT (where .vscode lives) with Azure CLI Python, like scripts/lake_demo.py:
   python .worktrees\\v1\\scripts\\analyst.py check            offline: content against the seed contract, no Azure
@@ -15,6 +15,7 @@ import hashlib
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -27,7 +28,8 @@ import analyst_content  # noqa: E402
 root = here.parent
 local = pathlib.Path('.vscode')
 journal = local / 'gallery-v1'
-CODES = [f'{i:02}' for i in range(1, 16)]
+node_cmd = shutil.which('node') or str((local / 'gallery-tools' / 'node_modules' / 'node-win-arm64' / 'bin' / 'node.exe').resolve())
+CODES = [f'{i:02}' for i in range(1, 21)]
 SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/'
 # The official definition article shows the dataAgent/2.1.0 URL on datasource files; kept as documented.
 SCHEMAS = dict(agent=SCHEMA + 'dataAgent/2.1.0/schema.json', source=SCHEMA + 'dataAgent/2.1.0/schema.json',
@@ -142,7 +144,7 @@ def content_problems():
 
 
 def seed_tables():
-    specs = json.loads(subprocess.check_output(['node', str(root / 'fabric/generators/lake-seed.mjs')], timeout=20))
+    specs = json.loads(subprocess.check_output([node_cmd, str(root / 'fabric/generators/lake-seed.mjs')], timeout=20))
     return {code: {spec['table']: ({'Ordinal'} | {f['name'] for f in spec['fields']}, {spec['measure']})}
             for code, spec in specs.items()}
 
@@ -162,7 +164,7 @@ def check():
     if problems:
         print('\n'.join(problems))
         sys.exit(1)
-    print(f'{len(CODES)} agents rendered, 14 checked against the seed contract, 01 needs live plan')
+    print(f'{len(CODES)} agents rendered, {len(seeds)} checked against the seed contract, 01 needs live plan')
 
 
 # ---------------------------------------------------------------- everything below needs Azure CLI Python
@@ -274,7 +276,7 @@ def run_dax(cloud, wid, model_id, dax):
 def selected(codes):
     chosen = [a for a in codes if re.fullmatch(r'\d\d', a)] or CODES
     if not set(chosen) <= set(CODES):
-        sys.exit('Unexpected code. Use 01 to 15.')
+        sys.exit('Unexpected code. Use 01 to 20.')
     return chosen
 
 
@@ -488,6 +490,8 @@ def ask(cloud, code, question):
 
 
 def main():
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     action, rest = (sys.argv[1] if len(sys.argv) > 1 else ''), sys.argv[2:]
     if action == 'check':
         return check()
@@ -501,7 +505,7 @@ def main():
     if action == 'publish':
         codes = [code for code in rest if code != '--write']
         if not codes or not set(codes) <= set(CODES):
-            sys.exit('Specify the exact approved agent numbers, 01 to 15.')
+            sys.exit('Specify the exact approved agent numbers, 01 to 20.')
         publish(cloud, codes, '--write' in rest)
     elif action == 'discover':
         discover(cloud)

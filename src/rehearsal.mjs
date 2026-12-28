@@ -20,6 +20,21 @@ const title = text => node('h3', '', text);
 const text = value => node('p', '', value);
 const alert = value => node('strong', 'rh-warning', value);
 
+// Workflow rail: stages before `active` are done, `active` is current, `doneAll` completes the last stage too.
+function stepper(label, stages, active, doneAll = false) {
+  const rail = node('ol', 'rh-stepper');
+  rail.setAttribute('aria-label', label);
+  stages.forEach((name, i) => {
+    const done = i < active || (doneAll && i === active);
+    const item = node('li', done ? 'is-done' : i === active ? 'is-active' : '', name);
+    if (i === active && !done) item.setAttribute('aria-current', 'step');
+    rail.append(item);
+  });
+  return rail;
+}
+const partsStages = ['1. Fault Spec', '2. Candidate Match', '3. Stock & Lead Check', '4. Dry-Run Diff', '5. Rehearsal Staged'];
+const boardStages = ['1. Triage WIP Lanes', '2. Dry-Run Rebalance', '3. Handover Logged'];
+
 function button(label, click, enabled = true, primary = false) {
   const el = node('button', primary ? 'rh-primary' : '', label);
   el.type = 'button';
@@ -170,6 +185,14 @@ export function mountRehearsal(root, id, facts, connected = false) {
           commit('', {});
         }, true, true))));
     body.replaceChildren(controls);
+    if (parts) {
+      const at = s.stage;
+      const active = !s.version || at === 'Steward review' ? 0 : !s.confirmed ? 1 : !s.selected && at === 'Evidence' ? 2
+        : ['Review', 'Stock proposal'].includes(at) ? 3 : at === 'Evidence' ? 2 : 4;
+      body.append(stepper('Procurement workflow', partsStages, active, at === 'Confirmed'));
+    } else {
+      body.append(stepper('Shift handover workflow', boardStages, s.sent ? 2 : s.created ? 1 : 0, s.accepted));
+    }
     if (s.history.length >= 64) {
       status.textContent = 'Replay limit reached. Reset the demo to continue.';
     } else if (parts) {
@@ -333,7 +356,7 @@ export function mountRehearsal(root, id, facts, connected = false) {
       });
       tab.setAttribute('aria-pressed', lane === selectedLane);
       tabs.append(tab);
-      const column = panel(title(name));
+      const column = panel(node('div', 'rh-lane-head', title(name), node('span', 'kanban-count', String(items.length))));
       if (lane === selectedLane) column.classList.add('rh-active');
       if (!items.length) column.append(text('No items'));
       for (const card of items) {

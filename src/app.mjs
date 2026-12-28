@@ -1,18 +1,62 @@
 import { catalogue } from './catalogue.mjs';
-import { facets, filterCatalogue, labels, pageNames, resolveRoute, searchLimit } from './shell.mjs';
+import {
+  buildMcpJsonConfig,
+  buildOntologyMcpJsonConfig,
+  buildStudioConnectorConfig,
+  connectionChannelState,
+  describeConnections,
+  facets,
+  filterCatalogue,
+  guidePipelineSvg,
+  labels,
+  missionLenses,
+  pageNames,
+  rankSwitcherItems,
+  renderExperienceHero,
+  renderStepperRail,
+  resolveRoute,
+  searchLimit,
+} from './shell.mjs';
 import { art } from './art.mjs';
+import { applySvgScaleFloor, askFabricIq } from './cad3d.mjs';
+import { launch } from './launch.mjs';
+import { signInButton as makeSignInButton, needsSignIn } from './sign-in-button.mjs';
+import { buildScenarioHash, createScenarioUrlSync, formatIgnoredParamsNotice, parseScenarioQuery } from './url-state.mjs';
+import { isStreamingExperience, mountOfflineReplay } from './offline-waves.mjs';
 
 const $ = selector => document.querySelector(selector);
 const main = $('main');
+// D44: a standalone child serves one experience; the directory only links to verified children.
+const HOSTED = /^https:\/\/[a-z0-9-]+\.webapp\.fabricapps\.net\/?$/;
+const hosted = value => typeof value === 'string' && HOSTED.test(value) ? value.replace(/\/?$/, '/') : undefined;
+const standalone = launch.code !== undefined;
+const child = standalone ? catalogue.find(entry => entry.id === launch.code) : undefined;
+const galleryUrl = hosted(launch.galleryUrl);
+const bases = !standalone && launch.urls && typeof launch.urls === 'object' ?
+  Object.fromEntries(catalogue.map(entry => [entry.id, hosted(launch.urls[entry.id])])) : undefined;
+if (standalone && !(child && galleryUrl)) {
+  main.innerHTML = '<h1>Launch settings invalid</h1><p>This app has no valid experience code or gallery address. Redeploy it from the package step.</p>';
+  throw new Error('Invalid standalone launch settings');
+}
+if (standalone) $('.brand').href = galleryUrl;
+// In a Fabric frame, cross-app links navigate the top window in place; top-level keeps the same tab.
+const framed = (() => { try { return window.top !== window; } catch { return true; } })();
+const outside = framed ? ' target="_top"' : '';
+if (framed && standalone) {
+  $('.brand').target = '_top';
+}
 const financeOn = document.documentElement.dataset.finance === 'on';
 const lakeOn = document.documentElement.dataset.lakes === 'on';
 const settings = $('dialog');
+const quickSwitcher = $('#quick-switcher');
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const choices = Object.entries(facets).flatMap(([key, name]) =>
   [...new Set(catalogue.flatMap(entry => labels(entry, key)))].sort()
     .map(value => ({ key, name, value })));
 const selected = new Set();
 let search = '';
+let activeLens = 'all';
+let homeVisualMode = 'blueprint';
 // Keep searches out of URLs and persisted history. Each visit owns its Home context.
 const visits = [];
 let visit;
@@ -25,8 +69,10 @@ function appearance() {
 systemDark.onchange = appearance;
 settings.onchange = appearance;
 $('#settings').onclick = () => settings.showModal();
+addEventListener('resize', () => applySvgScaleFloor(main));
 appearance();
-if (financeOn) $('.notice').textContent = lakeOn ? 'Synthetic data · Fabric Direct Lake' : 'Synthetic demos · Finance connected via Fabric sign-in';
+if (bases) $('.notice').textContent = 'Synthetic data · Fabric apps';
+else if (financeOn) $('.notice').textContent = lakeOn ? 'Synthetic data · Fabric Direct Lake' : 'Synthetic demos · Finance connected via Fabric sign-in';
 
 function chip(choice, remove = false) {
   const pressed = selected.has(choice);
@@ -37,15 +83,29 @@ function chip(choice, remove = false) {
   </button>`;
 }
 
-function panorama(entry) {
-  return `<div class="photo"><img src="./photos/${entry.id}.webp" alt=""><span>${entry.id}</span></div>`;
+function modalityBadges(entry) {
+  const badges = ['3D TWIN'];
+  if (['04', '08', '09', '16', '18', '20'].includes(entry.id)) badges.push('EVENTSTREAM');
+  else if (entry.rehearsal) badges.push('REHEARSAL');
+  else if (entry.id === '05') badges.push('FABRIC SQL');
+  else badges.push('DIRECT LAKE');
+  if (entry.ontology) badges.push('ONTOLOGY');
+  return `<div class="card-modalities" aria-hidden="true">${badges.map(b => `<b>${b}</b>`).join('')}</div>`;
+}
+
+function panorama(entry, mode = 'photo') {
+  if (mode === 'blueprint') {
+    return `<div class="photo is-blueprint">${art(entry, { mode: 'thumb' })}<span>${entry.id}</span>${modalityBadges(entry)}</div>`;
+  }
+  return `<div class="photo"><img src="./photos/${entry.id}.webp" alt="" loading="lazy"><span>${entry.id}</span>${modalityBadges(entry)}</div>`;
 }
 
 function card(entry) {
   const tags = choices.filter(choice => labels(entry, choice.key).includes(choice.value));
   const primary = choice => choice.key === 'industry' || choice.key === 'persona';
+  const [reportLabel] = pageNames[entry.id];
   return `<article data-id="${entry.id}" aria-labelledby="title-${entry.id}">
-    ${panorama(entry)}
+    ${panorama(entry, homeVisualMode)}
     <div class="card-body">
       <h3 id="title-${entry.id}">${entry.title}</h3>
       <p>${entry.question}</p>
@@ -57,10 +117,11 @@ function card(entry) {
         </details>
       </div>
       <div class="actions">
-        <small>${lakeOn ? `Direct Lake · ${['04','08','09'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
-        <div class="row">
-          <a id="open-${entry.id}" class="primary" href="#/${entry.slug}/explore" aria-label="Open ${entry.title}">Open</a>
-          <a id="guide-${entry.id}" href="#/${entry.slug}/guide" aria-label="Guide for ${entry.title}">Guide</a>
+        <small>${lakeOn ? `Direct Lake · ${['04','08','09','16','18','20'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
+        <div class="row">${bases && !bases[entry.id] ? '<small>Not deployed</small>' : `
+          <a id="open-${entry.id}" class="btn primary" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/explore"${bases ? outside : ''} aria-label="Open ${entry.title}">Open</a>
+          <a id="report-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/report"${bases ? outside : ''} aria-label="${reportLabel} for ${entry.title}">Report</a>
+          <a id="guide-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/guide"${bases ? outside : ''} aria-label="Guide for ${entry.title}">Guide</a>`}
         </div>
       </div>
     </div>
@@ -70,8 +131,9 @@ function card(entry) {
 function results() {
   const options = { search };
   for (const choice of selected) (options[choice.key] ??= []).push(choice.value);
-  const matches = filterCatalogue(catalogue, options);
-  const active = Boolean(search.trim() || selected.size);
+  const lensObj = missionLenses.find(l => l.id === activeLens) ?? missionLenses[0];
+  const matches = filterCatalogue(catalogue, options).filter(lensObj.match);
+  const active = Boolean(search.trim() || selected.size || activeLens !== 'all');
   $('#clear').hidden = !active;
   $('#applied').innerHTML = [...selected].map(choice => chip(choice, true)).join('');
   $('#count').textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
@@ -81,30 +143,79 @@ function results() {
   for (const input of main.querySelectorAll('input[data-choice]')) {
     input.checked = selected.has(choices[input.dataset.choice]);
   }
+  for (const btn of main.querySelectorAll('button[data-lens]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.lens === activeLens));
+  }
+  // Live match counts. A lens counts what it would show now; a facet value counts what picking it would show.
+  const found = extra => filterCatalogue(catalogue, { ...options, ...extra });
+  for (const l of missionLenses) {
+    const badge = main.querySelector(`button[data-lens="${l.id}"] .count`);
+    if (badge) badge.textContent = String(found().filter(l.match).length);
+  }
+  for (const badge of main.querySelectorAll('[data-choice-count]')) {
+    const choice = choices[badge.dataset.choiceCount];
+    badge.textContent = String(found({ [choice.key]: [choice.value] }).filter(lensObj.match).length);
+  }
 }
 
 function home() {
   main.innerHTML = `<div class="hero row">
-    <h1>What would you like to explore?</h1>
-    <input id="search" type="search" placeholder="Search experiences" aria-label="Search experiences" maxlength="${searchLimit}">
+    <div class="hero-copy">
+      <h1>What would you like to explore?</h1>
+      <p class="os-sub">Microsoft Fabric · Spatial twins, Direct Lake models &amp; grounded AI agents</p>
+    </div>
+    <div class="hero-tools">
+      <div class="surface-switch" role="group" aria-label="Preview style">
+        <button type="button" class="chip" data-visual-mode="blueprint" aria-pressed="${homeVisualMode === 'blueprint'}">3D Blueprints</button>
+        <button type="button" class="chip" data-visual-mode="photo" aria-pressed="${homeVisualMode === 'photo'}">Photography</button>
+      </div>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search experiences" aria-label="Search experiences" maxlength="${searchLimit}">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      </div>
+    </div>
   </div>
-  <div class="filters row" role="group" aria-label="Filters">
-    ${Object.entries(facets).map(([key, name]) => `
-      <details name="facet">
-        <summary>${name}</summary>
-        <div class="options" role="group" aria-label="${name}">
-          ${choices.map((choice, index) => choice.key === key ?
-            `<label><input type="checkbox" data-choice="${index}">${choice.value}</label>` : '').join('')}
-        </div>
-      </details>`).join('')}
-    <h2 id="count" tabindex="-1" aria-live="polite" aria-atomic="true"></h2>
-    <button id="clear" data-clear>Clear filters</button>
+  <div class="os-telemetry-bar" aria-label="Workspace architecture summary">
+    <span><strong>20</strong> Interactive 3D Twins</span>
+    <span><strong>6</strong> Live Eventstreams</span>
+    <span><strong>20</strong> Semantic Models &amp; SQL</span>
+    <span><strong>12</strong> V2 Ontologies</span>
+    <span><strong>20</strong> Data Agents &amp; MCP</span>
+    <span><strong>2</strong> Governed Rehearsals</span>
   </div>
+  <details class="home-filter-drawer" open>
+    <summary class="chip home-filter-summary">Filters &amp; lenses</summary>
+    <div class="home-filter-body">
+      <div class="mission-lenses chips" role="group" aria-label="Architecture lenses">
+        ${missionLenses.map(l => `<button type="button" class="chip" data-lens="${l.id}" aria-pressed="${l.id === activeLens}">${l.label} <span class="count" aria-hidden="true"></span></button>`).join('')}
+      </div>
+      <div class="filters row" role="group" aria-label="Filters">
+        ${Object.entries(facets).map(([key, name]) => `
+          <details name="facet">
+            <summary>${name}</summary>
+            <div class="options" role="group" aria-label="${name}">
+              ${choices.map((choice, index) => choice.key === key ?
+                `<label><input type="checkbox" data-choice="${index}">${choice.value} <span class="count" data-choice-count="${index}" aria-hidden="true"></span></label>` : '').join('')}
+            </div>
+          </details>`).join('')}
+        <h2 id="count" tabindex="-1" aria-live="polite" aria-atomic="true"></h2>
+        <button id="clear" data-clear>Clear filters</button>
+      </div>
+    </div>
+  </details>
   <div id="applied" class="chips"></div>
   <section id="cards" aria-label="Experiences"></section>`;
-  $('#search').value = search;
-  $('#search').oninput = event => {
+  const drawer = main.querySelector('.home-filter-drawer');
+  if (drawer && typeof innerWidth === 'number' && innerWidth < 720 && !(search.trim() || selected.size || activeLens !== 'all')) {
+    drawer.removeAttribute('open');
+  }
+  const box = $('#search');
+  const syncValue = () => box.closest('.search-wrap').classList.toggle('has-value', box.value !== '');
+  box.value = search;
+  syncValue();
+  box.oninput = event => {
     search = event.target.value;
+    syncValue();
     results();
   };
   results();
@@ -112,26 +223,37 @@ function home() {
 
 function guide(entry) {
   const { decision, steps, components, challenge, terms, questions } = entry.guide;
+  const [reportLabel, detailLabel] = pageNames[entry.id];
   return `<div class="reader">
-    <section><h2>Decision</h2><p>${decision}</p></section>
+    <section class="gd-deck">
+      <div class="gd-surfaces row" role="navigation" aria-label="Experience surfaces">
+        <a class="primary" href="#/${entry.slug}/explore">Explore 3D Twin</a>
+        <a class="chip" href="#/${entry.slug}/report">${reportLabel}</a>
+        <a class="chip" href="#/${entry.slug}/detail">${detailLabel}</a>
+        <button type="button" class="chip" data-connections>Connections &amp; MCP</button>
+      </div>
+      <h2>Decision</h2><p>${decision}</p>
+    </section>
     <section><h2>Try it</h2>
-      <p class="hint">${lakeOn ? 'Explore reads synthetic Fabric data. Local actions do not change the model. Ask uses Fabric IQ. For the separate Analyst, open Connections.' : entry.rehearsal ? 'Fixed fictional example. Roles are simulated. Fabric and Ask are not connected.' : financeOn && entry.id === '01' ? 'Presenter walkthrough. Explore reads the signed monthly close from Fabric after sign-in. Ask and agent are not connected.' : 'Explore uses a synthetic scenario. The connected walkthrough below also describes planned capabilities.'}</p>
-      <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>
+      <p class="hint">${lakeOn ? 'Explore, Report and Detail read synthetic Fabric data. Local actions do not change the model. Ask uses Fabric IQ. For the separate Analyst, open Connections.' : entry.rehearsal ? 'Fixed fictional example. Roles are simulated. Fabric and Ask are not connected.' : financeOn && entry.id === '01' ? 'Presenter walkthrough. Explore reads the signed monthly close from Fabric after sign-in. Ask and agent are not connected.' : 'Explore uses a synthetic scenario. The connected walkthrough below also describes planned capabilities.'}</p>
+      <ol class="gd-steps">${steps.map(step => `<li>${step}</li>`).join('')}</ol>
       <aside><h3>Challenge</h3>${challenge}</aside>
     </section>
     <section><h2>Under the surface</h2>
+      <figure class="gd-lineage">${guidePipelineSvg(entry)}</figure>
       ${art(entry)}
       <p>Seed creates repeatable synthetic records. Facts stores the rows. Measures defines the totals and filters.
-      ${lakeOn && ['04','08','09'].includes(entry.id) ? 'Start telemetry runs this demo’s Spark notebook for ten waves. The live panel reads Eventhouse results separately from the model snapshot.' : ''}</p>
+      ${lakeOn && ['04','08','09','16','18','20'].includes(entry.id) ? 'Start telemetry runs this demo’s Spark notebook for ten waves. The live panel reads Eventhouse results separately from the model snapshot.' : ''}</p>
       <p>${components}</p>
-      <p>In a connected session, select a number to check its definition and source. Run, seed version, source cutoff and definition version are unavailable here.</p>
-      <button data-connections>Connections</button>
+      <p>In a connected session, select any node or evidence row to inspect its lineage, export a Decision Brief, or query Fabric IQ.</p>
+      <button type="button" data-connections>Connections</button>
     </section>
     <section><h2>Ask and connect</h2>
       <p>${entry.id} Analyst is scoped to ${entry.title}.
       Agent MCP lets a compatible signed-in client ask it directly. Copying an address does not grant access.</p>
       <p>${entry.ontology ? 'Context relates the objects. Ontology MCP explores links, not the agent’s answers.' : 'Relationships are defined in Measures. No separate ontology is needed.'}</p>
-      <h3>Example questions</h3><ul>${questions.map(question => `<li>${question}</li>`).join('')}</ul>
+      <h3>Example questions</h3>
+      <ul class="gd-questions">${questions.map((question, qi) => `<li class="gd-q-row"><span>${question}</span>${lakeOn ? `<button type="button" class="chip gd-ask-btn" data-guide-ask="${qi}">Ask Fabric IQ ↗</button>` : `<button type="button" class="chip gd-copy-btn" data-copy-prompt="${qi}">Copy prompt</button>`}</li>`).join('')}</ul>
     </section>
     <section><h2>Terms and limits</h2><p>${terms}</p>
       <p>If data stops, check the last source time, retry and ask the operator to check the run. Do not present old results as current.</p>
@@ -142,8 +264,20 @@ function guide(entry) {
 
 let briefing;
 let disposeConnected;
+let disposeExploreTwin;
 let industryModel;
+let disposeReplay;
+// Per-render deep-link context: the raw scenario query of the current route and its debounced URL writer.
+let routeQuery;
+let routeView;
+let urlSync;
 const disposeBriefing = () => {
+  urlSync?.dispose();
+  urlSync = undefined;
+  disposeReplay?.();
+  disposeReplay = undefined;
+  disposeExploreTwin?.();
+  disposeExploreTwin = undefined;
   disposeConnected?.();
   disposeConnected = undefined;
   industryModel?.dispose?.();
@@ -152,24 +286,58 @@ const disposeBriefing = () => {
   briefing = undefined;
 };
 
+// Deep links: one polite status says how many parameters were dropped. Rejected keys and values are never shown.
+function reportIgnoredParams(count) {
+  const status = main.querySelector('[data-deeplink-status]');
+  if (!status) return;
+  status.textContent = formatIgnoredParamsNotice(count);
+  status.hidden = !count;
+}
+
+// Lever changes rewrite the hash in place (replaceState), so Back never walks through slider moves.
+function scenarioWriter(entry, view) {
+  return (state, defaults, schema) => {
+    urlSync ??= createScenarioUrlSync();
+    urlSync.schedule(buildScenarioHash(entry.slug, view, state, defaults, schema));
+  };
+}
+
 // Report and Detail pages. Fabric builds read the existing models only and never fall back to samples.
 // The local edition imports the packaged sample scenarios and says so on the page.
-async function industryPage(entry, view) {
-  const area = document.createElement('div');
+async function industryPage(entry, view, areaOverride) {
+  const area = areaOverride ?? document.createElement('div');
   const message = document.createElement('p');
   message.textContent = 'Opening the industry page…';
-  area.append(message);
-  main.append(area);
+  area.replaceChildren(message);
+  if (!area.isConnected) main.append(area);
   try {
     const fabric = lakeOn || (financeOn && entry.id === '01');
+    let reportUrl;
+    if (lakeOn) {
+      const { bindings, workspace } = await import('./bindings.mjs');
+      const repId = bindings?.[entry.id]?.report;
+      if (workspace && repId) reportUrl = `https://app.fabric.microsoft.com/groups/${workspace}/reports/${repId}`;
+    }
     const model = fabric ? await (await import('./briefing.mjs')).readIndustry(entry.id, view)
       : await (await import('./industry-data.mjs')).localIndustry(entry.id);
     if (!area.isConnected) return model.dispose?.();
+    if (reportUrl) model.reportUrl = reportUrl;
     industryModel = model;
     const { mountIndustry } = await import('./industry.mjs');
-    if (area.isConnected) await mountIndustry(area, entry, view, model);
-  } catch {
+    if (area.isConnected) await mountIndustry(area, entry, view, model, {
+      rawQuery: routeQuery,
+      stepperHtml: renderStepperRail(catalogue, entry, view, { standalone }),
+      onIgnoredParams: reportIgnoredParams,
+      onScenarioChange: scenarioWriter(entry, view),
+    });
+  } catch (error) {
     if (!area.isConnected) return;
+    if (needsSignIn(error) && (lakeOn || financeOn)) {
+      message.setAttribute('aria-live', 'polite');
+      message.textContent = 'Sign in to Fabric to read this page. ';
+      message.append(signInButton(() => industryPage(entry, view, area)));
+      return;
+    }
     message.textContent = lakeOn || financeOn ?
       `Cannot read the ${entry.id} ${entry.id === '05' ? 'Fabric SQL data' : 'model'}. Check your Fabric sign-in and ${entry.id === '05' ? 'SQL' : 'model'} access, then reload.` :
       'Cannot open this page. Reload or open Guide.';
@@ -208,16 +376,27 @@ function readFailure(id, phase, error) {
   return `Cannot read ${sourceOf(id)} at stage: ${stage}${detail}${http}. ${STAGE_HINTS(id)[stage] ?? READ_STAGES[stage]}`;
 }
 
+// D45: the shared sign-in control; the SDK is reached only through the shipped briefing bundle.
+const signIn = async () => (await import('./briefing.mjs')).signIn();
+const signInButton = onSignedIn => makeSignInButton(signIn, onSignedIn);
+
 async function showData(entry, panel) {
+  disposeReplay?.();
+  disposeReplay = undefined;
+  disposeExploreTwin?.();
+  disposeExploreTwin = undefined;
   panel.replaceChildren();
   const message = document.createElement('p');
-  const reload = document.createElement('button');
+  message.setAttribute('aria-live', 'polite');
+  let reload = document.createElement('button');
+  const twinSlot = document.createElement('div');
   const content = document.createElement('div');
   content.className = entry.rehearsal ? 'rehearsal' : 'studio';
   const connected = lakeOn && entry.id !== '01';
+  const connectedStreamingTwin = connected && (entry.id === '04' || entry.id === '08' || entry.id === '09');
   message.textContent = connected ? 'Reading Fabric…' : 'Opening scenario…';
   reload.onclick = () => showData(entry,panel);
-  panel.append(message, content);
+  panel.append(message, twinSlot, content);
   let phase = 'module';
   let notice;
   try {
@@ -235,6 +414,34 @@ async function showData(entry, panel) {
     }
     if (!content.isConnected) return;
     phase = 'render';
+    if (!connectedStreamingTwin) {
+      const {mountSystemTwin} = await import('./system-twins.mjs');
+      if (!content.isConnected) return;
+      const replayOn = !lakeOn && isStreamingExperience(entry.id);
+      const exploreLink = routeView === 'explore';
+      const twin = mountSystemTwin(twinSlot, entry.id, facts ?? [], {
+        // Streaming twins have no live strip offline: the recorded replay strip below replaces it.
+        suppressLiveStrip: replayOn,
+        // 04, 08 and 09 have no deep-linkable levers, so their query is counted as ignored by the caller.
+        ...(exploreLink && !['04', '08', '09'].includes(entry.id) ? { rawQuery: routeQuery, onIgnoredParams: reportIgnoredParams } : {}),
+        onScenarioChange: scenarioWriter(entry, 'explore'),
+      });
+      disposeExploreTwin = twin;
+      if (replayOn) {
+        const host = document.createElement('div');
+        // DESIGN §3: directly under the command deck where one exists (16, 18, 20); else below the twin.
+        const deck = twinSlot.querySelector('.tw-command-deck');
+        if (deck) deck.after(host); else twinSlot.after(host);
+        const replay = mountOfflineReplay(host, {
+          id: entry.id,
+          connected: lakeOn,
+          onWaveFrame: frame => twin.onReplayFrame?.(frame),
+        });
+        disposeReplay = () => { replay.dispose(); host.remove(); };
+      }
+    } else {
+      twinSlot.remove();
+    }
     if (entry.rehearsal) {
       const {mountRehearsal} = await import('./rehearsal.mjs');
       if (content.isConnected) mountRehearsal(content,entry.id,facts,connected);
@@ -270,60 +477,147 @@ async function showData(entry, panel) {
     content.replaceChildren();
     message.textContent = connected ? readFailure(entry.id, phase, error) : 'Cannot load scenario. Retry or open Guide.';
     reload.textContent = 'Retry';
+    if (connected && needsSignIn(error)) {
+      message.textContent = `Sign in to Fabric to read ${sourceOf(entry.id)}.`;
+      reload = signInButton(() => showData(entry, panel));
+    }
   }
   message.className = 'row';
   message.append(reload);
 }
 
-function experience(entry, view) {
+function experience(entry, rawView) {
   main.dataset.id = entry.id;
+  const view = (rawView === 'ask' || rawView === 'connections') ? 'explore' : rawView;
   const [report, detail] = pageNames[entry.id];
   const industry = view === 'report' || view === 'detail';
   const current = name => view === name ? 'aria-current="page"' : '';
+  const stepperHtml = renderStepperRail(catalogue, entry, rawView, { standalone });
   main.innerHTML = `<nav class="row" aria-label="Experience">
-    <a id="home-link" href="#/">Back to Home</a>
+    ${standalone ? `<a id="home-link" href="${galleryUrl}"${outside}>Back to gallery</a>` : '<a id="home-link" href="#/">Back to Home</a>'}
     <a id="explore-link" href="#/${entry.slug}/explore" ${current('explore')}>Explore</a>
     <a id="report-link" href="#/${entry.slug}/report" ${current('report')}>${report}</a>
     <a id="detail-link" href="#/${entry.slug}/detail" ${current('detail')}>${detail}</a>
     <a id="guide-link" href="#/${entry.slug}/guide" ${current('guide')}>Guide</a>
-  </nav>${industry ? '' : `
+  </nav><p class="notice deeplink-status" role="status" aria-live="polite" data-deeplink-status hidden></p>${industry ? '' : view === 'explore' ? `
+  <div class="cover cover-compact">${renderExperienceHero(entry, 'explore', { reportLabel: report, detailLabel: detail, includeSurfaces: false, stepperHtml })}</div>` : `
   <div class="cover">
-    ${panorama(entry)}
-    <div><small>${entry.industry} · ${entry.persona}</small>
-    <h1>${entry.title}</h1><p>${entry.question}</p></div>
-  </div>`}`;
+    ${panorama(entry, 'photo')}
+    <div><h1>${entry.title}</h1><p>${entry.question}</p>
+    <small>${entry.industry} · ${entry.persona}</small></div>
+  </div>${stepperHtml}`}`;
+  // Explore twins parse their own levers. Every other surface, and the twins without levers, accept none.
+  const ownsLevers = view === 'explore' && rawView === 'explore' && !['04', '08', '09'].includes(entry.id) && !industry && !(financeOn && entry.id === '01');
+  if (routeQuery !== undefined && !industry && !ownsLevers) {
+    reportIgnoredParams(parseScenarioQuery(routeQuery, { surface: 'guide' }).ignoredCount);
+  }
+  let askNotice = null;
+  if (rawView === 'ask' && !lakeOn) {
+    askNotice = document.createElement('p');
+    askNotice.className = 'notice ask-offline-notice';
+    askNotice.setAttribute('role', 'status');
+    askNotice.tabIndex = -1;
+    askNotice.textContent = 'Ask Fabric IQ requires the connected Fabric edition. Exploring local synthetic scenario; open Guide for sample prompts.';
+    main.append(askNotice);
+  }
+  const tools = lakeOn ? document.createElement('div') : null;
+  if (tools && view === 'explore') main.append(tools);
   if (view === 'guide') {
     main.insertAdjacentHTML('beforeend', guide(entry));
   }
+  let industryArea;
+  if (industry) {
+    industryArea = document.createElement('div');
+    main.append(industryArea);
+  }
+  if (tools && view !== 'explore') main.append(tools);
   if (lakeOn) {
-    const tools = document.createElement('div');
-    main.append(tools);
-    Promise.all([import('./briefing.mjs'), import('./bindings.mjs')]).then(([sdk, {bindings}]) => {
+    Promise.all([import('./briefing.mjs'), import('./bindings.mjs')]).then(([sdk, {bindings, workspace}]) => {
       if (!tools.isConnected) return;
       const binding = bindings[entry.id];
+      const desc = describeConnections(entry, workspace, binding, { lakeOn, financeOn });
+      const dts = $('#connection-state').querySelectorAll('dt');
       const fields = $('#connection-state').querySelectorAll('dd');
-      fields[0].textContent = entry.id === '05' ? SQL_SOURCE : `${entry.id} Measures Direct Lake · ${binding.model}`;
-      fields[1].textContent = `${entry.id} Analyst · ${binding.mcp ? 'Published' : 'Draft'} · ${binding.agent}`;
-      if (binding.mcp) {
-        fields[2].textContent = binding.mcp;
-        const copy = document.createElement('button');
-        copy.textContent = 'Copy MCP address';
-        copy.onclick = async () => {
+      const syncDtBadge = (idx, val) => {
+        const badge = dts[idx]?.querySelector?.('.conn-status-badge');
+        if (!badge) return;
+        const st = connectionChannelState(val);
+        badge.className = `conn-status-badge is-${st.code}`;
+        badge.textContent = st.label;
+      };
+      const copyButton = (label, copiedLabel, value, fallback = 'Clipboard unavailable') => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = label;
+        btn.onclick = async () => {
           try {
-            await navigator.clipboard.writeText(binding.mcp);
-            copy.textContent = 'Copied';
+            await navigator.clipboard.writeText(value);
+            btn.textContent = copiedLabel;
           } catch {
-            copy.textContent = 'Select and copy the address above';
+            btn.textContent = fallback;
           }
         };
-        fields[2].append(document.createElement('br'), copy);
+        return btn;
+      };
+      fields[0].textContent = desc.workspace;
+      syncDtBadge(0, desc.workspace);
+      if (workspace && binding?.report) {
+        const pbi = document.createElement('a');
+        pbi.href = `https://app.fabric.microsoft.com/groups/${workspace}/reports/${binding.report}`;
+        pbi.target = framed ? '_top' : '_blank';
+        pbi.rel = 'noopener noreferrer';
+        pbi.textContent = `Open ${entry.id} Power BI Report ↗`;
+        fields[0].append(document.createElement('br'), pbi);
       }
-      if (view === 'explore') disposeConnected = sdk.mountConnected(tools, entry, binding);
+      fields[1].textContent = desc.analyst;
+      syncDtBadge(1, desc.analyst);
+      if (binding?.mcp) {
+        fields[2].textContent = desc.agentMcp;
+        syncDtBadge(2, desc.agentMcp);
+        const btnWrap = document.createElement('div');
+        btnWrap.className = 'chips conn-actions';
+        btnWrap.append(
+          copyButton('Copy MCP address', 'Copied', binding.mcp, 'Select and copy the address above'),
+          copyButton('Copy VS Code mcp.json', 'Copied mcp.json', buildMcpJsonConfig(entry, binding.mcp)),
+        );
+        fields[2].append(btnWrap);
+        fields[3].textContent = desc.studio;
+        syncDtBadge(3, desc.studio);
+        const studioActions = document.createElement('div');
+        studioActions.className = 'chips conn-actions';
+        studioActions.append(
+          copyButton('Copy Studio config', 'Copied Studio config', buildStudioConnectorConfig(entry, workspace, binding)),
+        );
+        fields[3].append(studioActions);
+      }
+      fields[4].textContent = desc.ontologyMcp;
+      syncDtBadge(4, desc.ontologyMcp);
+      if (entry.ontology && binding?.ontology && binding?.ontologyMcp) {
+        const ontActions = document.createElement('div');
+        ontActions.className = 'chips conn-actions';
+        ontActions.append(
+          copyButton('Copy Ontology ID', 'Copied Ontology ID', binding.ontology),
+          copyButton('Copy Ontology MCP', 'Copied Ontology MCP', binding.ontologyMcp, 'Select and copy the address above'),
+          copyButton('Copy Ontology mcp.json', 'Copied Ontology mcp.json', buildOntologyMcpJsonConfig(entry, binding.ontologyMcp)),
+        );
+        fields[4].append(ontActions);
+      }
+      disposeConnected = sdk.mountConnected(tools, entry, binding, { askOnly: view !== 'explore', focusAsk: rawView === 'ask' });
     }).catch(() => {
       tools.textContent = 'Cannot load Fabric tools. Reload the gallery or check deployment bindings.';
     });
   }
-  if (industry) return industryPage(entry, view);
+  if (rawView === 'connections') {
+    queueMicrotask(() => {
+      try { settings.showModal(); } catch { settings.setAttribute('open', ''); }
+      $('#connections')?.focus();
+    });
+  } else if (askNotice) {
+    queueMicrotask(() => askNotice.focus());
+  }
+  queueMicrotask(() => applySvgScaleFloor(main));
+  if (industry) return industryPage(entry, view, industryArea);
   if (view === 'guide') return;
   const addScenario = () => {
     const area = document.createElement('div');
@@ -357,7 +651,7 @@ function saveVisit(control) {
   visit.position = { y: scrollY, id: control?.id };
   if ($('#cards')) {
     visit.home = {
-      ...visit.position, search,
+      ...visit.position, search, activeLens,
       indices: [...selected].map(choice => choices.indexOf(choice)),
     };
   }
@@ -371,30 +665,62 @@ function startVisit(hash) {
   visits.push(visit);
 }
 
+function route() {
+  const found = resolveRoute(catalogue, location.hash);
+  if (standalone) {
+    if (found.view === 'home') {
+      // Replace, so Back never returns to an empty root.
+      history.replaceState(history.state, '', `#/${child.slug}/explore`);
+      return { view: 'explore', entry: child };
+    }
+    // Reject another app's route rather than show a different dataset.
+    return found.entry && found.entry !== child ? { view: 'not-found' } : found;
+  }
+  return bases && found.entry && !bases[found.entry.id] ? { view: 'not-found' } : found;
+}
+
 function render() {
+  const { view, entry, query } = route();
+  // Old gallery hashes keep their view in the matching child app.
+  if (bases && entry) return location.replace(`${bases[entry.id]}${location.hash}`);
   settings.close();
+  switcherInvoker = undefined;
+  quickSwitcher.close();
+  routeQuery = query;
+  routeView = view;
   disposeBriefing();
   delete main.dataset.id;
-  const { view, entry } = resolveRoute(catalogue, location.hash);
   const position = visit.position ?? (view === 'home' ? visit.home : undefined);
-  document.title = `${entry ? `${entry.title} · ${{ guide: 'Guide', report: 'Report', detail: 'Detail' }[view] ?? 'Explore'}` :
+  document.title = `${entry ? `${entry.title} · ${{ guide: 'Guide', report: 'Report', detail: 'Detail', ask: 'Ask', connections: 'Connections' }[view] ?? 'Explore'}` :
     view === 'home' ? 'Home' : 'Page unavailable'} | Fabric App Demos`;
   const finance = financeOn && entry?.id === '01';
-  $('#connection-state').innerHTML = `
+  const initialConn = describeConnections(entry, undefined, undefined, { lakeOn, financeOn });
+  const connTerm = (name, val) => {
+    const st = connectionChannelState(val);
+    return `<dt class="conn-dt"><span>${name}</span><span class="conn-status-badge is-${st.code}">${st.label}</span></dt>`;
+  };
+  $('#connection-state').innerHTML = bases ? '<p>Open an app to see its connections.</p>' : `
     <p>${entry?.title ?? (financeOn ? 'Gallery' : 'Local preview')}</p>
-    <dl>${['Workspace and items', 'Analyst', 'Agent MCP', 'Studio', 'Ontology MCP'].map(channel =>
-      `<dt>${channel}</dt><dd>${finance && channel === 'Workspace and items' ? 'Finance close read after Fabric sign-in' : lakeOn && entry && channel === 'Workspace and items' ? (entry.id === '05' ? 'Fabric SQL · journeys and history' : `F${entry.id}_Facts · ${entry.id} Measures Direct Lake`) :
-        channel === 'Ontology MCP' && entry?.ontology === false ? 'Not applicable' : 'Unavailable'}</dd>`).join('')}</dl>
-    <p>${lakeOn ? 'Direct Lake and Fabric IQ use your Fabric sign-in. Agent MCP requires a compatible signed-in client.' : finance ? 'Only the finance close read uses Fabric, after sign-in. Other channels have no verified bindings. Copy and export are unavailable.' :
+    <dl>${connTerm('Workspace and items', initialConn.workspace)}<dd>${initialConn.workspace}</dd>
+    ${connTerm('Analyst', initialConn.analyst)}<dd>${initialConn.analyst}</dd>
+    ${connTerm('Agent MCP', initialConn.agentMcp)}<dd>${initialConn.agentMcp}</dd>
+    ${connTerm('Studio', initialConn.studio)}<dd>${initialConn.studio}</dd>
+    ${connTerm('Ontology MCP', initialConn.ontologyMcp)}<dd>${initialConn.ontologyMcp}</dd></dl>
+    <p>${lakeOn ? 'Direct Lake and Fabric IQ use your Fabric sign-in. Agent MCP and Ontology MCP require a compatible signed-in client.' : finance ? 'Only the finance close read uses Fabric, after sign-in. Other channels have no verified bindings. Copy and export are unavailable.' :
       'No verified bindings or permissions. Ask the operator for an authorised connected session. Copy and export are unavailable.'}</p>`;
   if (entry) experience(entry, view);
   else if (view === 'home') {
     search = visit.home?.search ?? '';
+    activeLens = visit.home?.activeLens ?? 'all';
     selected.clear();
     for (const index of visit.home?.indices ?? []) selected.add(choices[index]);
     home();
   }
-  else main.innerHTML = '<h1>Page unavailable</h1><a href="#/">Back to Home</a>';
+  else main.innerHTML = standalone ?
+    `<h1>Page unavailable</h1><nav class="row" aria-label="Experience">
+    <a id="home-link" href="${galleryUrl}"${outside}>Back to gallery</a>
+    <a id="explore-link" href="#/${child.slug}/explore">Open ${child.title}</a></nav>` :
+    '<h1>Page unavailable</h1><a href="#/">Back to Home</a>';
   const target = position?.id && document.getElementById(position.id);
   (target || (position && $('#count')) || main).focus({ preventScroll: true });
   scrollTo(0, position?.y ?? 0);
@@ -407,8 +733,136 @@ function closeFacet(restore = false) {
   if (restore) facet.querySelector('summary').focus();
 }
 
+// D76a Quick Switcher: Ctrl/Cmd+K or the header button opens a combobox over the catalogue and surfaces.
+const switcherInput = $('#qs-input');
+const switcherList = $('#qs-listbox');
+const switcherEmpty = $('#qs-empty');
+let switcherInvoker;
+let switcherActive = 0;
+if (standalone) $('#switcher-btn').hidden = true; // A standalone child serves one experience; there is nothing to jump to.
+else if (/Mac|iPhone|iPad/.test(navigator.platform ?? '')) $('.qs-kbd').textContent = '⌘ K';
+
+const switcherOptions = () => [...switcherList.querySelectorAll('.qs-option')];
+
+function switcherSelect(index) {
+  const options = switcherOptions();
+  if (!options.length) {
+    switcherActive = 0;
+    switcherInput.removeAttribute('aria-activedescendant');
+    return;
+  }
+  switcherActive = (index + options.length) % options.length;
+  options.forEach((option, i) => {
+    option.setAttribute('aria-selected', String(i === switcherActive));
+    option.classList.toggle('is-active', i === switcherActive);
+  });
+  switcherInput.setAttribute('aria-activedescendant', options[switcherActive].id);
+  options[switcherActive].scrollIntoView?.({ block: 'nearest' });
+}
+
+function switcherPaint() {
+  const { entry } = resolveRoute(catalogue, location.hash);
+  const result = rankSwitcherItems(catalogue, switcherInput.value, { standalone, currentEntry: entry });
+  const span = (className, text) => Object.assign(document.createElement('span'), { className, textContent: text });
+  const nodes = [];
+  let group;
+  let groupWrap;
+  let groupIdx = 0;
+  result.items.forEach((item, i) => {
+    if (item.group !== group) {
+      group = item.group;
+      const labelId = `qs-grp-${groupIdx++}`;
+      const label = document.createElement('div');
+      label.id = labelId;
+      label.className = 'qs-group-label';
+      label.setAttribute('role', 'presentation');
+      label.textContent = group;
+      groupWrap = document.createElement('div');
+      groupWrap.setAttribute('role', 'group');
+      groupWrap.setAttribute('aria-labelledby', labelId);
+      groupWrap.append(label);
+      nodes.push(groupWrap);
+    }
+    const option = document.createElement('div');
+    option.id = `qs-opt-${i}`;
+    option.className = 'qs-option';
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    option.dataset.href = item.href;
+    option.append(span('qs-opt-id', item.entry && !item.surface ? item.entry.id : ''), span('qs-opt-title', item.label), span('qs-opt-meta', item.subtitle));
+    if (item.badges.length) option.append(span('qs-opt-badges', item.badges.join(' · ')));
+    groupWrap.append(option);
+  });
+  switcherList.replaceChildren(...nodes);
+  // textContent only: the query text is untrusted and never becomes markup.
+  if (switcherEmpty.textContent !== result.emptyMessage) {
+    switcherEmpty.textContent = result.emptyMessage;
+  }
+  switcherEmpty.hidden = !result.emptyMessage;
+  switcherSelect(0);
+}
+
+function openSwitcher() {
+  if (standalone) return;
+  if (!quickSwitcher.open) {
+    switcherInvoker = document.activeElement;
+    try { quickSwitcher.showModal(); } catch { quickSwitcher.setAttribute('open', ''); }
+  }
+  switcherInput.value = '';
+  switcherPaint();
+  switcherInput.focus();
+}
+
+function chooseSwitcher(option) {
+  const hash = option?.dataset.href;
+  if (!hash) return;
+  if (hash === location.hash && hash !== '#/') {
+    quickSwitcher.close();
+    return;
+  }
+  // The destination page takes focus, so the invoker must not.
+  switcherInvoker = undefined;
+  quickSwitcher.close();
+  saveVisit(undefined);
+  visits.length = visits.indexOf(visit) + 1;
+  startVisit(hash);
+  render();
+}
+
+$('#switcher-btn').onclick = openSwitcher;
+$('#qs-close').onclick = () => quickSwitcher.close();
+quickSwitcher.addEventListener('close', () => switcherInvoker?.focus?.());
+quickSwitcher.addEventListener('click', event => {
+  if (event.target === quickSwitcher) quickSwitcher.close();
+  const option = event.target.closest?.('.qs-option');
+  if (option) chooseSwitcher(option);
+});
+switcherInput.addEventListener('input', switcherPaint);
+switcherInput.addEventListener('keydown', event => {
+  if (event.key === 'ArrowDown') switcherSelect(switcherActive + 1);
+  else if (event.key === 'ArrowUp') switcherSelect(switcherActive - 1);
+  else if (event.key === 'Enter') chooseSwitcher(switcherOptions()[switcherActive]);
+  else return;
+  event.preventDefault();
+});
+
 document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    openSwitcher();
+    return;
+  }
   if (event.key === 'Escape') closeFacet(true);
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+      const box = $('#search');
+      if (box) {
+        event.preventDefault();
+        box.focus();
+      }
+    }
+  }
 });
 document.addEventListener('focusin', event => {
   if (!event.target.closest('.filters details[open]')) closeFacet();
@@ -416,11 +870,46 @@ document.addEventListener('focusin', event => {
 document.addEventListener('click', event => {
   const target = event.target;
   if (!target.closest('.filters details')) closeFacet();
+  if (target.matches('[data-visual-mode]')) {
+    const nextMode = target.dataset.visualMode === 'photo' ? 'photo' : 'blueprint';
+    if (nextMode !== homeVisualMode) {
+      homeVisualMode = nextMode;
+      for (const btn of main.querySelectorAll('[data-visual-mode]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.visualMode === homeVisualMode));
+      }
+      results();
+    }
+    return;
+  }
+  if (target.matches('[data-lens]')) {
+    activeLens = target.dataset.lens || 'all';
+    results();
+    $('#count').focus();
+    return;
+  }
   if (target.matches('[data-clear]')) {
     search = $('#search').value = '';
+    activeLens = 'all';
     selected.clear();
     results();
     $('#search').focus();
+  }
+  if (target.matches('[data-guide-ask]')) {
+    const { entry } = route();
+    const qText = entry?.guide?.questions?.[Number(target.dataset.guideAsk)];
+    if (qText) {
+      const slot = target.closest('section') ?? main;
+      askFabricIq(slot, { id: entry.id, title: entry.title, question: qText }, { slug: entry.slug });
+    }
+    return;
+  }
+  if (target.matches('[data-copy-prompt]')) {
+    const { entry } = route();
+    const qText = entry?.guide?.questions?.[Number(target.dataset.copyPrompt)];
+    if (qText) {
+      navigator.clipboard?.writeText?.(qText).then(() => { target.textContent = 'Copied'; }).catch(() => {});
+    }
+    return;
   }
   if (target.matches('[data-choice]')) {
     const choice = choices[target.dataset.choice];
@@ -435,6 +924,7 @@ document.addEventListener('click', event => {
   }
   const link = target.closest('a');
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (link.origin !== location.origin) return; // External links navigate natively.
   event.preventDefault();
   if (link.hash === '#main') return main.focus();
   if (link.hash === location.hash && link.hash !== '#/') return;

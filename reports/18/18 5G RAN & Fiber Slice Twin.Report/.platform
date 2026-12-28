@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "18 5G RAN & Fiber Slice Twin"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3a5883a3-0800-5dbf-bc73-675e9e6583b6"
+  }
+}

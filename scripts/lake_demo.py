@@ -1,7 +1,9 @@
 """Run from the gallery checkout with Azure CLI Python and project-local settings."""
 import base64
+import importlib.util
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import time
@@ -26,8 +28,17 @@ if (subscription, tenant) != (cfg['subscription']['subscriptionId'], cfg['tenant
 api = 'https://api.fabric.microsoft.com'
 bi = 'https://api.powerbi.com'
 action = sys.argv[1]
-skill = 'spark-cli' if action in ('lakes', 'seed', 'status', 'history-seed', 'history-status', 'history-correct', 'history-correct-status') else 'semantic-model-authoring'
-ids = [f'{i:02}' for i in range(2, 16)]
+skill = 'spark-cli' if action in ('lakes', 'seed', 'status', 'history-seed', 'history-status', 'history-correct', 'history-correct-status',
+                                  'depth-plan', 'depth-seed', 'depth-status') else 'semantic-model-authoring'
+ids = [f'{i:02}' for i in range(2, 21)]
+NEW_FOLDERS = {
+    '16': '16 Grid and BESS Dispatch',
+    '17': '17 Pharma Cold Chain Release',
+    '18': '18 5G RAN and Fiber Slice Twin',
+    '19': '19 Catastrophe Reinsurance Tower',
+    '20': '20 Airport Gate Turnaround and De-Icing',
+}
+node_cmd = shutil.which('node') or str((local / 'gallery-tools' / 'node_modules' / 'node-win-arm64' / 'bin' / 'node.exe').resolve())
 journal = local / 'gallery-v1'
 journal.mkdir(exist_ok=True)
 
@@ -78,6 +89,11 @@ def named(items, name):
     return jmespath.search("[?displayName=='" + name + "']", items)
 
 
+def part(path, value):
+    raw = json.dumps(value, separators=(',', ':')).encode()
+    return dict(path=path, payloadType='InlineBase64', payload=base64.b64encode(raw).decode())
+
+
 ws, = named(read('workspaces')['value'], 'FabricAppDemos')
 wid = str(uuid.UUID(ws['id']))
 base = 'workspaces/' + wid
@@ -88,7 +104,12 @@ folders = read(base + '/folders')['value']
 inventory = read(base + '/items')['value']
 folder = {}
 for code in ids:
-    dest, = [f for f in folders if f['displayName'].startswith(code+' ') and not f.get('parentFolderId')]
+    matches = [f for f in folders if f['displayName'].startswith(code+' ') and not f.get('parentFolderId')]
+    if not matches and action == 'lakes' and code in NEW_FOLDERS:
+        created = post(base + '/folders', dict(displayName=NEW_FOLDERS[code]))
+        folders.append(created)
+        matches = [created]
+    dest, = matches
     folder[code] = dest['id']
 
 
@@ -97,7 +118,9 @@ def provision(name, kind, parent, create, path='', **payload):
     marker = journal / (name + '.id')
     if not found and create:
         with marker.open('x') as f:
-            obj = post(base + '/' + (path or 'items'), dict(displayName=name, folderId=parent, **payload))
+            # parent None means workspace root (D44): Fabric takes no folderId there.
+            obj = post(base + '/' + (path or 'items'),
+                       dict(displayName=name, **({'folderId': parent} if parent else {}), **payload))
             f.write(str(uuid.UUID(obj['id'])))
         found = named(read(base + '/items?type=' + kind)['value'], name)
     item, = found
@@ -121,33 +144,50 @@ for code, lid in lakes.items():
     if obj['id'] != lid or props.get('defaultSchema') != 'dbo' or lid not in props['oneLakeTablesPath']:
         raise ValueError('Check table path and default schema for '+code)
 if action == 'lakes':
-    print('14 schema-enabled Lakehouses confirmed')
+    print(f'{len(ids)} schema-enabled Lakehouses confirmed')
+    sys.exit()
+if action.startswith('depth-'):
+    depth_codes = sys.argv[2:] or [f'{i:02}' for i in range(1, 21)]
+    if not set(depth_codes).issubset(f'{i:02}' for i in range(1, 21)) or len(set(depth_codes)) != len(depth_codes):
+        sys.exit('Unexpected experience code. Use 01 to 20, each once.')
+    # F01_Facts has no journal marker: confirm it by its folder, the item inventory and the live lakehouse list.
+    dest, = [f for f in folders if f['displayName'].startswith('01 ') and not f.get('parentFolderId')]
+    folder['01'] = dest['id']
+    stored, = [i for i in inventory if i['type'] == 'Lakehouse' and i['displayName'] == 'F01_Facts']
+    live, = named(details, 'F01_Facts')
+    if (stored['id'] != live['id'] or stored.get('folderId') != folder['01']
+            or live['properties'].get('defaultSchema') != 'dbo' or live['id'] not in live['properties']['oneLakeTablesPath']):
+        raise ValueError('Check table path, folder and default schema for 01')
+    lakes = dict(sorted({**lakes, '01': str(uuid.UUID(live['id']))}.items()))
+    if action in ('depth-plan', 'depth-seed', 'depth-status'):
+        depth = importlib.util.spec_from_file_location('depth_seed', root / 'scripts/depth_seed.py')
+        module = importlib.util.module_from_spec(depth)
+        depth.loader.exec_module(module)
+        module.main(globals())
+    elif action in ('depth-model-plan', 'depth-models', 'depth-verify'):
+        exec(compile((root / 'scripts/depth_models.py').read_text(encoding='utf-8'), 'depth_models', 'exec'), globals())
+    else:
+        sys.exit('Use depth-plan, depth-seed, depth-status, depth-model-plan, depth-models or depth-verify.')
     sys.exit()
 if action.startswith('history-'):
-    # Needs part(); defined here, ahead of the seed path, so the additive script stays self-contained.
-    def part(path, value):
-        raw = json.dumps(value, separators=(',', ':')).encode()
-        return dict(path=path, payloadType='InlineBase64', payload=base64.b64encode(raw).decode())
     exec(compile((root / 'scripts/history_rollout.py').read_text(encoding='utf-8'), 'history_rollout', 'exec'), globals())
 
-specs = json.loads(subprocess.check_output(['node', str(root / 'fabric/generators/lake-seed.mjs')], timeout=20))
+specs = json.loads(subprocess.check_output([node_cmd, str(root / 'fabric/generators/lake-seed.mjs')], timeout=20))
 
 
-def part(path, value):
-    raw = json.dumps(value, separators=(',', ':')).encode()
-    return dict(path=path, payloadType='InlineBase64', payload=base64.b64encode(raw).decode())
-
-
-def notebook():
+def notebook(chosen):
     sources = {}
-    for code, spec in specs.items():
+    for code in chosen:
+        spec = specs[code]
         schema = ['ordinal long'] + ['`'+field['name'].lower()+'` '+('string' if field['text'] else 'long')
                                       for field in spec['fields']]
         sources[code] = [lakes[code], spec['table'].lower(), ', '.join(schema), spec['rows']]
-    source = f"workspace = {wid!r}\nsources = {sources!r}\n" + (root / 'fabric/generators/seed_lakes.py').read_text()
+    first = chosen[0]
+    source = (f"workspace = {wid!r}\ndefault_lakehouse = {lakes[first]!r}\nsources = {sources!r}\n"
+              + (root / 'fabric/generators/seed_lakes.py').read_text())
     compile(source, 'seed_lakes', 'exec')
-    binding = dict(default_lakehouse=lakes['02'], default_lakehouse_workspace_id=wid,
-                   default_lakehouse_name='F02_Facts', known_lakehouses=[dict(id=v) for v in lakes.values()])
+    binding = dict(default_lakehouse=lakes[first], default_lakehouse_workspace_id=wid,
+                   default_lakehouse_name=f'F{first}_Facts', known_lakehouses=[dict(id=v) for v in lakes.values()])
     meta = dict(language_info=dict(name='python'), kernelspec=dict(name='synapse_pyspark',
                 display_name='Synapse PySpark', language='Python'), dependencies=dict(lakehouse=binding))
     cell = dict(id='seed', cell_type='code', metadata={}, outputs=[], execution_count=None, source=source.splitlines(True))
@@ -156,11 +196,15 @@ def notebook():
 
 
 if action in ('seed', 'status'):
-    gallery, = named(folders, 'Gallery')
-    definition = notebook()
-    nid = provision('Gallery_Seed_V1', 'Notebook', gallery['id'], action == 'seed', type='Notebook', definition=definition)
+    seed_codes = sys.argv[2:] or ids
+    if not set(seed_codes).issubset(ids) or len(set(seed_codes)) != len(seed_codes):
+        sys.exit('Unexpected experience code for seed.')
+    tag = '' if seed_codes == ids else '_' + '_'.join(seed_codes)
+    nb_name = 'Gallery_Seed_V1' + tag
+    definition = notebook(seed_codes)
+    nid = provision(nb_name, 'Notebook', None, action == 'seed', type='Notebook', definition=definition)
     jobs = base + '/items/' + nid + '/jobs/instances'
-    marker = journal / 'seed.job'
+    marker = journal / ('seed' + tag + '.job')
     if action == 'seed':
         actual = post(base+'/notebooks/'+nid+'/getDefinition?format=ipynb', {})['definition']
         def decode(value):
@@ -257,14 +301,26 @@ def check_model(code):
 
 if action not in ('models','verify'):
     sys.exit('Use lakes, seed, status, models or verify.')
-notebook_id = str(uuid.UUID((journal/'Gallery_Seed_V1.id').read_text()))
-job_id = str(uuid.UUID((journal/'seed.job').read_text()))
-if read(base+'/items/'+notebook_id+'/jobs/instances/'+job_id)['status'] != 'Completed':
-    sys.exit('Seed not completed.')
 selected = sys.argv[2:] or ids
 if not set(selected).issubset(ids):
     sys.exit('Unexpected route.')
+seed_gates = []
+if any(int(c) <= 15 for c in selected) or not (
+        (journal / 'Gallery_Seed_V1_16_17_18.id').exists() or (journal / 'Gallery_Seed_V1_19_20.id').exists()):
+    seed_gates.append(('Gallery_Seed_V1', 'seed.job'))
+if any(16 <= int(c) <= 18 for c in selected) and (journal / 'Gallery_Seed_V1_16_17_18.id').exists():
+    seed_gates.append(('Gallery_Seed_V1_16_17_18', 'seed_16_17_18.job'))
+if any(int(c) >= 19 for c in selected) and (journal / 'Gallery_Seed_V1_19_20.id').exists():
+    seed_gates.append(('Gallery_Seed_V1_19_20', 'seed_19_20.job'))
+for gate_nb, gate_job in seed_gates:
+    notebook_id = str(uuid.UUID((journal / (gate_nb + '.id')).read_text()))
+    job_id = str(uuid.UUID((journal / gate_job).read_text()))
+    if read(base+'/items/'+notebook_id+'/jobs/instances/'+job_id)['status'] != 'Completed':
+        sys.exit('Seed not completed: ' + gate_nb)
 with ThreadPoolExecutor(3) as pool:
     mapping = dict(zip(selected, pool.map(check_model, selected)))
-if selected == ids:
-    (journal/'verified.json').write_text(json.dumps(dict(workspace=wid,models=mapping)))
+verified_path = journal / 'verified.json'
+existing_models = json.loads(verified_path.read_text(encoding='utf-8-sig'))['models'] if verified_path.exists() else {}
+merged_models = dict(sorted({**existing_models, **mapping}.items()))
+if selected == ids or verified_path.exists():
+    verified_path.write_text(json.dumps(dict(workspace=wid, models=merged_models)))

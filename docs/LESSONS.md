@@ -1,12 +1,15 @@
 # Lessons
 
-## 2026-12-20 | Public commit metadata
+## 2026-12-21 | Building notebook startup
 
-The screenshot update matched the approved file tree but Git inferred a work
-email for both identities. The repository was made private and a replacement
-commit prepared locally. Before every public push, verify the author and
-committer of every outgoing commit against the approved no-reply identity,
-as well as checking the files, trailers and ancestry.
+For a [Fabric API run with inline installation](https://learn.microsoft.com/en-us/fabric/data-engineering/notebook-limitation#running-notebooks-via-api-or-pipeline-with-inline-pip-installs),
+send `_inlineInstallationEnabled` as a top-level `parameters` entry with
+type `Boolean` and value `true`, not a string. Put the parameter cell after
+`%pip`, which [restarts Python automatically](https://learn.microsoft.com/en-us/fabric/data-engineering/library-management#python-inline-installation).
+The generic item endpoint accepted the flag but the snapshot still showed
+`MagicUsageError`. Use the [release notebook endpoint](https://learn.microsoft.com/en-us/rest/api/fabric/notebook/background-jobs/run-on-demand-notebook)
+with `beta=false` and test the compiled launcher's URL and body. Verify
+the first send too: the synchronous SDK needs `websocket-client`, not `websockets`.
 
 ## 2026-12-20 | Hosted connector routing
 

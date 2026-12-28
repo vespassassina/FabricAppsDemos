@@ -8,9 +8,10 @@ import datetime
 import random
 import re
 
-DOMAINS = ('plant', 'cars', 'building')
-CODES = {'04': 'plant', '08': 'cars', '09': 'building'}
-SILENT = {'plant': 'Line03', 'cars': 'Car07', 'building': 'R202'}
+DOMAINS = ('plant', 'cars', 'building', 'grid', 'telecom', 'aviation')
+CODES = {'04': 'plant', '08': 'cars', '09': 'building', '16': 'grid', '18': 'telecom', '20': 'aviation'}
+SILENT = {'plant': 'Line03', 'cars': 'Car07', 'building': 'R202', 'grid': 'FDR-06', 'telecom': 'Docklands-09',
+          'aviation': 'GSE-FUEL-07'}
 ROOMS = ('R101', 'R102', 'R103', 'R201', 'R202', 'R203')
 MIN_WAVES, MAX_WAVES = 6, 20
 MIN_INTERVAL, MAX_INTERVAL = 5, 120
@@ -19,6 +20,41 @@ MAX_ROWS = 1000
 SAFE = re.compile(r'^[A-Za-z0-9_.:\- ]*$')
 RUN_ID = re.compile(r'^S\d{8}T\d{4}Z$')
 FIELDS = ('RunId', 'EventId', 'Domain', 'EntityId', 'Metric', 'Value', 'Unit', 'EventTime', 'Quality', 'Seq')
+
+
+# Replay day for 09 Building: Wednesday 2026-12-16, 96 quarter hours, UTC+01:00. Pure function of the
+# tables below, so every process returns the same day. Slots are [start, end) quarter hours.
+PRESENT = {
+    'R101': ((32, 50), (52, 72)),
+    'R102': ((34, 48), (54, 70)),
+    'R103': ((40, 48), (56, 64)),
+    'R201': ((36, 48), (54, 70)),
+    'R202': ((34, 50), (52, 72)),
+    'R203': (),
+}
+STANDBY_KW = {'R101': 0.25, 'R102': 0.3, 'R103': 0.2, 'R201': 0.3, 'R202': 0.25, 'R203': 1.1}
+PREHEAT = (24, 36)          # 06:00 to 08:45, before most arrivals
+OUTAGE = ('R202', 40, 48)   # occupancy sensor offline 10:00 to 11:45: unknown, not vacant
+LEFT_ON = ('R102', 70)      # lights left on from 17:30 to midnight
+
+
+def building_day():
+    frames = []
+    for slot in range(96):
+        rooms = []
+        for index, room in enumerate(ROOMS):
+            here = any(a <= slot < b for a, b in PRESENT[room])
+            lights = int(here or (room == LEFT_ON[0] and slot >= LEFT_ON[1]))
+            heating = int(room != 'R203' and PREHEAT[0] <= slot < PREHEAT[1])
+            motion = int(here and (slot + index) % 3 != 0)
+            power = STANDBY_KW[room] + 0.35 * lights + 0.9 * heating + 0.5 * here + 0.02 * ((slot * 7 + index * 3) % 5)
+            outage = room == OUTAGE[0] and OUTAGE[1] <= slot < OUTAGE[2]
+            rooms.append(dict(id=room, power_kw=round(power, 2), heating=heating,
+                              occupied=None if outage else int(here),
+                              wifi=(1 if room != 'R203' else 2) + (6 + slot % 3) * here,
+                              motion=motion, lights=lights))
+        frames.append(dict(slot=slot, rooms=rooms))
+    return dict(domain='building', day='2026-12-16', offset='+01:00', intervalMinutes=15, frames=frames)
 
 
 def check_limits(waves, interval):
@@ -41,7 +77,7 @@ def start_of(run_id):
 def build(run_id, waves, interval, domain):
     """Return (rows, facts). Rows are dicts keyed by FIELDS; Value None means unknown."""
     if domain not in DOMAINS:
-        raise ValueError('Domain must be plant, cars or building.')
+        raise ValueError('Domain must be plant, cars, building, grid, telecom or aviation.')
     check_limits(waves, interval)
     start = start_of(run_id)
     rng = random.Random(f'{run_id}-{domain}')
@@ -82,12 +118,44 @@ def build(run_id, waves, interval, domain):
                 add(name, 'state', None if stale else state, 'code', wave, 'stale' if stale else 'ok')
                 add(name, 'battery_pct', None if stale else battery[car], 'pct', wave, 'stale' if stale else 'ok')
                 add(name, 'pickups', pickups[car], 'count', wave)
+        elif domain == 'grid':
+            grid_specs = (('FDR-01', 12.8, 18.0, 68.0), ('FDR-02', 7.8, 18.0, 74.0),
+                          ('FDR-04', 20.0, 20.0, 62.0), ('FDR-05', 16.0, 18.0, 58.0), ('FDR-06', 9.8, 15.0, 64.0))
+            for fid, base_mva, rated_mva, base_soe in grid_specs:
+                stale = fid == 'FDR-05' and wave >= 3
+                mva = base_mva + (rng.random() - 0.5) * 0.4
+                soe = max(30.0, base_soe - 0.4 * wave + (rng.random() - 0.5) * 0.3)
+                add(fid, 'apparent_mva', None if stale else mva, 'MVA', wave, 'stale' if stale else 'ok')
+                add(fid, 'load_pct', None if stale else (mva / rated_mva) * 100.0, 'pct', wave, 'stale' if stale else 'ok')
+                add(fid, 'bess_soe_pct', soe, 'pct', wave)
+        elif domain == 'telecom':
+            tel_specs = (('Harbor-Alpha', 16.0, 19.4, 96.0), ('Harbor-Beta', 15.8, 18.8, 96.0),
+                         ('Midtown-Alpha', 18.0, 4.2, 41.0), ('East-Port', 14.0, 17.5, 52.0), ('Docklands-09', 8.4, 18.2, 96.0))
+            for sec, base_p99, base_sinr, base_util in tel_specs:
+                stale = sec == 'East-Port' and wave >= 3
+                p99 = base_p99 + (rng.random() - 0.5) * 0.5
+                sinr = base_sinr + (rng.random() - 0.5) * 0.4
+                util = min(100.0, max(10.0, base_util + (rng.random() - 0.5) * 1.2))
+                add(sec, 'p99_ms', p99, 'ms', wave)
+                add(sec, 'sinr_db', None if stale else sinr, 'dB', wave, 'stale' if stale else 'ok')
+                add(sec, 'span_util_pct', util, 'pct', wave)
+        elif domain == 'aviation':
+            # Seven ground-support units, two signals each. GSE-FUEL-07 goes silent: its turn stays Unknown.
+            for asset in ('GSE-FUEL-03', 'GSE-FUEL-07', 'GSE-BAG-02', 'GSE-CAT-02', 'GSE-CLN-01', 'GSE-BRG-03', 'GSE-DEI-01'):
+                stale = asset == 'GSE-FUEL-07' and wave >= 3
+                progress = min(100.0, 12.0 * (wave + 1) + 4.0 * rng.random())
+                add(asset, 'task_progress_pct', None if stale else progress, 'pct', wave, 'stale' if stale else 'ok')
+                add(asset, 'pulse_age_s', 5.0 + 20.0 * rng.random(), 's', wave)
         else:
             for room in ROOMS:
                 unknown = room == 'R203'
-                add(room, 'kwh', None if unknown else 0.05 + 0.4 * rng.random(), 'kWh', wave,
-                    'stale' if unknown else 'ok')
+                add(room, 'power_kw', None if unknown else 0.2 + 2.0 * rng.random(), 'kW', wave,
+                    'stale' if unknown else 'ok')  # Stale power stays unknown, never invented.
+                add(room, 'heating', rng.randint(0, 1), 'flag', wave)
                 add(room, 'occupied', rng.randint(0, 1), 'flag', wave)
+                add(room, 'wifi', rng.randint(0, 14), 'count', wave)
+                add(room, 'motion', rng.randint(0, 1), 'flag', wave)
+                add(room, 'lights', rng.randint(0, 1), 'flag', wave)
         if wave == 3:  # Late arrival: sent now, stamped three waves earlier.
             a = first['anchor']
             add(a['EntityId'], a['Metric'], a['Value'], a['Unit'], wave, 'late', event_wave=wave - 3)
