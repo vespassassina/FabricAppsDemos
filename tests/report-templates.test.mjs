@@ -9,8 +9,9 @@ const repo = fileURLToPath(new URL('../', import.meta.url));
 const root = join(repo, 'reports');
 
 const NUMBERS = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0'));
-const EXPECTED_VISUALS = 101;
-const ROLES = { barChart: ['Category', 'Y'], lineChart: ['Category', 'Y'], clusteredColumnChart: ['Category', 'Y'], slicer: ['Values'], tableEx: ['Values'] };
+const EXPECTED_PAGES = 60;
+const EXPECTED_VISUALS = 301;
+const ROLES = { barChart: ['Category', 'Y'], clusteredBarChart: ['Category', 'Y'], lineChart: ['Category', 'Y'], clusteredColumnChart: ['Category', 'Y'], slicer: ['Values'], tableEx: ['Values'] };
 const TABLE_TYPES = new Set(['tableEx', 'pivotTable']);
 const TEXT_FILE = /\.(json|pbip|pbir|platform|md|txt)$/i;
 // Microsoft bundled themes are restored separately, so they are neither required nor scanned.
@@ -130,10 +131,16 @@ test('reports root contains exactly the 20 numbered folders', () => {
   assert.deepEqual(dirs, NUMBERS);
 });
 
-test('the 20 templates hold 101 visuals in total', () => {
+test('the 20 templates hold 60 pages and 301 visuals in total', () => {
   requireRoot();
-  const total = NUMBERS.reduce((sum, nn) => sum + visualsOf(layout(nn)).length, 0);
-  assert.equal(total, EXPECTED_VISUALS);
+  const totalPages = NUMBERS.reduce((sum, nn) => {
+    const pages = pagesOf(layout(nn));
+    assert.equal(pages.length, 3, `${nn}: expected 3 pages, found ${pages.length}`);
+    return sum + pages.length;
+  }, 0);
+  const totalVisuals = NUMBERS.reduce((sum, nn) => sum + visualsOf(layout(nn)).length, 0);
+  assert.equal(totalPages, EXPECTED_PAGES);
+  assert.equal(totalVisuals, EXPECTED_VISUALS);
 });
 
 for (const nn of NUMBERS) {

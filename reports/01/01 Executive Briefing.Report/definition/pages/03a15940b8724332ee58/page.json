@@ -1,0 +1,86 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "03a15940b8724332ee58",
+  "displayName": "Channel Yield Audit",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F4F3EF'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "52aef9dad0b48cc39460",
+      "target": "f6ac4340b206e01029bc",
+      "type": "NoFilter"
+    },
+    {
+      "source": "379bb136a1f9d69a0b80",
+      "target": "52aef9dad0b48cc39460",
+      "type": "NoFilter"
+    },
+    {
+      "source": "379bb136a1f9d69a0b80",
+      "target": "f6ac4340b206e01029bc",
+      "type": "NoFilter"
+    },
+    {
+      "source": "379bb136a1f9d69a0b80",
+      "target": "3fc88f9c875eb8b8e3a1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f6ac4340b206e01029bc",
+      "target": "52aef9dad0b48cc39460",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f6ac4340b206e01029bc",
+      "target": "379bb136a1f9d69a0b80",
+      "type": "NoFilter"
+    },
+    {
+      "source": "f6ac4340b206e01029bc",
+      "target": "3fc88f9c875eb8b8e3a1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fc88f9c875eb8b8e3a1",
+      "target": "52aef9dad0b48cc39460",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fc88f9c875eb8b8e3a1",
+      "target": "379bb136a1f9d69a0b80",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3fc88f9c875eb8b8e3a1",
+      "target": "f6ac4340b206e01029bc",
+      "type": "NoFilter"
+    }
+  ]
+}

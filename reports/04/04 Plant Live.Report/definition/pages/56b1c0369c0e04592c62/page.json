@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "56b1c0369c0e04592c62",
+  "displayName": "Decision & Scenario",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EDF5F3'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "9a5d926c7209114980e7",
+      "target": "64434e481059400dbde9",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9a5d926c7209114980e7",
+      "target": "d75ad9ce089c01ada21c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9a5d926c7209114980e7",
+      "target": "cb1461b68b2f6d08f2f0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "d75ad9ce089c01ada21c",
+      "target": "64434e481059400dbde9",
+      "type": "NoFilter"
+    },
+    {
+      "source": "d75ad9ce089c01ada21c",
+      "target": "9a5d926c7209114980e7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "d75ad9ce089c01ada21c",
+      "target": "cb1461b68b2f6d08f2f0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cb1461b68b2f6d08f2f0",
+      "target": "64434e481059400dbde9",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cb1461b68b2f6d08f2f0",
+      "target": "9a5d926c7209114980e7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cb1461b68b2f6d08f2f0",
+      "target": "d75ad9ce089c01ada21c",
+      "type": "NoFilter"
+    }
+  ]
+}

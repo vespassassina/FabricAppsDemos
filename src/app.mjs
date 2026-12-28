@@ -7,6 +7,7 @@ import {
   describeConnections,
   facets,
   filterCatalogue,
+  guidedTours,
   guidePipelineSvg,
   labels,
   missionLenses,
@@ -57,6 +58,7 @@ const selected = new Set();
 let search = '';
 let activeLens = 'all';
 let homeVisualMode = 'blueprint';
+let activeTour = null;
 // Keep searches out of URLs and persisted history. Each visit owns its Home context.
 const visits = [];
 let visit;
@@ -120,12 +122,49 @@ function card(entry) {
         <small>${lakeOn ? `Direct Lake · ${['04','08','09','16','18','20'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
         <div class="row">${bases && !bases[entry.id] ? '<small>Not deployed</small>' : `
           <a id="open-${entry.id}" class="btn primary" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/explore"${bases ? outside : ''} aria-label="Open ${entry.title}">Open</a>
+          <a id="board-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/board"${bases ? outside : ''} aria-label="Executive Board for ${entry.title}">Board</a>
           <a id="report-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/report"${bases ? outside : ''} aria-label="${reportLabel} for ${entry.title}">Report</a>
           <a id="guide-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/guide"${bases ? outside : ''} aria-label="Guide for ${entry.title}">Guide</a>`}
         </div>
       </div>
     </div>
   </article>`;
+}
+
+function renderMatrixView(matches) {
+  if (!matches.length) return '<div class="empty"><h3>No matching experiences</h3><button data-clear>Clear filters</button></div>';
+  const rows = matches.map(entry => {
+    const [reportLabel, detailLabel] = pageNames[entry.id];
+    const engine = entry.id === '05'
+      ? 'Fabric SQL Database'
+      : ['04', '08', '09', '16', '18', '20'].includes(entry.id)
+        ? 'Direct Lake + Eventhouse KQL'
+        : entry.rehearsal
+          ? 'Direct Lake + Governed Rehearsal'
+          : 'Direct Lake Semantic Model';
+    const aiStack = entry.ontology ? 'V2 Ontology + Data Agent MCP' : 'Data Agent MCP + PBIR Pack';
+    const base = bases?.[entry.id] ?? '';
+    const disabled = bases && !bases[entry.id];
+    const links = disabled ? '<small>Not deployed</small>' : `
+      <a class="chip" href="${base}#/${entry.slug}/explore"${bases ? outside : ''}>Explore</a>
+      <a class="chip" href="${base}#/${entry.slug}/board"${bases ? outside : ''}>Board</a>
+      <a class="chip" href="${base}#/${entry.slug}/report"${bases ? outside : ''}>${reportLabel}</a>
+      <a class="chip" href="${base}#/${entry.slug}/detail"${bases ? outside : ''}>${detailLabel}</a>`;
+    return `<tr data-matrix-id="${entry.id}">
+      <th scope="row"><span class="exp-id-badge">${entry.id}</span></th>
+      <td><strong>${entry.title}</strong><br><small>${entry.question}</small></td>
+      <td>${entry.industry}<br><small>${entry.persona}</small></td>
+      <td>${engine}</td>
+      <td>${aiStack}</td>
+      <td class="matrix-actions">${links}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="matrix-scroll" role="region" tabindex="0" aria-label="Experience architecture matrix">
+    <table class="arch-matrix">
+      <thead><tr><th scope="col">ID</th><th scope="col">Experience</th><th scope="col">Industry &amp; Persona</th><th scope="col">Data Engine</th><th scope="col">AI &amp; Ontology</th><th scope="col">Surfaces</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
 }
 
 function results() {
@@ -137,9 +176,12 @@ function results() {
   $('#clear').hidden = !active;
   $('#applied').innerHTML = [...selected].map(choice => chip(choice, true)).join('');
   $('#count').textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
-  $('#cards').classList.toggle('full', !active);
-  $('#cards').innerHTML = matches.length ? matches.map(card).join('') :
-    '<div class="empty"><h3>No matching experiences</h3><button data-clear>Clear filters</button></div>';
+  $('#cards').classList.toggle('full', !active && homeVisualMode !== 'matrix');
+  $('#cards').classList.toggle('is-matrix', homeVisualMode === 'matrix');
+  $('#cards').innerHTML = homeVisualMode === 'matrix'
+    ? renderMatrixView(matches)
+    : matches.length ? matches.map(card).join('') :
+      '<div class="empty"><h3>No matching experiences</h3><button data-clear>Clear filters</button></div>';
   for (const input of main.querySelectorAll('input[data-choice]')) {
     input.checked = selected.has(choices[input.dataset.choice]);
   }
@@ -168,6 +210,7 @@ function home() {
       <div class="surface-switch" role="group" aria-label="Preview style">
         <button type="button" class="chip" data-visual-mode="blueprint" aria-pressed="${homeVisualMode === 'blueprint'}">3D Blueprints</button>
         <button type="button" class="chip" data-visual-mode="photo" aria-pressed="${homeVisualMode === 'photo'}">Photography</button>
+        <button type="button" class="chip" data-visual-mode="matrix" aria-pressed="${homeVisualMode === 'matrix'}">Matrix</button>
       </div>
       <div class="search-wrap">
         <input id="search" type="search" placeholder="Search experiences" aria-label="Search experiences" maxlength="${searchLimit}">
@@ -186,6 +229,10 @@ function home() {
   <details class="home-filter-drawer" open>
     <summary class="chip home-filter-summary">Filters &amp; lenses</summary>
     <div class="home-filter-body">
+      <div class="guided-tours chips" role="group" aria-label="Guided demo tours">
+        <span class="tour-kicker">Guided tours:</span>
+        ${guidedTours.map(t => `<button type="button" class="chip" data-tour-start="${t.id}" title="${t.summary}">▶ ${t.title} (${t.stops.length})</button>`).join('')}
+      </div>
       <div class="mission-lenses chips" role="group" aria-label="Architecture lenses">
         ${missionLenses.map(l => `<button type="button" class="chip" data-lens="${l.id}" aria-pressed="${l.id === activeLens}">${l.label} <span class="count" aria-hidden="true"></span></button>`).join('')}
       </div>
@@ -323,13 +370,20 @@ async function industryPage(entry, view, areaOverride) {
     if (!area.isConnected) return model.dispose?.();
     if (reportUrl) model.reportUrl = reportUrl;
     industryModel = model;
-    const { mountIndustry } = await import('./industry.mjs');
-    if (area.isConnected) await mountIndustry(area, entry, view, model, {
-      rawQuery: routeQuery,
-      stepperHtml: renderStepperRail(catalogue, entry, view, { standalone }),
-      onIgnoredParams: reportIgnoredParams,
-      onScenarioChange: scenarioWriter(entry, view),
-    });
+    const { mountBoard, mountIndustry } = await import('./industry.mjs');
+    if (!area.isConnected) return;
+    const stepperHtml = renderStepperRail(catalogue, entry, view, { standalone });
+    if (view === 'board') {
+      if (routeQuery !== undefined) reportIgnoredParams(parseScenarioQuery(routeQuery, { surface: 'guide' }).ignoredCount);
+      await mountBoard(area, entry, model, { stepperHtml });
+    } else {
+      await mountIndustry(area, entry, view, model, {
+        rawQuery: routeQuery,
+        stepperHtml,
+        onIgnoredParams: reportIgnoredParams,
+        onScenarioChange: scenarioWriter(entry, view),
+      });
+    }
   } catch (error) {
     if (!area.isConnected) return;
     if (needsSignIn(error) && (lakeOn || financeOn)) {
@@ -486,11 +540,30 @@ async function showData(entry, panel) {
   message.append(reload);
 }
 
+function renderTourBar() {
+  if (!activeTour || standalone) return '';
+  const tour = guidedTours.find(t => t.id === activeTour.id);
+  if (!tour) return '';
+  const idx = Math.max(0, Math.min(tour.stops.length - 1, activeTour.index));
+  const stop = tour.stops[idx];
+  const prevDisabled = idx <= 0 ? ' disabled' : '';
+  const nextDisabled = idx >= tour.stops.length - 1 ? ' disabled' : '';
+  return `<aside class="tour-bar" data-tour-bar="${tour.id}" aria-label="Guided demo tour">
+    <span class="tour-badge">${tour.title} · Stop ${idx + 1}/${tour.stops.length}</span>
+    <span class="tour-note">${stop.cue}</span>
+    <div class="tour-actions">
+      <button type="button" class="chip" data-tour-step="-1"${prevDisabled}>← Prev stop</button>
+      <button type="button" class="chip" data-tour-step="1"${nextDisabled}>Next stop →</button>
+      <button type="button" class="btn-ghost" data-tour-exit="true">Exit tour ×</button>
+    </div>
+  </aside>`;
+}
+
 function experience(entry, rawView) {
   main.dataset.id = entry.id;
   const view = (rawView === 'ask' || rawView === 'connections') ? 'explore' : rawView;
   const [report, detail] = pageNames[entry.id];
-  const industry = view === 'report' || view === 'detail';
+  const industry = view === 'report' || view === 'detail' || view === 'board';
   const current = name => view === name ? 'aria-current="page"' : '';
   const stepperHtml = renderStepperRail(catalogue, entry, rawView, { standalone });
   main.innerHTML = `<nav class="row" aria-label="Experience">
@@ -498,8 +571,9 @@ function experience(entry, rawView) {
     <a id="explore-link" href="#/${entry.slug}/explore" ${current('explore')}>Explore</a>
     <a id="report-link" href="#/${entry.slug}/report" ${current('report')}>${report}</a>
     <a id="detail-link" href="#/${entry.slug}/detail" ${current('detail')}>${detail}</a>
+    <a id="board-link" href="#/${entry.slug}/board" ${current('board')}>Board</a>
     <a id="guide-link" href="#/${entry.slug}/guide" ${current('guide')}>Guide</a>
-  </nav><p class="notice deeplink-status" role="status" aria-live="polite" data-deeplink-status hidden></p>${industry ? '' : view === 'explore' ? `
+  </nav>${renderTourBar()}<p class="notice deeplink-status" role="status" aria-live="polite" data-deeplink-status hidden></p>${industry ? '' : view === 'explore' ? `
   <div class="cover cover-compact">${renderExperienceHero(entry, 'explore', { reportLabel: report, detailLabel: detail, includeSurfaces: false, stepperHtml })}</div>` : `
   <div class="cover">
     ${panorama(entry, 'photo')}
@@ -691,7 +765,7 @@ function render() {
   disposeBriefing();
   delete main.dataset.id;
   const position = visit.position ?? (view === 'home' ? visit.home : undefined);
-  document.title = `${entry ? `${entry.title} · ${{ guide: 'Guide', report: 'Report', detail: 'Detail', ask: 'Ask', connections: 'Connections' }[view] ?? 'Explore'}` :
+  document.title = `${entry ? `${entry.title} · ${{ guide: 'Guide', report: 'Report', detail: 'Detail', board: 'Board', ask: 'Ask', connections: 'Connections' }[view] ?? 'Explore'}` :
     view === 'home' ? 'Home' : 'Page unavailable'} | Fabric App Demos`;
   const finance = financeOn && entry?.id === '01';
   const initialConn = describeConnections(entry, undefined, undefined, { lakeOn, financeOn });
@@ -871,7 +945,8 @@ document.addEventListener('click', event => {
   const target = event.target;
   if (!target.closest('.filters details')) closeFacet();
   if (target.matches('[data-visual-mode]')) {
-    const nextMode = target.dataset.visualMode === 'photo' ? 'photo' : 'blueprint';
+    const rawMode = target.dataset.visualMode;
+    const nextMode = rawMode === 'photo' || rawMode === 'matrix' ? rawMode : 'blueprint';
     if (nextMode !== homeVisualMode) {
       homeVisualMode = nextMode;
       for (const btn of main.querySelectorAll('[data-visual-mode]')) {
@@ -879,6 +954,42 @@ document.addEventListener('click', event => {
       }
       results();
     }
+    return;
+  }
+  const tourStartBtn = target.closest?.('[data-tour-start]');
+  if (tourStartBtn && !standalone) {
+    const tour = guidedTours.find(t => t.id === tourStartBtn.dataset.tourStart);
+    const first = tour?.stops[0];
+    const stopEntry = first && catalogue.find(e => e.id === first.id);
+    if (tour && stopEntry) {
+      activeTour = { id: tour.id, index: 0 };
+      const dest = `${bases?.[stopEntry.id] ?? ''}#/${stopEntry.slug}/${first.surface}`;
+      if (bases?.[stopEntry.id]) { location.assign(dest); return; }
+      saveVisit(tourStartBtn);
+      visits.length = visits.indexOf(visit) + 1;
+      startVisit(dest);
+      render();
+    }
+    return;
+  }
+  const tourStepBtn = target.closest?.('[data-tour-step]');
+  if (tourStepBtn && activeTour) {
+    const tour = guidedTours.find(t => t.id === activeTour.id);
+    const nextIdx = activeTour.index + Number(tourStepBtn.dataset.tourStep);
+    const stop = tour?.stops[nextIdx];
+    const stopEntry = stop && catalogue.find(e => e.id === stop.id);
+    if (tour && stopEntry) {
+      activeTour = { id: tour.id, index: nextIdx };
+      saveVisit(undefined);
+      visits.length = visits.indexOf(visit) + 1;
+      startVisit(`#/${stopEntry.slug}/${stop.surface}`);
+      render();
+    }
+    return;
+  }
+  if (target.closest?.('[data-tour-exit]')) {
+    activeTour = null;
+    main.querySelector('[data-tour-bar]')?.remove();
     return;
   }
   if (target.matches('[data-lens]')) {

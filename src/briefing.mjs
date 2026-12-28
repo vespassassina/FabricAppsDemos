@@ -11,12 +11,12 @@ export async function readLake(id, options) {
   return sdk.readLake(id, options);
 }
 
-// Models for the Report and Detail pages. Everything comes from the existing Fabric models.
+// Models for the Report, Detail and Board pages. Everything comes from the existing Fabric models.
 // 01 keeps its signed session open so each month read reuses it; the caller disposes the model.
 export async function readIndustry(id, view) {
   const sdk = await import('./finance-client.mjs');
-  // Reports offer the expanded synthetic snapshot on demand; it opens its own short-lived session.
-  const depth = view === 'report' ? () => sdk.readDecision(id) : undefined;
+  // Reports and Board offer the expanded synthetic snapshot on demand; it opens its own short-lived session.
+  const depth = (view === 'report' || view === 'board') ? () => sdk.readDecision(id) : undefined;
   if (id === '01') {
     const client = await sdk.createFinanceClient();
     return {
@@ -35,9 +35,9 @@ export async function readIndustry(id, view) {
       },
     };
   }
-  // Reports read history; details read the scenario rows. 02 has no history and 07 Detail uses both.
-  const rows = view === 'detail' || id === '02' ? await sdk.readLake(id, { logisticsSql: id === '05' }) : undefined;
-  const hist = id !== '02' && (view === 'report' || id === '07') ? await sdk.readHistory(id, { logisticsSql: id === '05' }) : undefined;
+  // Reports read history; details read the scenario rows; board reads both. 02 has no history and 07 Detail uses both.
+  const rows = view === 'detail' || view === 'board' || id === '02' ? await sdk.readLake(id, { logisticsSql: id === '05' }) : undefined;
+  const hist = id !== '02' && (view === 'report' || view === 'board' || id === '07') ? await sdk.readHistory(id, { logisticsSql: id === '05' }) : undefined;
   return { source: id === '05' ? 'Fabric SQL' : 'Fabric model', rows, hist, depth };
 }
 

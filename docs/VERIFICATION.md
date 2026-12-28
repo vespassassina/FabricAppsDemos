@@ -1,5 +1,27 @@
 # Verification and release evidence
 
+## D79 | `v1.4.0` experience depth, `Board` surface, `Home` Matrix & Guided Tours, workbench tools, 3-page PBIR reports and hosted F64 rollout | 2026-12-28
+
+**2026-12-28 · branch `feat/d79-v1-4-depth-ux` · worktree `d79` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 active -> `16`..`20` `Decision` Spark/Direct Lake update + `20` PBIR 3-page report publish & readback + `21` WebApp static redeploy -> immediate F64 suspension (`F64 Paused`) · local `+01:00`**
+
+Per owner authorization ([D79](DECISIONS.md)), `v1.4.0` expands offline and hosted `Decision` datasets across periods, metrics and segments, upgrades waterfall callouts and 3D CAD realism, introduces `Home` Architecture Matrix + Guided Demo Tours + `#/<slug>/board` Executive Board + Snapshot Pin & Compare + CSV Export & DAX/SQL Query Inspector, expands all `20` Power BI PBIR reports from `1` page (`101` visuals) to `3` pages (`60` pages, `301` visuals), deploys and verifies the hosted Fabric artifacts and all `21` protected Fabric WebApp surfaces, and immediately suspends F64 back to `Paused`.
+
+- **Local verification gates (`d79` & `public-candidate`)**:
+  - `powershell.exe -NoProfile -File .\scripts\check.ps1`: exit `0` across all Node suites (`tests/d79-v14-experience-upgrade.test.mjs`, `tests/report-templates.test.mjs` `162/162` pass, `tests/sanitized.test.mjs` `3/3` pass).
+  - `node .\scripts\check-sanitized.mjs`: exit `0`, `0` findings across the full sanitized tree.
+  - `python -m unittest discover -s tests -p "*.py"`: `465` tests `OK` (`skipped=1`), exit `0`.
+  - `node .\tests\depth-view.browser.mjs`: `4/4` pass, exit `0`.
+  - `node .\scripts\visual-gate.mjs`: `GATE_EXIT:0` across `361` routes (`Home` including `Matrix` + `01`..`20` including `Explore`, `Report`, `Board` and `Briefing` across desktop light/dark and `390x844` mobile), `0` runtime, CSP or network findings; `12` showcase PNGs refreshed in `docs/screenshots/`.
+- **PBIR 3-page report validation & live service preview (`20` sanitized + `20` live bundles = `60` pages, `301` visuals)**:
+  - `powerbi-report-author` `0.5.0` `validate`: `40/40` `.Report` bundles valid (`0` errors, `0` warnings).
+  - Live `powerbi-report-author preview --host service` screenshot review on `01` (`Channel Yield Audit`, single-select `Period[month]` default `2026-11` + `NoFilter` to multi-month trend) and `20` (`Decision & Scenario` and `Historical Audit` side-by-side `clusteredBarChart` comparisons); temporary preview screenshots cleaned up after review.
+  - Deployed Direct Lake TMSL binding check (`DEPLOYED_TMSL_BINDING_MISMATCHES: 0` across all `20` workspace semantic models).
+- **Hosted F64 updates, deployment & immediate suspension (`F64 Paused`)**:
+  - Executed Spark notebook `Gallery_Depth_V14_Decision_16_20` ((identifier withheld)) updating `dbo.depth_v1_decision` in `F16_Facts`..`F20_Facts` (leaving all non-decision entity tables untouched), reframed Direct Lake models `16`..`20`, and verified live DAX `COUNTROWS('Decision')` (`16`=`26`, `17`=`24`, `18`=`24`, `19`=`24`, `20`=`24`).
+  - Published all `20` 3-page PBIR reports ((identifiers withheld)) via `powerbi-report-author pack --raw` + Fabric `updateDefinition` LRO + `getDefinition?format=PBIR` + `unpack` readback (`20/20` `PUBLISHED_OK`, `60` pages, `301` visuals, `temp_exists=False`).
+  - Static-redeployed all `21` WebApps (`fabric-app-demos-gallery` ((identifier withheld)) + `fabric-demo-01`..`20`) via `@microsoft/rayfin-cli` `2.1.0` (`scripts/main up staticapp deploy --skip-build --json`, `21/21` exit `0` in `16.0s`-`22.6s` per app); verified `rayfin up status --json` (`exit 0`, `deployed=True`, `httpStatus=200` on `gallery, 01, 02, 09, 16, 20`) and `21/21 HTTP 401` unauthenticated Entra gates (`AllowAutoRedirect = false`, `HTTP_401_GATES_21_BAD: 0`).
+  - Immediately suspended F64 via `scripts/batch_capacity.py suspend --yes` (`F64 Active -> F64 Paused`).
+
 ## D78 | Hosted 21-app `v1.3.0` static redeployment (`D74`-`D76`), showcase refresh, F64 suspension and private/public release | 2026-12-28
 
 **2026-12-28 10:19 +01:00 · branch `release/d78-v1-3` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> 21-WebApp static redeploy & verification -> suspended (`F64 Paused`) · local `+01:00`**

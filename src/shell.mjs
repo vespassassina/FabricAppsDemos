@@ -46,7 +46,7 @@ export function renderExperienceHero(entry, view = 'explore', options = {}) {
     `<a class="chip exp-surface-pill" href="#/${entry.slug}/${name}"${view === name ? ' aria-current="page"' : ''}>${label}</a>`;
   const surfacesHtml = includeSurfaces
     ? `<div class="exp-hero-surfaces" role="group" aria-label="Surface views">` +
-      `${surface('explore', 'Explore')}${surface('report', reportLabel)}${surface('detail', detailLabel)}${surface('guide', 'Guide')}</div>`
+      `${surface('explore', 'Explore')}${surface('report', reportLabel)}${surface('detail', detailLabel)}${surface('board', 'Board')}${surface('guide', 'Guide')}</div>`
     : '';
   return `<div class="exp-hero-bar">` +
     `<div class="exp-hero-meta"><span class="exp-id-badge">${entry.id}</span>` +
@@ -63,7 +63,7 @@ export function resolveRoute(entries, hash) {
     const split = hash.indexOf('?');
     const path = split === -1 ? hash : hash.slice(0, split);
     if (path.length <= 128) {
-      const match = /^#\/([a-z0-9-]+)\/(explore|guide|report|detail|ask|connections)$/.exec(path);
+      const match = /^#\/([a-z0-9-]+)\/(explore|guide|report|detail|board|ask|connections)$/.exec(path);
       const entry = match && entries.find(item => item.slug === match[1]);
       if (entry) return split === -1 ? { view: match[2], entry } : { view: match[2], entry, query: hash.slice(split + 1) };
     }
@@ -75,6 +75,7 @@ const SURFACE_ITEMS = [
   ['explore', 'Explore', ['explore', 'twin', 'scene']],
   ['report', null, ['report']],
   ['detail', null, ['detail']],
+  ['board', 'Board', ['board', 'executive', 'brief', 'powerbi', 'pbir']],
   ['guide', 'Guide', ['guide']],
   ['ask', 'Ask', ['ask']],
   ['connections', 'Connections', ['connections', 'mcp', 'endpoints']],
@@ -126,7 +127,7 @@ export function rankSwitcherItems(entries, query = '', context = {}) {
     const names = pageNames[target.id] ?? ['Report', 'Detail'];
     for (const [key, fixed, words] of SURFACE_ITEMS) {
       const label = fixed ?? (key === 'report' ? names[0] : names[1]);
-      const shown = text ? matches([...words, ...switcherTokens(label)]) : ['explore', 'report', 'detail'].includes(key);
+      const shown = text ? matches([...words, ...switcherTokens(label)]) : ['explore', 'report', 'detail', 'board'].includes(key);
       if (shown) surfaces.push({ id: `surface-${key}`, group: 'Surfaces', label: `${target.title}: ${label}`, subtitle: `Experience ${target.id} · ${key}`, badges: [], href: `#/${target.slug}/${key}`, entry: target, surface: key });
     }
   }
@@ -144,7 +145,7 @@ export function renderStepperRail(entries, entry, view = 'explore', options = {}
   const index = entries.findIndex(item => item.id === entry.id);
   if (index === -1) return '';
   // Ask and Connections have no sibling equivalent, so the rail lands on Explore for them.
-  const surface = ['explore', 'report', 'detail', 'guide'].includes(view) ? view : 'explore';
+  const surface = ['explore', 'report', 'detail', 'board', 'guide'].includes(view) ? view : 'explore';
   const prev = entries[index - 1];
   const next = entries[index + 1];
   const prevHtml = prev
@@ -156,6 +157,45 @@ export function renderStepperRail(entries, entry, view = 'explore', options = {}
   return `<nav class="exp-stepper-rail" aria-label="Experience sequence">${prevHtml}` +
     `<a class="chip exp-step-btn exp-step-home" href="#/">Home</a>${nextHtml}</nav>`;
 }
+
+export const guidedTours = [
+  {
+    id: 'executive-risk',
+    title: 'Executive Close & Risk',
+    summary: 'Boardroom close variance, privacy-guarded HR, commodity MTM exposure, retail margin, and catastrophe treaties.',
+    stops: [
+      { id: '01', slug: 'executive', surface: 'board', cue: 'Reconcile regional close variance and 3-page PBIR pack' },
+      { id: '02', slug: 'hr', surface: 'explore', cue: 'Inspect k-anonymized (<5) workforce movements in 3D' },
+      { id: '06', slug: 'mtm', surface: 'board', cue: 'Stress-test cocoa forward MTM exposure and physical cover' },
+      { id: '12', slug: 'retail', surface: 'report', cue: 'Trace omnichannel return shock on contribution margin' },
+      { id: '19', slug: 'reinsurance', surface: 'explore', cue: 'Audit catastrophe treaty layer erosion while preserving Unknowns' },
+    ],
+  },
+  {
+    id: 'realtime-iot',
+    title: 'Real-Time Operations & IoT',
+    summary: 'Eventhouse telemetry, 3D spatial twins, grid MVA headroom, 5G slice p99 hops, and de-icing holdover.',
+    stops: [
+      { id: '04', slug: 'plant', surface: 'explore', cue: 'Replay 10-wave bottling line telemetry and OEE pace' },
+      { id: '08', slug: 'cars', surface: 'explore', cue: 'Track EV depot charger exceptions and route readiness' },
+      { id: '16', slug: 'grid', surface: 'board', cue: 'Inspect N-1 substation MVA headroom and silent RTUs' },
+      { id: '18', slug: 'telecom', surface: 'explore', cue: 'Isolate 5G URLLC backhaul p99 latency hops' },
+      { id: '20', slug: 'aviation', surface: 'board', cue: 'Monitor hub turnaround critical path and holdover margins' },
+    ],
+  },
+  {
+    id: 'ontology-ai',
+    title: 'Ontology Graph & Grounded AI',
+    summary: 'V2 Ontology entity graphs, Fabric SQL dwell, clinical bed pathways, cold-chain stability, and MCP agents.',
+    stops: [
+      { id: '03', slug: 'investigator', surface: 'explore', cue: 'Traverse batch genealogy and unioned micro-stop root causes' },
+      { id: '05', slug: 'logistics', surface: 'board', cue: 'Combine Fabric SQL corridor dwell with unestimated legs' },
+      { id: '10', slug: 'hospital', surface: 'explore', cue: 'Balance staffed ward capacity across clinical pathways' },
+      { id: '14', slug: 'spare-parts', surface: 'board', cue: 'Rank multi-echelon AOG spare-parts stockout exposure' },
+      { id: '17', slug: 'pharma', surface: 'explore', cue: 'Verify Arrhenius MKT cold-chain excursions and logger gaps' },
+    ],
+  },
+];
 
 // Validates registry entries so staging a new experience fails fast on duplicate IDs, slugs or missing contracts.
 export function validateCatalogueRegistry(entries) {

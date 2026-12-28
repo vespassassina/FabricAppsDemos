@@ -239,3 +239,158 @@
   .industry { padding: var(--md); }
   .industry h1 { font: var(--section); font-weight: 700; }
 }
+
+/* D79 v1.4 Executive Board, 3-Page PBIR Preview, CSV export & Query Inspector */
+.ip-export-btn, .dp-export-btn, .ip-query-copy {
+  min-height: var(--target);
+  font: var(--label);
+  white-space: nowrap;
+}
+.ip-query-inspector {
+  border: 1px solid var(--border);
+  border-radius: var(--card);
+  background: var(--canvas);
+  padding: 0;
+  min-width: 0;
+}
+.ip-query-inspector > summary {
+  cursor: pointer;
+  padding: var(--sm) var(--md);
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  font: var(--label);
+  color: var(--action);
+}
+.ip-query-pre {
+  margin: 0;
+  padding: var(--sm) var(--md);
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-family: var(--mono, monospace);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.ip-query-copy {
+  margin: var(--xs) var(--md) var(--sm);
+}
+
+.ip-board {
+  display: grid;
+  gap: var(--lg);
+}
+.ip-board-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--sm);
+}
+.ip-board-kpi, .ip-pbi-vcard {
+  display: grid;
+  gap: var(--xs);
+  padding: var(--md);
+  border: 1px solid var(--border);
+  border-radius: var(--card);
+  background: var(--surface);
+  min-width: 0;
+}
+.ip-board-kpi-label {
+  font: var(--caption);
+  color: var(--secondary);
+  font-weight: 600;
+}
+.ip-board-kpi-val, .ip-pbi-vval {
+  font: var(--section);
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ip-board-kpi-sub {
+  font: var(--caption);
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.ip-board-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lg);
+}
+@media (width >= 1040px) {
+  .ip-board-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ip-board-panel, .ip-board-decision, .ip-pbi-preview {
+  display: grid;
+  gap: var(--md);
+  padding: var(--md);
+  border: 1px solid var(--border);
+  border-radius: var(--card);
+  background: var(--surface);
+  min-width: 0;
+}
+.ip-board-panel .ip-fig {
+  position: static;
+  margin: 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+.ip-board-panel .ip-fig svg {
+  min-width: 22rem;
+}
+.ip-board-panel-head, .ip-board-dec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm);
+}
+.ip-board-panel-title {
+  margin: 0;
+  font: var(--section);
+  font-weight: 700;
+}
+.ip-board-finding {
+  margin: 0;
+  display: grid;
+  gap: var(--xs);
+}
+.ip-board-finding small {
+  font: var(--caption);
+  color: var(--secondary);
+}
+.ip-board-dec-ctls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm);
+}
+.ip-board-dec-ctls select {
+  min-height: var(--target);
+  max-width: 100%;
+}
+.ip-board-table tr[data-selected="true"] {
+  background: color-mix(in srgb, var(--action) 10%, var(--surface));
+}
+.ip-pbi-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm);
+}
+.ip-pbi-tab[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--surface);
+  border-color: var(--action);
+  font-weight: 700;
+}
+.ip-pbi-stage {
+  display: grid;
+  gap: var(--md);
+}
+.ip-pbi-visuals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--sm);
+}

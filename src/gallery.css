@@ -1558,6 +1558,114 @@ dd { margin: 0 0 var(--sm); color: var(--secondary); }
   stroke: var(--ink);
   stroke-width: 1.1;
 }
+
+/* D79 v1.4 CAD elevation realism, baseline delta bar, guided tours & Home Architecture Matrix */
+.tw-hud-corners {
+  fill: none;
+  stroke: color-mix(in srgb, var(--action) 65%, var(--border));
+  stroke-width: 1.6;
+  stroke-linecap: square;
+}
+.tw-horizon-datum {
+  stroke: color-mix(in srgb, var(--border) 65%, var(--canvas));
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
+}
+.tw-pin-btn[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--surface);
+  border-color: var(--action);
+  font-weight: 700;
+}
+.tw-pin-delta {
+  padding: var(--sm) var(--md);
+  border-radius: var(--tight);
+  border: 1px solid color-mix(in srgb, var(--action) 45%, var(--border));
+  background: color-mix(in srgb, var(--action) 8%, var(--surface));
+  color: var(--ink);
+  font: var(--caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tw-pin-delta[hidden] { display: none; }
+
+.guided-tours {
+  align-items: center;
+}
+.tour-kicker {
+  font: var(--label);
+  color: var(--secondary);
+  font-weight: 600;
+  padding-inline-end: var(--xs);
+}
+.tour-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm) var(--md);
+  padding: var(--sm) var(--md);
+  margin-block: var(--xs) var(--sm);
+  border-radius: var(--card);
+  border: 1px solid color-mix(in srgb, var(--action) 45%, var(--border));
+  background: color-mix(in srgb, var(--action) 7%, var(--surface));
+}
+.tour-badge {
+  font: var(--label);
+  font-weight: 700;
+  color: var(--action);
+}
+.tour-note {
+  flex: 1 1 16rem;
+  font: var(--body);
+  color: var(--ink);
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xs);
+}
+
+#cards.is-matrix {
+  display: block;
+}
+.matrix-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--card);
+  background: var(--surface);
+}
+.arch-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--body);
+}
+.arch-matrix :is(th, td) {
+  padding: var(--sm) var(--md);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.arch-matrix thead th {
+  background: var(--canvas);
+  font: var(--label);
+  font-weight: 700;
+  color: var(--secondary);
+}
+.arch-matrix tbody tr:hover {
+  background: color-mix(in srgb, var(--action) 4%, var(--surface));
+}
+.arch-matrix small {
+  color: var(--secondary);
+  font: var(--caption);
+}
+.matrix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xs);
+}
+
 .cf-canopy-title { font-family: var(--mono, monospace); font-weight: 800; font-size: max(12px, var(--svg-font-floor, 12px)); line-height: 1; fill: var(--ink); letter-spacing: .04em; }
 .cf-pv-seam { stroke: color-mix(in srgb, var(--comparison) 55%, var(--ink)); stroke-width: .9; }
 .cf-pylon { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }

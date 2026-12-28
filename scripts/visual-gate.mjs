@@ -297,7 +297,7 @@ async function main() {
           }
 
           // Primary visual above the fold
-          const primary = document.querySelector('#cards, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .st-chart, .gd-body');
+          const primary = document.querySelector('#cards, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .ip-board-kpis, .st-chart, .gd-body');
           if (primary) {
             const pr = primary.getBoundingClientRect();
             if (pr.top > window.innerHeight * 0.9) {
@@ -375,6 +375,7 @@ async function main() {
       '#/',
       ...catalogue.flatMap(e => [
         `#/${e.slug}/explore`,
+        `#/${e.slug}/board`,
         `#/${e.slug}/report`,
         `#/${e.slug}/detail`,
         `#/${e.slug}/guide`,
@@ -430,6 +431,7 @@ async function main() {
     const routes1366 = [
       '#/',
       ...catalogue.map(e => `#/${e.slug}/explore`),
+      ...catalogue.map(e => `#/${e.slug}/board`),
       ...catalogue.map(e => `#/${e.slug}/report`),
     ];
     for (const r of routes1366) {
@@ -877,8 +879,71 @@ async function main() {
       await inspectCurrent(`${vw}x${vh}-${vtheme}-d76`, vw, vh);
     }
 
+    // Pass 9: D79 v1.4.0 Home Matrix, Guided Demo Tours, Executive Board, Pin Baseline, CSV & Query Inspector
+    const d79Viewports = [[1440, 900, 'dark'], [1366, 768, 'light'], [390, 844, 'light']];
+    for (const [vw, vh, vtheme] of d79Viewports) {
+      await setViewport(vw, vh, vtheme, false);
+      await navigateHash('#/', vtheme);
+      const homeD79 = await evalPage(`
+        (async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const matrixBtn = document.querySelector('[data-visual-mode="matrix"]');
+          const snapBtn = document.querySelector('[data-visual-mode="blueprint"]');
+          if (!matrixBtn || !snapBtn) return { ok: false, reason: 'missing matrix toggle' };
+          matrixBtn.click(); await wait(40);
+          const rows = document.querySelectorAll('.arch-matrix tbody tr').length;
+          const matrixStyled = document.querySelectorAll('#cards [style]').length;
+          snapBtn.click(); await wait(40);
+          const tourBtn = document.querySelector('[data-tour-start]');
+          if (!tourBtn) return { ok: false, reason: 'missing tour button' };
+          tourBtn.click(); await wait(120);
+          const bar = document.querySelector('[data-tour-bar]');
+          const barOk = Boolean(bar) && !bar.hidden && bar.querySelectorAll('[style]').length === 0;
+          document.querySelector('[data-tour-exit]')?.click(); await wait(40);
+          const closedOk = !document.querySelector('[data-tour-bar]') || document.querySelector('[data-tour-bar]').hidden;
+          return { ok: rows === 20 && matrixStyled === 0 && barOk && closedOk, rows, matrixStyled, barOk, closedOk };
+        })()
+      `);
+      if (!homeD79.ok) findings.push({ route: `#/ @ D79-home-${vw}-${vtheme}`, code: 'd79-home-failed', detail: JSON.stringify(homeD79) });
+      await inspectCurrent(`${vw}x${vh}-${vtheme}-d79-home`, vw, vh);
+
+      for (const slug of ['executive', 'grid', 'aviation']) {
+        await navigateHash(`#/${slug}/board`, vtheme);
+        const boardD79 = await evalPage(`
+          (async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const layout = document.querySelector('.ip-board');
+            const csv = document.querySelector('[data-export-csv]');
+            const inspector = document.querySelector('[data-query-inspector]');
+            const tab2 = document.querySelector('[data-pbi-page="2"]');
+            if (tab2) { tab2.click(); await wait(20); }
+            const tab2Pressed = tab2?.getAttribute('aria-pressed') === 'true';
+            const styled = layout ? layout.querySelectorAll(':not(svg)[style]').length : -1;
+            return { ok: Boolean(layout && csv && inspector && tab2Pressed) && styled === 0, tab2Pressed, styled };
+          })()
+        `);
+        if (!boardD79.ok) findings.push({ route: `#/${slug}/board @ D79-board-${vw}-${vtheme}`, code: 'd79-board-failed', detail: JSON.stringify(boardD79) });
+        await inspectCurrent(`${vw}x${vh}-${vtheme}-d79-board`, vw, vh);
+      }
+
+      await navigateHash('#/grid/explore', vtheme);
+      const pinD79 = await evalPage(`
+        (async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const pinBtn = document.querySelector('[data-pin-baseline]');
+          if (!pinBtn) return { ok: false, reason: 'missing pin-baseline' };
+          pinBtn.click(); await wait(40);
+          const delta = document.querySelector('[data-pin-delta]');
+          const styled = delta ? delta.querySelectorAll('[style]').length : -1;
+          return { ok: Boolean(delta) && !delta.hidden && styled === 0, styled };
+        })()
+      `);
+      if (!pinD79.ok) findings.push({ route: `#/grid/explore @ D79-pin-${vw}-${vtheme}`, code: 'd79-pin-failed', detail: JSON.stringify(pinD79) });
+      await inspectCurrent(`${vw}x${vh}-${vtheme}-d79-pin`, vw, vh);
+    }
+
     const summary = {
-      checkedRoutes: routes.length + routes1366.length + routes390.length + 2 + signatureChecks.length + catalogue.length * 2 + streamHashes.length * 2 + streamHashes.length + (deskRoutes.length + ontologyRoutes.length) * d75Viewports.length + d76Viewports.length * 5,
+      checkedRoutes: routes.length + routes1366.length + routes390.length + 2 + signatureChecks.length + catalogue.length * 2 + streamHashes.length * 2 + streamHashes.length + (deskRoutes.length + ontologyRoutes.length) * d75Viewports.length + d76Viewports.length * 5 + d79Viewports.length * 5,
       screenshotsSavedTo: outDir,
       runtimeErrors,
       networkFailures,

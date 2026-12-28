@@ -64,18 +64,34 @@ export function waterfall(steps, label, money = fmt) {
   const high = Math.max(...flat);
   const truncated = low > 0;
   if (truncated) low -= (high - low) * 0.25 || 1;
-  const y = scale(low, high, 150, 30);
+  const y = scale(low, high, 152, 44);
   const slot = 384 / steps.length;
+  const placed = [];
   const body = steps.map((step, i) => {
     const [from, to] = levels[i];
     const left = 28 + i * slot + slot * 0.19;
+    const cx = left + slot * 0.31;
     const top = y(Math.max(from, to));
     const cls = step.total ? 'bar-t' : step.value < 0 ? 'bar-c' : 'bar-a';
     const mark = step.total ? '' : step.value < 0 ? '▼ ' : '▲ ';
     const value = step.total ? money(step.value) : `${mark}${money(step.value)}`;
+    const halfW = Math.max(18, value.length * 3.4);
+    const candidates = [top - 5, top - 18, top - 31, Math.max(12, top - 43)];
+    const near = placed.filter(prev => Math.abs(cx - prev.cx) < Math.max(72, halfW + prev.halfW + 4));
+    let cy = candidates.find(cand => cand >= 12 && near.every(prev => Math.abs(cand - prev.cy) >= 12));
+    if (cy === undefined) {
+      cy = candidates.reduce((best, cand) => {
+        const clamped = Math.max(12, cand);
+        const minGap = near.reduce((m, prev) => Math.min(m, Math.abs(clamped - prev.cy)), Infinity);
+        const bestGap = near.reduce((m, prev) => Math.min(m, Math.abs(best - prev.cy)), Infinity);
+        return minGap > bestGap ? clamped : best;
+      }, Math.max(12, top - 5));
+    }
+    placed.push({ cx, cy, halfW });
     let out = rect(left, top, slot * 0.62, Math.abs(y(from) - y(to)), cls);
-    out += text(left + slot * 0.31, top - 5, value, 'ip-s', 'middle');
-    out += text(left + slot * 0.31, 168, step.label, 'ip-s', 'middle');
+    if (top - cy > 10) out += line(cx, cy + 2, cx, top - 1, 'ip-ax');
+    out += text(cx, cy, value, 'ip-s hv', 'middle');
+    out += text(cx, 168, step.label, 'ip-s', 'middle');
     if (i) out += line(left - slot * 0.19, y(from), left, y(from), 'ip-ax');
     return out;
   }).join('');

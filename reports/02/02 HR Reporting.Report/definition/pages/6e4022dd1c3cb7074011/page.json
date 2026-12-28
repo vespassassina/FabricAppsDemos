@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "6e4022dd1c3cb7074011",
+  "displayName": "Cost & Mobility Audit",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FBF4F7'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "9bc8ae72ccb56be55ee8",
+      "target": "452eac17d83f3b9ea52e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9bc8ae72ccb56be55ee8",
+      "target": "7e1e34ec6ff36b040ada",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9bc8ae72ccb56be55ee8",
+      "target": "69a79c054cd11b655846",
+      "type": "NoFilter"
+    },
+    {
+      "source": "7e1e34ec6ff36b040ada",
+      "target": "452eac17d83f3b9ea52e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "7e1e34ec6ff36b040ada",
+      "target": "9bc8ae72ccb56be55ee8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "7e1e34ec6ff36b040ada",
+      "target": "69a79c054cd11b655846",
+      "type": "NoFilter"
+    },
+    {
+      "source": "69a79c054cd11b655846",
+      "target": "452eac17d83f3b9ea52e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "69a79c054cd11b655846",
+      "target": "9bc8ae72ccb56be55ee8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "69a79c054cd11b655846",
+      "target": "7e1e34ec6ff36b040ada",
+      "type": "NoFilter"
+    }
+  ]
+}

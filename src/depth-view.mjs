@@ -158,13 +158,60 @@ function field(label, options, selected, onchange) {
   return wrap;
 }
 
+// RFC-4180 CSV serializer with OWASP formula-injection neutralization (=, +, -, @, tab, CR).
+export function serializeSafeCsv(headers = [], rows = []) {
+  const escCell = raw => {
+    const str = raw === null || raw === undefined ? '' : String(raw);
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    if (safe !== str || /[",\r\n]/.test(safe)) {
+      return `"${safe.replaceAll('"', '""')}"`;
+    }
+    return safe;
+  };
+  return [headers.map(escCell).join(','), ...rows.map(r => r.map(escCell).join(','))].join('\r\n');
+}
+
+export function downloadSafeCsv(filename, csvText) {
+  if (typeof Blob !== 'function' || typeof URL?.createObjectURL !== 'function' || typeof document === 'undefined') {
+    return false;
+  }
+  const blob = new Blob([`\uFEFF${csvText}`], { type: 'text/csv;charset=utf-8' });
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', href);
+  link.setAttribute('download', filename);
+  link.hidden = true;
+  document.body?.appendChild?.(link);
+  try { link.click?.(); } finally {
+    link.remove?.();
+    setTimeout(() => URL.revokeObjectURL(href), 0);
+  }
+  return true;
+}
+
 // Builds the closed disclosure and loads on first open. `load` resolves to the decoded Decision rows.
-export function mountDepth(entry, load) {
-  const details = el('details', 'ip-depth');
-  details.dataset.depth = entry.id;
-  details.append(el('summary', '', 'Explore scenario'));
-  const body = el('div', 'ip-depth-body');
-  details.append(body);
+// Also accepts an existing <details class="ip-depth"> element for direct hydration in tests/embeds.
+export function mountDepth(entryOrDetails, load, options = {}) {
+  const isExistingDetails = Boolean(
+    entryOrDetails &&
+    typeof entryOrDetails === 'object' &&
+    typeof entryOrDetails.querySelector === 'function',
+  );
+  const entry = isExistingDetails
+    ? { id: options.experienceId ?? entryOrDetails.dataset?.depth ?? '00', title: options.title ?? `Experience ${options.experienceId ?? entryOrDetails.dataset?.depth ?? '00'}` }
+    : entryOrDetails;
+  const details = isExistingDetails ? entryOrDetails : el('details', 'ip-depth');
+  if (!isExistingDetails) details.dataset.depth = entry.id;
+  let summaryEl = details.querySelector?.('summary');
+  if (!summaryEl) {
+    summaryEl = el('summary', '', 'Explore scenario');
+    details.append(summaryEl);
+  }
+  let body = details.querySelector?.('.ip-depth-body');
+  if (!body) {
+    body = el('div', 'ip-depth-body');
+    details.append(body);
+  }
   let state = 'idle';
   let rows;
   let pick = {};
@@ -201,6 +248,8 @@ export function mountDepth(entry, load) {
     pick = { metric: view.metric.key, period: view.period, segment: view.segment };
     if (!view.group.some(row => row.ordinal === selected)) selected = view.group[0].ordinal;
     const unit = view.metric.unit;
+    const totalPeriods = unique(rows.map(r => r.period)).length;
+    summaryEl.textContent = `Explore scenario · ${view.metrics.length} metrics · ${totalPeriods} periods · ${rows.length} records`;
     const controls = el('div', 'dp-ctls');
     controls.append(
       field('Metric', view.metrics.map(m => ({ key: m.key, label: m.label })), view.metric.key, key => { pick = { metric: key }; selected = undefined; draw(); focusAfter('Metric'); }),
@@ -216,7 +265,25 @@ export function mountDepth(entry, load) {
     const reset = el('button', 'chip', 'Reset');
     reset.type = 'button';
     reset.onclick = () => { pick = {}; selected = undefined; showScenario = true; draw(); body.querySelector('.dp-ctls select').focus(); };
-    controls.append(toggle, reset);
+    const exportBtn = el('button', 'btn-ghost dp-export-btn', 'Export CSV');
+    exportBtn.type = 'button';
+    exportBtn.setAttribute('data-export-csv', 'decision');
+    exportBtn.onclick = () => {
+      const headers = ['Ordinal', 'Period', 'Segment', 'Entity', 'Metric', 'Unit', 'Baseline', ...(showScenario ? ['Scenario', 'Gap'] : []), 'Evidence', 'SourceKey'];
+      const csvRows = view.group.map(r => {
+        const shown = formatComparison(r);
+        return [
+          r.ordinal, r.period, r.segment, r.entity, r.metric, r.unit,
+          r.baseline === null ? 'Unknown' : r.baseline,
+          ...(showScenario ? [r.scenario === null ? 'Unknown' : r.scenario, shown.gap] : []),
+          r.evidence, r.sourcekey,
+        ];
+      });
+      const csv = serializeSafeCsv(headers, csvRows);
+      downloadSafeCsv(`fabric-demo-${entry.id}-decision-${view.period}.csv`, csv);
+      exportBtn.textContent = 'Exported CSV ✓';
+    };
+    controls.append(toggle, reset, exportBtn);
 
     const lead = el('p', 'dp-lead');
     lead.append(el('strong', '', `${friendly(view.metric.metric)} · ${view.period} · ${unit}`), el('small', '', `${view.segment} · Expanded synthetic snapshot · ${rows.length} records · Not live`));
@@ -282,8 +349,39 @@ export function mountDepth(entry, load) {
     }
     paintEvidence();
     const key = el('p', 'ip-sub', showScenario ? 'Dashed outline: baseline. Solid bar: scenario. Zero axis is shared.' : 'Dashed outline: baseline. Zero axis is shared.');
-    body.replaceChildren(lead, controls, key, el('div', 'dp-main'));
-    body.querySelector('.dp-main').append(list, evidence);
+    const mainGrid = el('div', 'dp-main');
+    mainGrid.append(list, evidence);
+
+    const queryBox = el('details', 'ip-query-inspector');
+    queryBox.setAttribute('data-query-inspector', 'decision');
+    queryBox.append(el('summary', '', 'Inspect Direct Lake DAX query'));
+    const safeMetric = view.metric.metric.replaceAll('"', '""');
+    const safePeriod = view.period.replaceAll('"', '""');
+    const safeSegment = view.segment.replaceAll('"', '""');
+    const daxText = [
+      `-- ${entry.id} Measures · Direct Lake Decision projection (read-only)`,
+      DECISION_QUERY,
+      ``,
+      `-- Filtered slice (${view.period} · ${view.segment} · ${view.metric.unit})`,
+      `EVALUATE`,
+      `CALCULATETABLE(`,
+      `  'Decision',`,
+      `  'Decision'[Metric] = "${safeMetric}",`,
+      `  'Decision'[Period] = "${safePeriod}",`,
+      `  'Decision'[Segment] = "${safeSegment}"`,
+      `)`,
+      `ORDER BY ABS('Decision'[Scenario] - 'Decision'[Baseline]) DESC, 'Decision'[Ordinal] ASC`,
+    ].join('\n');
+    const pre = el('pre', 'ip-query-pre', daxText);
+    const copyQueryBtn = el('button', 'btn-ghost ip-query-copy', 'Copy DAX');
+    copyQueryBtn.type = 'button';
+    copyQueryBtn.onclick = () => {
+      globalThis.navigator?.clipboard?.writeText?.(daxText)?.catch?.(() => {});
+      copyQueryBtn.textContent = 'Copied DAX ✓';
+    };
+    queryBox.append(pre, copyQueryBtn);
+
+    body.replaceChildren(lead, controls, key, mainGrid, queryBox);
   }
 
   // The selects are rebuilt with the view, so focus returns to the one that was used.

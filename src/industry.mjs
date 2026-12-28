@@ -3,10 +3,20 @@
 import { esc } from './insights.mjs';
 import { controlsFor, pages } from './industry-pages.mjs';
 import { table } from './industry-visuals.mjs';
-import { mountDepth } from './depth-view.mjs';
+import {
+  DECISION_QUERY,
+  downloadSafeCsv,
+  formatComparison,
+  mountDepth,
+  resolveView,
+  serializeSafeCsv,
+  validateDecisionRows,
+} from './depth-view.mjs';
 import { applySvgScaleFloor, bindEvent, createSpatialActions } from './cad3d.mjs';
 import { pageNames, renderExperienceHero } from './shell.mjs';
 import { parseScenarioQuery } from './url-state.mjs';
+
+export { downloadSafeCsv, serializeSafeCsv };
 
 function makeDomEl(tag, attrs = {}, text = '') {
   const node = document.createElement(tag);
@@ -62,6 +72,67 @@ function cellLabel(v) {
   return typeof v === 'object' && v !== null && 'text' in v ? String(v.text ?? '') : String(v ?? '');
 }
 
+function buildGroundedQuery(entry, view, specName, stateLabels = []) {
+  const scopeNote = stateLabels.filter(Boolean).join(' · ') || specName;
+  if (entry.id === '05') {
+    return [
+      `-- 05 ${entry.title} · Fabric SQL Database (${view}: ${scopeNote})`,
+      `SELECT TOP (25)`,
+      `  corridor_id,`,
+      `  leg_id,`,
+      `  transport_mode,`,
+      `  dwell_hours,`,
+      `  COALESCE(CAST(eta_variance_hours AS VARCHAR(32)), 'Unestimated') AS eta_variance,`,
+      `  snapshot_utc`,
+      `FROM dbo.corridor_dwell_fact`,
+      `ORDER BY dwell_hours DESC, leg_id ASC;`,
+    ].join('\n');
+  }
+  if (entry.id === '01') {
+    return [
+      `-- 01 ${entry.title} · Direct Lake semantic model (${view}: ${scopeNote})`,
+      `EVALUATE`,
+      `SUMMARIZECOLUMNS(`,
+      `  'CloseStep'[Period],`,
+      `  'CloseStep'[Region],`,
+      `  'CloseStep'[StepFamily],`,
+      `  "ActualEUR", [Close Actual EUR],`,
+      `  "PlanEUR", [Close Plan EUR],`,
+      `  "GapEUR", [Close Variance EUR]`,
+      `)`,
+      `ORDER BY ABS([Close Variance EUR]) DESC`,
+    ].join('\n');
+  }
+  const tableRef = view === 'board'
+    ? 'Decision'
+    : view === 'report' && entry.id !== '02'
+      ? 'History'
+      : entry.id === '02'
+        ? 'Workforce'
+        : 'Snapshot';
+  return [
+    `-- ${entry.id} ${entry.title} · Direct Lake (${entry.id} Measures → '${tableRef}' · ${scopeNote})`,
+    view === 'board'
+      ? DECISION_QUERY
+      : `EVALUATE\nTOPN(25, '${tableRef}')`,
+  ].join('\n');
+}
+
+function createQueryInspector(entry, view, specName, stateLabels = [], tag = 'workbench') {
+  const dialect = entry.id === '05' ? 'T-SQL' : 'DAX';
+  const details = makeDomEl('details', { class: 'ip-query-inspector', 'data-query-inspector': tag });
+  details.append(makeDomEl('summary', {}, `Inspect grounded ${dialect} query`));
+  const queryText = buildGroundedQuery(entry, view, specName, stateLabels);
+  const pre = makeDomEl('pre', { class: 'ip-query-pre' }, queryText);
+  const copyBtn = makeDomEl('button', { type: 'button', class: 'btn-ghost ip-query-copy' }, `Copy ${dialect}`);
+  bindEvent(copyBtn, 'click', () => {
+    globalThis.navigator?.clipboard?.writeText?.(queryText)?.catch?.(() => {});
+    copyBtn.textContent = `Copied ${dialect} ✓`;
+  });
+  details.append(pre, copyBtn);
+  return details;
+}
+
 function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
   if (typeof document === 'undefined' || typeof document.createElementNS !== 'function') return;
   if (typeof out?.querySelector !== 'function') return;
@@ -99,7 +170,12 @@ function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
   const countBadge = makeDomEl('span', { class: 'ip-row-count', role: 'status' }, `${bodyTrs.length} ${bodyTrs.length === 1 ? 'row' : 'rows'}`);
   const clearFilterBtn = makeDomEl('button', { type: 'button', class: 'chip ip-filter-clear' }, 'Clear');
   clearFilterBtn.hidden = true;
-  bar.append(filterInput, countBadge, clearFilterBtn);
+  const exportCsvBtn = makeDomEl('button', {
+    type: 'button',
+    class: 'btn-ghost ip-export-btn',
+    'data-export-csv': 'workbench',
+  }, 'Export CSV');
+  bar.append(filterInput, countBadge, clearFilterBtn, exportCsvBtn);
 
   const numericCols = new Set();
   headCells.forEach((th, colIdx) => {
@@ -291,13 +367,27 @@ function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
     filterInput.focus?.();
   });
 
-  // Replace scroll in out with the composite workbench container (bar + scroll + inspector).
-  scroll.after(workbench);
-  workbench.append(bar, scroll, inspector);
+  bindEvent(exportCsvBtn, 'click', () => {
+    const visible = entries.filter(e => !e.tr.hidden);
+    const csv = serializeSafeCsv(
+      (result.head ?? []).map(cellLabel),
+      visible.map(e => e.raw.map(cellLabel)),
+    );
+    downloadSafeCsv(`fabric-demo-${entry.id}-${view}.csv`, csv);
+    exportCsvBtn.textContent = 'Exported CSV ✓';
+  });
+
+  const queryInspector = createQueryInspector(entry, view, spec.name, state, 'workbench');
+
+  // Replace scroll in out with the composite workbench container (bar + scroll + inspector + query).
+  if (typeof scroll.after === 'function') scroll.after(workbench);
+  else out.append(workbench);
+  workbench.append(bar, scroll, inspector, queryInspector);
   renderInspector();
 }
 
 export async function mountIndustry(host, entry, view, model, options = {}) {
+  model = await model;
   const spec = pages[entry.id][view];
   const controls = controlsFor(entry.id, view, model);
   // The last option is the default: periods end on the latest one.
@@ -396,4 +486,287 @@ export async function mountIndustry(host, entry, view, model, options = {}) {
   };
   host.replaceChildren(root);
   applySvgScaleFloor(root);
+}
+
+// Executive Board surface: unifies Report + Detail SVGs, Decision variance ranker, and 3-page PBIR pack preview.
+export async function mountBoard(host, entry, model, options = {}) {
+  model = await model;
+  const [reportName, detailName] = pageNames[entry.id] ?? ['Report', 'Detail'];
+  const reportSpec = pages[entry.id].report;
+  const detailSpec = pages[entry.id].detail;
+  const reportControls = controlsFor(entry.id, 'report', model);
+  const detailControls = controlsFor(entry.id, 'detail', model);
+  const reportState = reportControls.map(c => c.options.at(-1));
+  const detailState = detailControls.map(c => c.options.at(-1));
+
+  const root = makeDomEl('section', { class: 'industry ip-board', 'data-industry-page': 'board' });
+  const heroWrap = makeDomEl('header', { class: 'exp-hero-wrap' });
+  heroWrap.innerHTML = `${renderExperienceHero(entry, 'board', {
+    reportLabel: reportName,
+    detailLabel: detailName,
+    includeSurfaces: false,
+    stepperHtml: options.stepperHtml ?? '',
+  })}<p class="ip-view">Executive Board · <small>${esc(reportName)} + ${esc(detailName)} + 3-Page PBIR Pack</small></p>`;
+  root.append(heroWrap);
+
+  let reportRes;
+  let detailRes;
+  let decisionRows = [];
+  try {
+    [reportRes, detailRes] = await Promise.all([
+      reportSpec.run(model, reportState),
+      detailSpec.run(model, detailState),
+    ]);
+    if (typeof model.depth === 'function') {
+      const raw = await model.depth();
+      if (Array.isArray(raw) && raw.length) decisionRows = validateDecisionRows(raw);
+    }
+  } catch {
+    const hold = makeDomEl('p', { class: 'ip-hold', role: 'alert' },
+      `Executive Board could not be read from ${entry.id === '05' ? 'Fabric SQL' : 'the model'}. Check your Fabric sign-in and ${entry.id === '05' ? 'SQL' : 'model'} access, then retry.`);
+    root.append(hold);
+    host.replaceChildren(root);
+    return;
+  }
+
+  const metricSet = [...new Set(decisionRows.map(r => r.metric))];
+  const periodSet = [...new Set(decisionRows.map(r => r.period))];
+  const kpiStrip = makeDomEl('div', { class: 'ip-board-kpis', role: 'region', 'aria-label': 'Board summary KPIs' });
+  const kpiSpecs = [
+    [reportName, reportRes.period, reportRes.finding],
+    [detailName, `${detailRes.rows.length} evidence rows`, detailRes.finding],
+    ['Scenario Depth', decisionRows.length ? `${metricSet.length} metrics · ${periodSet.length} periods` : 'Direct Lake', `${decisionRows.length} Decision records · ${model.source}`],
+    ['Power BI PBIR Pack', '3 pages · 15 visuals', `${entry.id}_Report · PBIR v4.0`],
+  ];
+  for (const [label, val, sub] of kpiSpecs) {
+    const card = makeDomEl('div', { class: 'ip-board-kpi' });
+    card.append(
+      makeDomEl('span', { class: 'ip-board-kpi-label' }, label),
+      makeDomEl('strong', { class: 'ip-board-kpi-val' }, val),
+      makeDomEl('small', { class: 'ip-board-kpi-sub' }, sub),
+    );
+    kpiStrip.append(card);
+  }
+  root.append(kpiStrip);
+
+  const grid = makeDomEl('div', { class: 'ip-board-grid' });
+  const buildPanel = (kind, title, res, href) => {
+    const panel = makeDomEl('article', { class: 'ip-board-panel', 'data-board-panel': kind });
+    const head = makeDomEl('div', { class: 'ip-board-panel-head' });
+    head.append(
+      makeDomEl('h2', { class: 'ip-board-panel-title' }, `${kind === 'report' ? 'Report' : 'Detail'} · ${title}`),
+      makeDomEl('a', { class: 'chip', href }, `Open ${title} →`),
+    );
+    const finding = makeDomEl('p', { class: 'ip-board-finding' });
+    finding.append(
+      makeDomEl('strong', {}, res.finding),
+      makeDomEl('small', {}, `${model.source} · ${res.period}`),
+    );
+    const fig = makeDomEl('figure', { class: 'ip-fig' });
+    fig.innerHTML = res.svg;
+    panel.append(head, finding, fig);
+    return panel;
+  };
+  grid.append(
+    buildPanel('report', reportName, reportRes, `#/${entry.slug}/report`),
+    buildPanel('detail', detailName, detailRes, `#/${entry.slug}/detail`),
+  );
+  root.append(grid);
+
+  if (decisionRows.length) {
+    const decSection = makeDomEl('section', { class: 'ip-board-decision', 'aria-label': 'Executive variance ranker' });
+    let pick = {};
+    let selectedOrdinal = decisionRows[0].ordinal;
+    const decHead = makeDomEl('div', { class: 'ip-board-dec-head' });
+    decHead.append(makeDomEl('h2', { class: 'ip-board-panel-title' }, 'Decision & Scenario Variance Ranker'));
+    const decControls = makeDomEl('div', { class: 'ip-board-dec-ctls' });
+    const decTableHost = makeDomEl('div', { class: 'ip-scroll', role: 'region', tabindex: '0', 'aria-label': 'Ranked scenario variances' });
+    const decActionsHost = makeDomEl('div', { class: 'ip-board-dec-actions' });
+
+    const paintDecision = () => {
+      const view = resolveView(decisionRows, pick);
+      pick = { metric: view.metric.key, period: view.period, segment: view.segment };
+      const ranked = decisionRows
+        .filter(r => `${r.metric}\u0000${r.unit}` === view.metric.key && r.period === view.period)
+        .sort((a, b) => {
+          const ga = a.baseline !== null && a.scenario !== null ? Math.abs(a.scenario - a.baseline) : -1;
+          const gb = b.baseline !== null && b.scenario !== null ? Math.abs(b.scenario - b.baseline) : -1;
+          return (gb - ga) || (a.ordinal - b.ordinal);
+        });
+      if (!ranked.some(r => r.ordinal === selectedOrdinal)) selectedOrdinal = ranked[0]?.ordinal ?? decisionRows[0].ordinal;
+
+      decControls.replaceChildren();
+      const metricSel = makeDomEl('select', { 'aria-label': 'Board scenario metric' });
+      for (const m of view.metrics) metricSel.append(new Option(m.label, m.key));
+      metricSel.value = view.metric.key;
+      bindEvent(metricSel, 'change', () => { pick = { metric: metricSel.value, period: pick.period }; paintDecision(); });
+
+      const periodSel = makeDomEl('select', { 'aria-label': 'Board scenario period' });
+      for (const p of view.periods) periodSel.append(new Option(p, p));
+      periodSel.value = view.period;
+      bindEvent(periodSel, 'change', () => { pick = { ...pick, period: periodSel.value }; paintDecision(); });
+
+      const exportBtn = makeDomEl('button', {
+        type: 'button',
+        class: 'btn-ghost ip-export-btn',
+        'data-export-csv': 'board',
+      }, 'Export Board CSV');
+      bindEvent(exportBtn, 'click', () => {
+        const csv = serializeSafeCsv(
+          ['Period', 'Segment', 'Entity', 'Metric', 'Unit', 'Baseline', 'Scenario', 'Gap', 'Evidence', 'SourceKey'],
+          ranked.map(r => {
+            const cmp = formatComparison(r);
+            return [r.period, r.segment, r.entity, r.metric, r.unit, cmp.baseline, cmp.scenario, cmp.gap, r.evidence, r.sourcekey];
+          }),
+        );
+        downloadSafeCsv(`fabric-demo-${entry.id}-board-${view.period}.csv`, csv);
+        exportBtn.textContent = 'Exported CSV ✓';
+      });
+      decControls.append(metricSel, periodSel, exportBtn);
+
+      const tbl = makeDomEl('table', { class: 'ip-table ip-board-table' });
+      const thead = makeDomEl('thead');
+      const hr = makeDomEl('tr');
+      for (const col of ['Entity', 'Segment', 'Baseline', 'Scenario', 'Gap', 'Evidence']) {
+        hr.append(makeDomEl('th', { scope: 'col' }, col));
+      }
+      thead.append(hr);
+      const tbody = makeDomEl('tbody');
+      for (const row of ranked) {
+        const cmp = formatComparison(row);
+        const active = row.ordinal === selectedOrdinal;
+        const tr = makeDomEl('tr', {
+          tabindex: '0',
+          'data-selected': String(active),
+          'data-ordinal': String(row.ordinal),
+        });
+        tr.append(
+          makeDomEl('th', { scope: 'row' }, row.entity),
+          makeDomEl('td', {}, row.segment),
+          makeDomEl('td', { 'data-num': 'true' }, cmp.baseline),
+          makeDomEl('td', { 'data-num': 'true' }, cmp.scenario),
+          makeDomEl('td', { 'data-num': 'true' }, cmp.gap),
+          makeDomEl('td', {}, row.evidence),
+        );
+        bindEvent(tr, 'click', () => { selectedOrdinal = row.ordinal; paintDecision(); });
+        tbody.append(tr);
+      }
+      tbl.append(thead, tbody);
+      decTableHost.replaceChildren(tbl);
+
+      const chosen = ranked.find(r => r.ordinal === selectedOrdinal) ?? ranked[0];
+      if (chosen) {
+        const cmp = formatComparison(chosen);
+        const actions = createSpatialActions(makeDomEl, () => ({
+          id: entry.id,
+          title: `${entry.title} · Executive Board`,
+          nodeLabel: `${chosen.entity} (${chosen.period} · ${chosen.segment})`,
+          path: `${entry.id} Measures → Decision [${chosen.sourcekey}]`,
+          delta: `Baseline ${cmp.baseline} → Scenario ${cmp.scenario} (Gap ${cmp.gap})`,
+          guardrail: 'Read-only synthetic Decision & Direct Lake board; Unknown cells stay distinct from zero.',
+          question: `On the ${entry.title} Executive Board for ${chosen.period}, explain the variance on ${chosen.entity} [${chosen.sourcekey}] (Baseline ${cmp.baseline}, Scenario ${cmp.scenario}, Gap ${cmp.gap}) and recommend next actions.`,
+        }));
+        decActionsHost.replaceChildren(actions.el);
+      }
+    };
+    paintDecision();
+    decHead.append(decControls);
+    decSection.append(decHead, decTableHost, decActionsHost);
+    root.append(decSection);
+  }
+
+  // 3-page Power BI PBIR Report Pack preview
+  const pbiSection = makeDomEl('section', { class: 'ip-pbi-preview', 'aria-label': 'Power BI PBIR 3-page report pack' });
+  const pbiHead = makeDomEl('div', { class: 'ip-board-panel-head' });
+  pbiHead.append(makeDomEl('h2', { class: 'ip-board-panel-title' }, `Power BI PBIR Report Pack · ${entry.id}_Report`));
+  const resolvedReportUrl = options.reportUrl ?? model.reportUrl;
+  if (typeof resolvedReportUrl === 'string' && /^https:\/\//.test(resolvedReportUrl)) {
+    pbiHead.append(makeDomEl('a', {
+      href: resolvedReportUrl,
+      class: 'chip ip-pbi-link',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    }, 'Open in Power BI ↗'));
+  } else {
+    pbiHead.append(makeDomEl('span', { class: 'chip' }, 'PBIR v4.0 · 3 pages · 15 visuals'));
+  }
+
+  const pbiPages = [
+    {
+      page: '1',
+      name: 'Page 1 · Executive Overview',
+      summary: `${reportName} headline KPIs, period trajectory, and category comparison bound to '${entry.id} Measures'.`,
+      visuals: [
+        ['Card · Primary KPI', reportRes.period, reportRes.finding],
+        ['Card · Active Scope', `${reportRes.rows.length} groups`, `${model.source}`],
+        ['Card · Variance Guardrail', 'Explicit Unknowns', 'Zero hidden fallback'],
+        [`Visual · ${reportName} Trend`, `${reportRes.head[0] ?? 'Entity'} × ${reportRes.head[1] ?? 'Metric'}`, `Top row: ${(reportRes.rows[0] ?? []).map(cellLabel).slice(0, 3).join(' · ')}`],
+        ['Table · Executive Summary', `${reportRes.head.length} columns`, reportRes.head.map(cellLabel).join(' · ')],
+      ],
+    },
+    {
+      page: '2',
+      name: 'Page 2 · Decision & Scenario Variance',
+      summary: `Direct Lake 'Decision' baseline vs counterfactual scenario across ${metricSet.length || 3} metrics and ${periodSet.length || 2} periods.`,
+      visuals: [
+        ['Card · Scenario Records', `${decisionRows.length} rows`, `${metricSet.length || 3} metrics × ${periodSet.length || 2} periods`],
+        ['Card · Primary Metric', metricSet[0] ?? 'Scenario Metric', periodSet.join(' → ') || reportRes.period],
+        ['Card · Unknown Handling', `${decisionRows.filter(r => r.baseline === null || r.scenario === null).length} null-guarded`, 'Preserved as Unknown'],
+        ['Clustered Bar · Entity Baseline vs Scenario', 'Decision[Entity] × Baseline / Scenario', decisionRows[0] ? `${decisionRows[0].entity}: ${formatComparison(decisionRows[0]).gap}` : reportRes.finding],
+        ['Matrix · Period × Segment Evidence', 'Decision[Period], [Segment], [Evidence]', decisionRows[0]?.evidence ?? 'Audited synthetic provenance'],
+      ],
+    },
+    {
+      page: '3',
+      name: 'Page 3 · Historical & Domain Audit',
+      summary: `Granular ${detailName} audit ledger, lineage source keys, and anomaly drillthrough.`,
+      visuals: [
+        ['Card · Detail Grain', `${detailRes.rows.length} rows`, detailRes.period],
+        ['Card · Evidence Columns', `${detailRes.head.length} fields`, detailRes.head.map(cellLabel).slice(0, 3).join(' · ')],
+        ['Card · Semantic Binding', entry.id === '05' ? '05 Fabric SQL' : `${entry.id} Measures`, 'Read-only governed binding'],
+        [`Visual · ${detailName} Breakdown`, detailRes.finding, `Lead record: ${(detailRes.rows[0] ?? []).map(cellLabel).slice(0, 3).join(' · ')}`],
+        ['Audit Table · Source Lineage', 'Full row-level provenance', (detailRes.rows[1] ?? detailRes.rows[0] ?? []).map(cellLabel).slice(0, 3).join(' · ')],
+      ],
+    },
+  ];
+
+  let activePbiPage = '1';
+  const tabBar = makeDomEl('div', { class: 'ip-pbi-tabs', role: 'group', 'aria-label': 'PBIR report pages' });
+  const pbiStage = makeDomEl('div', { class: 'ip-pbi-stage', role: 'region', 'aria-label': 'Selected PBIR page specification', 'aria-live': 'polite' });
+  const tabButtons = pbiPages.map(spec => {
+    const btn = makeDomEl('button', {
+      type: 'button',
+      class: 'chip ip-pbi-tab',
+      'data-pbi-page': spec.page,
+      'aria-pressed': String(spec.page === activePbiPage),
+    }, spec.name);
+    bindEvent(btn, 'click', () => {
+      activePbiPage = spec.page;
+      for (const b of tabButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-pbi-page') === activePbiPage));
+      paintPbiStage();
+    });
+    tabBar.append(btn);
+    return btn;
+  });
+
+  function paintPbiStage() {
+    const spec = pbiPages.find(p => p.page === activePbiPage) ?? pbiPages[0];
+    const desc = makeDomEl('p', { class: 'ip-sub' }, spec.summary);
+    const cards = makeDomEl('div', { class: 'ip-pbi-visuals' });
+    for (const [vType, vVal, vNote] of spec.visuals) {
+      const vc = makeDomEl('div', { class: 'ip-pbi-vcard' });
+      vc.append(
+        makeDomEl('span', { class: 'ip-board-kpi-label' }, vType),
+        makeDomEl('strong', { class: 'ip-pbi-vval' }, vVal),
+        makeDomEl('small', { class: 'ip-board-kpi-sub' }, vNote),
+      );
+      cards.append(vc);
+    }
+    pbiStage.replaceChildren(desc, cards);
+  }
+  paintPbiStage();
+  pbiSection.append(pbiHead, tabBar, pbiStage);
+  root.append(pbiSection, createQueryInspector(entry, 'board', 'Executive Board', [reportRes.period], 'board'));
+
+  host.replaceChildren(root);
 }

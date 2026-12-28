@@ -859,6 +859,74 @@ export function mountTwinWorkbench(root, spec) {
     notifyScenario();
   });
 
+  // Baseline pinning & live delta comparison across time steps, modes, and counterfactual stress
+  let pinnedBaseline = null;
+  const pinBtn = makeEl('button', {
+    type: 'button',
+    class: 'chip tw-pin-btn',
+    'data-pin-baseline': 'true',
+    'aria-pressed': 'false',
+  }, 'Pin baseline');
+  const pinDeltaEl = makeEl('div', {
+    class: 'tw-pin-delta',
+    'data-pin-delta': 'true',
+    role: 'status',
+    'aria-live': 'polite',
+  });
+  pinDeltaEl.hidden = true;
+
+  function parseKpiNumber(str) {
+    const text = String(str ?? '').trim();
+    if (!text || /\b(?:unknown|suppressed|withheld|silent|missing|unestimated)\b|^< ?5\b/i.test(text)) return null;
+    const m = /^([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(.*)$/.exec(text.replace(/\u2212/g, '-').replace(/^[€$£]/, ''));
+    if (!m) return null;
+    const num = Number(m[1].replaceAll(',', ''));
+    return Number.isFinite(num) ? { num, unit: m[2].trim() } : null;
+  }
+
+  function updatePinDelta() {
+    if (!pinnedBaseline || !currentState) {
+      pinDeltaEl.hidden = true;
+      pinDeltaEl.textContent = '';
+      return;
+    }
+    const nowLabel = currentState.stepLabel ?? steps[stepIndex]?.label ?? 'Current';
+    const nowStress = stress === 0 ? '0% shift' : stressSpec.describe(stress);
+    const diffs = (currentState.kpis ?? []).slice(0, 4).map((kpi, idx) => {
+      const baseKpi = pinnedBaseline.kpis.find(b => b.label === kpi.label) ?? pinnedBaseline.kpis[idx];
+      if (!baseKpi) return `${kpi.label}: ${kpi.value}`;
+      if (baseKpi.value === kpi.value) return `${kpi.label}: ${kpi.value} (unchanged)`;
+      const a = parseKpiNumber(baseKpi.value);
+      const b = parseKpiNumber(kpi.value);
+      if (a && b && a.unit === b.unit) {
+        const delta = Math.round((b.num - a.num) * 100) / 100;
+        const sign = delta > 0 ? '+' : '';
+        return `${kpi.label}: ${baseKpi.value} → ${kpi.value} (Δ ${sign}${delta}${b.unit ? ` ${b.unit}` : ''})`;
+      }
+      return `${kpi.label}: ${baseKpi.value} → ${kpi.value}`;
+    });
+    pinDeltaEl.hidden = false;
+    pinDeltaEl.textContent = `Pinned baseline (${pinnedBaseline.stepLabel} · ${pinnedBaseline.stressLabel}) → Current (${nowLabel} · ${nowStress}): ${diffs.join(' · ')}`;
+  }
+
+  bindEvent(pinBtn, 'click', () => {
+    if (pinnedBaseline) {
+      pinnedBaseline = null;
+      pinBtn.setAttribute('aria-pressed', 'false');
+      pinBtn.textContent = 'Pin baseline';
+    } else if (currentState) {
+      pinnedBaseline = {
+        stepLabel: currentState.stepLabel ?? steps[stepIndex]?.label ?? 'Baseline',
+        stressLabel: stress === 0 ? '0% shift' : stressSpec.describe(stress),
+        kpis: (currentState.kpis ?? []).map(k => ({ label: k.label, value: k.value })),
+      };
+      pinBtn.setAttribute('aria-pressed', 'true');
+      pinBtn.textContent = 'Clear baseline';
+    }
+    updatePinDelta();
+  });
+  controls.append(pinBtn);
+
   // KPI strip
   const kpiStrip = makeEl('div', { class: 'tw-kpis' });
 
@@ -914,13 +982,26 @@ export function mountTwinWorkbench(root, spec) {
   defs.append(hatch, shadowGrad);
 
   const frameBorder = makeSvg('rect', { class: 'tw-sheet-border', x: '10', y: '10', width: '860', height: '440', rx: '6' });
+  const hudCorners = makeSvg('path', {
+    class: 'tw-hud-corners',
+    d: 'M18 32 V18 H32 M848 18 H862 V32 M18 428 V442 H32 M848 442 H862 V428',
+    'aria-hidden': 'true',
+  });
+  const horizonLine = makeSvg('line', {
+    class: 'tw-horizon-datum',
+    x1: '18',
+    y1: String(Math.max(76, Math.min(220, datumY - 122))),
+    x2: '862',
+    y2: String(Math.max(76, Math.min(220, datumY - 122))),
+    'aria-hidden': 'true',
+  });
   const sceneLayer = makeSvg('g', { class: 'tw-scene-layer' });
   const titleBlock = makeSvg('g', { class: 'tw-titleblock', 'aria-hidden': 'true' });
   const sheetTitle = makeSvg('text', { class: 'tw-sheet-title', x: '24', y: '30' }, cadTitle);
   const sheetMeta = makeSvg('text', { class: 'tw-sheet-meta', x: '24', y: '45' }, cadSubtitle);
   const triad = makeSvg('text', { class: 'tw-sheet-meta', x: '854', y: '438', 'text-anchor': 'end' }, '');
   titleBlock.append(sheetTitle, sheetMeta, triad);
-  svg.append(defs, frameBorder, sceneLayer, titleBlock);
+  svg.append(defs, frameBorder, horizonLine, hudCorners, sceneLayer, titleBlock);
   rig.mountGizmo(makeSvg, svg, { x: 838, y: 78, scale: 18 });
 
   rig.attachStage(svg);
@@ -1085,7 +1166,7 @@ export function mountTwinWorkbench(root, spec) {
     listen('fabric-telemetry:frame', detail => onFrame(detail.frame));
     listen('fabric-telemetry:status', detail => onStatus(detail.text));
   }
-  section.append(commandDeck, ...(streamEl ? [streamEl] : []), kpiStrip, workspace);
+  section.append(commandDeck, pinDeltaEl, ...(streamEl ? [streamEl] : []), kpiStrip, workspace);
   if (typeof spec.renderCompanion === 'function') {
     companionHost.hidden = false;
     section.append(companionHost);
@@ -1189,6 +1270,7 @@ export function mountTwinWorkbench(root, spec) {
       if (k.sub) card.append(makeEl('span', { class: 'tw-kpi-sub' }, k.sub));
       return card;
     }));
+    updatePinDelta();
 
     // Node wall
     nodeList.replaceChildren(...nodes.map(node => {
