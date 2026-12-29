@@ -1,5 +1,30 @@
 # Verification and release evidence
 
+## D84 | Hosted 23-app `v1.6.0` static redeployment (`D83`), showcase refresh, F64 suspension, and private/public release | 2026-12-29
+
+**2026-12-29 08:51 +01:00 · branch `release/d84-v1-6-0-rollout` · worktree `d84` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> 23-WebApp static redeploy & verification (`23/23 HTTP 401`, `11/11` `rayfin up status`) -> immediately suspended (`F64 Paused`) · local `+01:00`**
+
+Per owner authorization ([D84](DECISIONS.md)), this release refreshes all `14` `docs/screenshots/*.png` showcase captures, deploys `v1.6.0` (`D83a`-`D83d`: 4-stage Guided Operator Workbench, upright 360-degree 3D stream twin plaques on `04/08/09`, 5 analytical SVG archetypes, 3-tab operational evidence dossiers, and tab-scoped decision queues across `01`..`22`) across all `23` protected `.webapp.fabricapps.net` surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`22`), immediately suspends F64 back to `F64 Paused`, and syncs `.worktrees/public-candidate` ahead of `v1.6.0` tagging and push.
+
+- **Showcase screenshots refreshed (`14` PNGs)**: captured deterministically via headless Microsoft Edge CDP against `scripts/preview.mjs` (`00-home-gallery.png` at `1440x920`, `01-executive-board.png` at `1480x960`, `01/04/07` `Report` at `1480x920`, `03` `Explore` at `1480x1040`, and `05/09/16/17/19/20/21/22` `Explore` at `1480x1080`).
+- **Offline bundle staging (`23` apps while F64 `Paused`)**: built `--finance --lakes` bundle from `d84` (`workflow-workbench.mjs`, `workflow-dossiers-a..d.mjs`, `briefing.mjs`), updated `site/*` across `deploy-gallery` and `deploy-01`..`22` while preserving bound `launch.mjs` and `bindings.mjs`, and verified every shipped relative `.mjs` import resolves (`ALL_23_SITES_STAGED_AND_VERIFIED`).
+- **Hosted `v1.6.0` static redeployment & immediate suspension (`2026-12-29T07:51:24Z`)**:
+  - Resumed F64 (`F64 Paused -> F64 Active`), hydrated `rayfin/.deployments.json` + `rayfin/.env` across all `23` `AppBackend` items (`fabric-app-demos-gallery` (identifier withheld) + `fabric-demo-01`..`22`), and ran `@microsoft/rayfin-cli` `2.1.0` `up staticapp deploy --skip-build --json` across all `23` apps (`23/23` succeeded in `19.7s`-`68.0s` per app; zero data, model, connector or permission changes).
+  - Verified `rayfin up status --json` (`deployed=true`, `staticHosting="ok"`) across `11` representative surfaces (`gallery, 01, 03, 04, 08, 09, 12, 16, 20, 21, 22`) and `23/23 HTTP 401` unauthenticated Entra ID gates (`redirect: 'manual'`, `HTTP_401_GATES_23_BAD: 0`).
+  - Immediately suspended F64 via `scripts/batch_capacity.py suspend --yes` and confirmed `scripts/batch_capacity.py status` = `F64 Paused`.
+- **Documentation hygiene**: aligned `D83b`'s `12` description in `docs/PLAN.md` with the shipped `12 Omnichannel Fulfillment` gross-to-contribution walk and carrier/returns manifests.
+
+## D83 | `v1.6.0` clarity, 4-stage guided operator workflows, true-3D `22/22` parity, analytical SVG visuals, 3-tab operational dossiers, and session decision queues | 2026-12-28
+
+**2026-12-28 · branch `feat/d83-v1-6-clarity-twins` · worktree `d83` -> merged into `main` (`7d6bcdb`) · F64 kept `Paused` (`0` cloud calls) · local `+01:00`**
+
+Verdict: `CLOSE with follow-ups` (all `3` follow-ups resolved prior to merge: `sanitizeQueueItem` schema/size bounds in `readQueue`, ISO 8601 `Europe/Berlin` offset formatting in `cetTimestamp()`, and explicit `sessionStorage` scope documentation in `docs/SPEC.md`).
+
+- `powershell.exe -NoProfile -File .\scripts\check.ps1`: exit `0` across all Node unit/contract suites (including `tests/d83-v16-workflows.test.mjs` `4/4` and `tests/package.test.mjs` `3/3`) and Python `unittest` suites.
+- `node .\scripts\visual-gate.mjs`: `GATE_EXIT:0` across all `395` routes (`0` runtime errors, `0` network failures, `0` CSP/overflow/legibility/label-overlap findings across `1440x900` dark, `1366x768` light/dark, and `390x844` mobile light).
+- Interactive headless Edge QA (`36/36` flows across `01, 02, 03, 04, 08, 09, 12, 17, 22` at `1440x900` & `390x844`, light & dark): verified stage progression, synchronized entity selection, 360-degree upright 3D billboard plaques (`translate(tx, ty) scale(z)`), backside cutaway walls (`.is-backside`), `<5` cohort privacy refusal on `02`, `Unknown` operational action refusals, and `.md` queue export.
+- Independent `reviewer` (`claude-sonnet-5.5`) reran `164/164` tests (`0` failures) and closed `D83a`-`D83d`.
+
 ## D80-D82 | `v1.5.0` multi-period generator parity, Agent & MCP Playground, Guided Tour HUD, true 3D perspective, `03` RCA & Plant OEE, sunset covers, in-frame routing, experiences `21` & `22` and hosted F64 rollout | 2026-12-28
 
 **2026-12-28 · branch `feat/d80-v1-5-full-upgrade` · worktree `d80` · workspace `FabricAppDemos` ((workspace ID withheld)) · F64 resumed -> `02..14` `Decision` refresh + full `21` & `22` estate + `23`-WebApp deploy (`24/24` gallery connectors, `23/23 HTTP 401`) -> immediate F64 suspension (`F64 Paused`) · local `+01:00`**

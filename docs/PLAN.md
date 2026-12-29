@@ -1,5 +1,13 @@
 # Proposed delivery plan
 
+## D84 | Hosted 23-app `v1.6.0` static redeployment (`D83`), showcase refresh, F64 suspension, and private/public release | 2026-12-29
+
+Per owner authorization ([D84](DECISIONS.md), `nextAction=deploy_and_release_v160`, `approveDelegation=true`), `D84` refreshes all `14` `docs/screenshots/*.png` showcase captures, briefly resumes F64 only long enough to static-redeploy all `23` protected `.webapp.fabricapps.net` WebApps (`fabric-app-demos-gallery` + `fabric-demo-01`..`22`) with `v1.6.0` (`D83a`-`D83d`) and verify `rayfin up status --json` (`11/11`) plus `23/23 HTTP 401` Entra gates before immediately suspending F64 back to `F64 Paused`, syncs sanitized `v1.6.0` screenshots and records into `.worktrees/public-candidate` (`check-sanitized.mjs` `0` findings), and tags/pushes `v1.6.0` to private `vespassassina/FabricAppDemos` and public `vespassassina/FabricAppsDemos`. Formal tasks stay open until the reviewer closes them.
+
+| Task | Scope | Acceptance check | State |
+|---|---|---|---|
+| `D84` Showcase refresh, bounded F64 23-WebApp `v1.6.0` static deploy, F64 suspension & private/public release | Refresh `14` `docs/screenshots/*.png` via headless Edge CDP; stage `--finance --lakes` `v1.6.0` static bundles offline; resume F64 -> `23/23` `rayfin up staticapp deploy --skip-build --json` -> `11/11` `rayfin up status --json` + `23/23 HTTP 401` Entra gates -> immediate F64 `Paused`; update `README.md`, `DECISIONS.md`, `PLAN.md`, `VERIFICATION.md`; sync `.worktrees/public-candidate` (`0` sanitization findings); tag & push `v1.6.0` after review | `check.ps1` exit `0`, `23/23 HTTP 401` Entra gates, F64 `F64 Paused`, `check-sanitized.mjs` `0` findings | [x] Closed |
+
 ## D83 | `v1.6.0` clarity, 4-stage guided operator workflows, true-3D `22/22` parity, analytical SVG visuals, 3-tab operational dossiers, and session decision queues | 2026-12-28
 
 Per owner authorization ([D83](DECISIONS.md), `approve_all_waves`), `v1.6.0` executes in isolated worktree `d83` (`feat/d83-v1-6-clarity-twins`) with Fabric capacity F64 kept strictly `Paused` (`0` cloud calls). Formal tasks stay open until the independent reviewer closes them.
