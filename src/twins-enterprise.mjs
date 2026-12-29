@@ -35,12 +35,12 @@ function renderHrDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-hr-desk', value: 'mobility', label: 'Mobility and privacy gate desk',
-    title: 'Mobility & Privacy Gate Desk', hint: 'FTE schedule shift vs headcount movement · D30 masks < 5',
+    title: 'Mobility & Privacy Gate Desk', hint: 'FTE schedule shift vs headcount movement · k-anonymity masks < 5',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   const audit = makeEl('button', {
     type: 'button', class: `chip tw-desk-btn${lv.audit ? ' is-active' : ''}`, 'data-hr-audit': lv.audit ? 'on' : 'off', 'aria-pressed': String(lv.audit),
-  }, lv.audit ? 'Audit D30 (complementary lock)' : 'Standard D30 (< 5 masked)');
+  }, lv.audit ? 'Audit complementary lock (< 5)' : 'Standard privacy gate (< 5 masked)');
   audit.addEventListener('click', () => {
     lv.audit = !lv.audit;
     requestRender();
@@ -81,7 +81,7 @@ function renderHrDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
       text(55, yp - 6, fte(a).toFixed(2)), text(165, Math.min(yp, yc) - 6, signedFte(fte(b) - fte(a))), text(275, yc - 6, fte(b).toFixed(2)),
       text(55, 192, 'Prior'), text(165, 192, 'Schedule'), text(275, 192, 'Close'),
       makeSvg('rect', { x: 340, y: 40, width: 80, height: 130, rx: 6, class: 'tw-d-block', fill: hatch, 'data-hr-vault': 'true' }),
-      text(380, 96, 'D30 vault', 'tw-desk-svg-label'), text(380, 126, '< 5', 'tw-desk-svg-label'),
+      text(380, 96, 'Privacy vault', 'tw-desk-svg-label'), text(380, 126, '< 5', 'tw-desk-svg-label'),
     );
     if (lv.audit) {
       svg.append(
@@ -106,7 +106,7 @@ function renderHrDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
   wrap.append(deskLedger(makeEl, `Workforce ledger ${scopeLabel}`, [['Measure'], [m0, true], [m1, true]], rows));
 
   let verdict;
-  if (masked) verdict = `${scopeLabel} \u00b7 ${pairLabel}: Suppressed under D30 (fewer than 5 contributors or no published row), complementary cut locked.`;
+  if (masked) verdict = `${scopeLabel} \u00b7 ${pairLabel}: Suppressed under k-anonymity privacy threshold (fewer than 5 contributors or no published row), complementary cut locked.`;
   else {
     const same = a.Close === b.Close;
     const moves = [b.Hire, b.Exit, b.In, b.Out];
@@ -472,7 +472,7 @@ export function mountExecutiveTwin(root, options = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// 02 HR REPORTING — 3D Org Campus, Mobility Skybridges & D30 Privacy Vaults
+// 02 HR REPORTING · 3D Org Campus, Mobility Skybridges & Privacy Vaults
 // ---------------------------------------------------------------------------
 export function mountHrTwin(root, facts, options = {}) {
   const months = [...new Set(facts.map(r => r.month))].sort();
@@ -482,8 +482,8 @@ export function mountHrTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '02',
     cadTitle: 'ORGANIZATIONAL CAMPUS & PRIVACY-SAFE WORKFORCE FLOW',
-    cadSubtitle: 'ISO 30414 · 3 Regions · 6 Divisions · D30 Small-Group Suppression (< 5)',
-    taxonomyLabel: 'Approved Reporting Hierarchy (D30)',
+    cadSubtitle: 'ISO 30414 · 3 Regions · 6 Divisions · Small-Group Suppression (< 5)',
+    taxonomyLabel: 'Approved Reporting Hierarchy (n >= 5)',
     sliderLabel: 'Reporting month',
     initialStep: Math.max(0, steps.length - 1),
     modes: [
@@ -493,7 +493,7 @@ export function mountHrTwin(root, facts, options = {}) {
     legend: [
       ['action', 'Publishable aggregate (>= 5)'],
       ['warn', 'Net headcount contraction / exit'],
-      ['muted', 'D30 suppressed sub-scope (< 5 locked)'],
+      ['muted', 'Suppressed sub-scope (< 5 locked)'],
     ],
     rigConfig: { originX: 170, datumY: 315, sy: 0.23, dx: -52, dy: -28, pivot: [265, 48, 78] },
     steps,
@@ -524,25 +524,25 @@ export function mountHrTwin(root, facts, options = {}) {
             ['Total employer cost', moneyEur(r.Cost)],
             ['Skybridge transfer flow', `${r.In} in ← → ${r.Out} out · net ${r.In - r.Out >= 0 ? '+' : '−'}${Math.abs(r.In - r.Out)} (${r.In >= r.Out ? 'inbound' : 'outbound'} dominant)`],
           ],
-          rule: 'D30/D31: Aggregate scope meets >= 5 distinct-contributor threshold. Internal transfers are excluded from turnover exits.',
+          rule: 'ISO 30414 disclosure rule: Aggregate scope meets >= 5 distinct-contributor threshold. Internal transfers are excluded from turnover exits.',
         };
       });
 
-      // Explicit D30 suppressed vault representing unapproved < 5 sub-team cuts
+      // Explicit privacy suppression vault representing unapproved < 5 sub-team cuts
       const vaultNode = {
         id: 'D30-VAULT',
         suppressed: true,
         label: 'Sub-team specialist cells (< 5)',
-        badge: 'Suppressed (D30)',
+        badge: 'Suppressed (< 5)',
         tone: 'muted',
         summary: 'Locked privacy vault · Nonempty slices with < 5 contributors withheld',
-        path: 'Enterprise (ENT) → Specialist Sub-Teams → D30 Suppression Gate (n < 5)',
+        path: 'Enterprise (ENT) → Specialist Sub-Teams → Privacy Suppression Gate (n < 5)',
         facts: [
           ['Disclosure status', 'Withheld (fewer than 5 distinct contributors)'],
           ['Complementary cuts', 'Blocked to prevent differencing reconstruction'],
           ['Individual names / pay', 'Never stored in semantic view'],
         ],
-        rule: 'D30 mandatory rule: Nonempty groups with < 5 contributors and complementary slices are suppressed rather than shown as 0.',
+        rule: 'Privacy rule: Nonempty groups with < 5 contributors and complementary slices are suppressed rather than shown as 0.',
       };
 
       return {
@@ -554,7 +554,7 @@ export function mountHrTwin(root, facts, options = {}) {
           { label: 'Enterprise FTE', value: (ent.ClosingTicks / 40).toFixed(1), sub: `${ent.Close.toLocaleString('en-GB')} headcount` },
           { label: 'External hires / exits', value: `+${ent.Hire} / −${ent.Exit}`, sub: `Net ${ent.Close - ent.Open >= 0 ? '+' : ''}${ent.Close - ent.Open}` },
           { label: 'Monthly workforce cost', value: moneyEur(ent.Cost), sub: `${ent.Days} calendar days` },
-          { label: 'D30 privacy gate', value: '< 5 masked', sub: 'Zero individual rows' },
+          { label: 'Privacy gate (< 5)', value: '< 5 masked', sub: 'Zero individual rows' },
         ],
         nodes: [...scopeNodes, vaultNode],
       };
@@ -603,7 +603,7 @@ export function mountHrTwin(root, facts, options = {}) {
         });
       });
 
-      // Right: Frosted D30 Privacy Suppression Vault (< 5 headcount)
+      // Right: Frosted Privacy Suppression Vault (< 5 headcount)
       const vu = 468;
       painter.box(vu, 0.52, 0, 86, 0.92, 64, {
         tone: 'muted',
@@ -611,7 +611,7 @@ export function mountHrTwin(root, facts, options = {}) {
         nodeId: 'D30-VAULT',
         selected: selectedId === 'D30-VAULT',
       });
-      painter.badge([vu + 43, 0.98, 64], 'D30 VAULT', '< 5 Suppressed', {
+      painter.badge([vu + 43, 0.98, 64], 'PRIVACY VAULT', '< 5 Suppressed', {
         tone: 'muted',
         nodeId: 'D30-VAULT',
         selected: selectedId === 'D30-VAULT',
@@ -629,7 +629,7 @@ export function mountHrTwin(root, facts, options = {}) {
 // ---------------------------------------------------------------------------
 const MTM_SHOCK = [[-10, '\u221210%'], [0, '0%'], [10, '+10%']];
 
-// Exact D15 order in integer cents: prior + price + FX + volume equals closing.
+// Exact bridge order in integer cents: prior + price + FX + volume equals closing.
 export function mtmDeskLegs(row, spotPct, fxPct) {
   const mark = Math.round(row.MarkUSD * (1 + spotPct / 100));
   const priorCents = row.OpeningTonnes * (row.PriorUSD - row.FixedUSD) * row.PriorFX;
@@ -651,7 +651,7 @@ function renderMtmDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-mtm-desk', value: 'hedge', label: 'Hedge book and forward shock desk',
-    title: 'Hedge Book & Forward Shock Desk', hint: 'D15 price \u2192 FX \u2192 volume bridge with a rehearsal paper leg',
+    title: 'Hedge Book & Forward Shock Desk', hint: 'Price \u2192 FX \u2192 volume attribution bridge with a rehearsal paper leg',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   bar.append(
@@ -665,7 +665,7 @@ function renderMtmDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
   );
   wrap.append(bar);
 
-  const { svg } = deskSvg(makeSvg, { key: 'mtm', label: `Forward curve and D15 bridge for ${row.Book}`, attrs: { viewBox: '0 0 520 212' } });
+  const { svg } = deskSvg(makeSvg, { key: 'mtm', label: `Forward curve and attribution bridge for ${row.Book}`, attrs: { viewBox: '0 0 520 212' } });
   const lo = L.mark * 0.85;
   const span = Math.max(1, L.mark * 0.3);
   const yc = v => 160 - ((v - lo) / span) * 120;
@@ -700,7 +700,7 @@ function renderMtmDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
   svg.append(makeSvg('line', { x1: xv(0), y1: 28, x2: xv(0), y2: 204, class: 'tw-desk-rail' }));
   wrap.append(svg);
 
-  wrap.append(deskLedger(makeEl, `D15 bridge for ${row.Book}`, [['Leg'], ['Driver'], ['EUR', true]], [
+  wrap.append(deskLedger(makeEl, `Attribution bridge for ${row.Book}`, [['Leg'], ['Driver'], ['EUR', true]], [
     ['Prior close', `${row.OpeningTonnes} t \u00b7 USD ${row.PriorUSD - row.FixedUSD}/t`, eurText(L.priorCents)],
     ['Price step', `${signedInt(L.mark - row.PriorUSD)} USD/t`, signedEurText(L.priceCents)],
     ['FX step', `${(row.PriorFX / 100).toFixed(2)} \u2192 ${(lv.fx / 100).toFixed(2)}`, signedEurText(L.fxStepCents)],
@@ -783,9 +783,9 @@ export function mountMtmTwin(root, facts, options = {}) {
             ['FX translation step', inEur ? sfmt(fx) : 'USD 0.00 (native USD quote)'],
             ['Volume step', sfmt(volume)],
             ['Booked closing MTM', fmt(closing)],
-            ['Silo sight-glass', `${Math.round((Math.max(22, Math.round((r.ClosingTonnes / 8) * 92)) / 104) * 100)}% physical fill (${r.ClosingTonnes} t) · MTM ${fmt(closing)}`],
+            ['Silo sight-glass', `${Math.round((Math.max(22, Math.min(92, Math.round((r.ClosingTonnes / Math.max(8, ...facts.map(x => Math.max(x.OpeningTonnes, x.ClosingTonnes)))) * 92))) / 104) * 100)}% physical fill (${r.ClosingTonnes} t) · MTM ${fmt(closing)}`],
           ],
-          rule: 'Exact D15 order: Prior + Price + FX + Volume equals Closing before rounding. Delivery consumption reduces open tonnes without implying realised cash.',
+          rule: 'Attribution order: Prior + Price + FX + Volume equals Closing before rounding. Delivery consumption reduces open tonnes without implying realised cash.',
         };
       });
 
@@ -819,12 +819,13 @@ export function mountMtmTwin(root, facts, options = {}) {
       painter.slab(-20, -0.35, 600, 2.4, 10, 66, 0.8);
 
       // Left: 3 Cylindrical Ingredient Port Silos (Cocoa, Sugar, Butter) + Roasting Hall
+      const maxSiloTonnes = Math.max(8, ...state.books.map(x => Math.max(x.row.OpeningTonnes, x.row.ClosingTonnes)));
       state.books.forEach((b, idx) => {
         const cu = 46 + idx * 78;
         const cv = 1.32;
         const tonnes = state.stage >= 3 ? b.row.ClosingTonnes : b.row.OpeningTonnes;
         const shellH = 104;
-        const fillH = Math.max(22, Math.round((tonnes / 8) * 92));
+        const fillH = Math.max(22, Math.min(92, Math.round((tonnes / maxSiloTonnes) * 92)));
         // Outer structural ring + inner commodity fill level
         painter.cylinderV(cu, cv, 0, 25, 0.34, fillH, {
           tone: b.tone,
@@ -949,12 +950,13 @@ export function mountRetailTwin(root, facts, options = {}) {
           };
         });
       if (cohortMode === 'zero-net') {
+        const retailScale = (facts[0]?.Gross ?? 1200) >= 100000 ? 1000 : 1;
         channelCohort.push({
           Category: 'Clearance Promo',
           Channel: activeRow.Channel,
           Campaign: mode,
           netRev: 0,
-          contrib: -1800,
+          contrib: -1800 * retailScale,
           marginPct: 'Undefined',
         });
       }
@@ -995,7 +997,7 @@ export function mountRetailTwin(root, facts, options = {}) {
         kpis: [
           { label: 'Gross basket', value: moneyEur(activeRow.Gross), sub: `${activeRow.Category} · ${mode}` },
           { label: 'Net revenue (after returns)', value: moneyEur(netRev), sub: `−${moneyEur(activeRow.Discount + activeRow.Refund)} disc/refund` },
-          { label: 'Fulfilment + handling', value: `−${moneyEur(activeRow.Fulfilment + activeRow.Handling)}`, sub: activeRow.Channel, alert: activeRow.Fulfilment >= 1500 },
+          { label: 'Fulfilment + handling', value: `−${moneyEur(activeRow.Fulfilment + activeRow.Handling)}`, sub: activeRow.Channel, alert: activeRow.Fulfilment >= (activeRow.Gross >= 100000 ? 1500000 : 1500) },
           { label: 'Contribution', value: moneyEur(contrib), sub: `Margin ${marginPct}`, alert: contrib < 0 },
         ],
         nodes: laneNodes,

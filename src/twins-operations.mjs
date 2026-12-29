@@ -302,7 +302,7 @@ export function mountLogisticsPortTwin(root, facts, options = {}) {
           : 'Rotterdam & Santos Quays · 6 Deep-Sea Berths & STS Gantry Cranes',
         cadNote: logisticsView === 'globe'
           ? `Yaw ${Math.round(globeCam.yaw)}° · Pitch ${Math.round(globeCam.pitch)}° · Orthographic`
-          : `${step.label} · Trimetric X·Y·Z`,
+          : `${step.label} · 3D Spatial View`,
         hour: step.hour,
         nodes,
         kpis: [
@@ -929,16 +929,18 @@ export function mountSustainmentTwin(root, facts, options = {}) {
   const sustLevers = { sched: 'include', delay: 0 };
   const days = [1, 2, 3, 4];
   const steps = days.map(d => ({ day: d, label: `Day ${d} Sustainment Stock Projection` }));
+  const schedPerLine = facts.find(r => r.Scheduled > 0)?.Scheduled ?? 700;
+  const totalSched = schedPerLine * 3;
 
   return mountTwinWorkbench(root, {
     id: '11',
     cadTitle: 'QUARTERMASTER HOUSEKEEPING DEPOT · RECEIPT QA & SHORTFALL RIG',
-    cadSubtitle: 'Fictional Non-Combat Stores · Linen · Soap · Towels · Day 1..4 Runway',
+    cadSubtitle: 'Fictional Non-Combat Stores · Linen · Gloves · Saline · Day 1..4 Runway',
     taxonomyLabel: 'NATO Stock Class IX Housekeeping',
     sliderLabel: 'Sustainment forecast day',
     initialStep: 3, // Day 4 end-of-window view
     modes: [
-      { id: 'withReceipts', label: 'Include scheduled Day-2 (+7) receipts' },
+      { id: 'withReceipts', label: `Include scheduled Day-2 (+${schedPerLine}) receipts` },
       { id: 'excludeReceipts', label: 'Stress test: Exclude unaccepted receipts' },
     ],
     legend: [
@@ -970,7 +972,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
           label: `${item} bay`,
           badge: `${net >= 0 ? `+${net}` : `−${Math.abs(net)}`} units`,
           tone: net < 0 ? 'warn' : 'action',
-          summary: `Open ${opening} ${includeSched ? `+ Sched ${scheduled}` : '(+7 held in QA)'} − Demand ${demand} = ${net}`,
+          summary: `Open ${opening} ${includeSched ? `+ Sched ${scheduled}` : `(+${schedPerLine} held in QA)`} − Demand ${demand} = ${net}`,
           path: `QuartermasterDepot → HighBay.${item} → Day_${step.day}`,
           facts: [
             ['Opening stock (Day 1)', `${opening} units`],
@@ -990,21 +992,21 @@ export function mountSustainmentTwin(root, facts, options = {}) {
         nodes,
         kpis: [
           { label: 'Projection horizon', value: `Day 1 → Day ${step.day}`, sub: 'Non-combat housekeeping' },
-          { label: 'Linen balance', value: `${nodes[0].net} units`, sub: includeSched ? 'With +7 Day-2 receipt' : 'Shortfall without Day-2!', alert: nodes[0].net < 0 },
+          { label: 'Linen balance', value: `${nodes[0].net} units`, sub: includeSched ? `With +${schedPerLine} Day-2 receipt` : 'Shortfall without Day-2!', alert: nodes[0].net < 0 },
           { label: 'Shortfall lines', value: `${shortfalls.length} / ${nodes.length}`, sub: shortfalls.map(s => `${s.item} (${s.net})`).join(', ') || 'All positive', alert: shortfalls.length > 0 },
-          { label: 'Day-2 QA dock', value: includeSched ? 'Accepted (+21)' : 'Held in QA (21)', sub: '7 per consumable line' },
+          { label: 'Day-2 QA dock', value: includeSched ? `Accepted (+${totalSched})` : `Held in QA (${totalSched})`, sub: `${schedPerLine} per consumable line` },
         ],
       };
     },
     drawScene(painter, state, { selectedId }) {
       painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
 
-      // Left: Inbound Receiving Dock & QA Inspection Cage (Day-2 +7 per item)
+      // Left: Inbound Receiving Dock & QA Inspection Cage
       painter.box(0, 0.55, 0, 96, 0.95, 52, {
         tone: state.includeSched ? 'action' : 'muted',
         hatched: !state.includeSched,
       });
-      painter.badge([48, 1.02, 56], 'DAY-2 QA DOCK', state.includeSched ? '+7/line released' : '+7/line held', {
+      painter.badge([48, 1.02, 56], 'DAY-2 QA DOCK', state.includeSched ? `+${schedPerLine}/line released` : `+${schedPerLine}/line held`, {
         tone: state.includeSched ? 'action' : 'muted',
         lift: 15,
       });
@@ -1017,7 +1019,8 @@ export function mountSustainmentTwin(root, facts, options = {}) {
       painter.box(551, 1.58, 0, 5, 0.08, 92, { tone: 'neutral' });
       painter.badge([352, 1.62, 97], 'HOIST RIG', 'Depot repair bays', { tone: 'neutral', lift: 8 });
 
-      // 3 High-Bay Pallet Racking Aisles (Linen, Soap, Towels) with multi-tier shelves
+      // 3 High-Bay Pallet Racking Aisles with multi-tier shelves
+      const maxPosNet = Math.max(1, ...state.nodes.map(x => Math.max(0, x.net)));
       state.nodes.forEach((n, idx) => {
         const u = 148 + idx * 142;
         const selected = selectedId === n.id;
@@ -1028,7 +1031,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
         for (const shelfZ of [34, 58, 80]) {
           painter.box(u + 4, 0.38, shelfZ, 100, 1.12, 3, { tone: 'surface', noShadow: true });
         }
-        const stockH = n.net > 0 ? Math.max(18, n.net * 6.5) : 26;
+        const stockH = n.net > 0 ? Math.min(76, Math.round(18 + (n.net / maxPosNet) * 56)) : 26;
         painter.box(u + 10, 0.48, 14, 88, 0.92, stockH, {
           tone: n.tone,
           hatched: n.net < 0,
@@ -1134,7 +1137,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
     legend: [
       ['action', 'Confirmed Open (uncontested / superseded)'],
       ['warn', 'Conflicting active claims (human review)'],
-      ['muted', 'Unknown (no current notice — never closed)'],
+      ['muted', 'Unknown (no current notice, never closed)'],
     ],
     rigConfig: { originX: 165, datumY: 320, sy: 0.23, dx: -50, dy: -27, pivot: [275, 45, 78] },
     steps: cuts,
@@ -1161,7 +1164,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
           rule: r.Service === 'Reading room'
             ? 'At 09:30, N21 v1 (closed) conflicts with N22 (open). At 10:15, N21 v2 withdraws v1 so 10:30 resolves to Open.'
             : r.Service === 'Archives'
-              ? 'Zero notices means Unknown — silence never implies closure.'
+              ? 'Zero notices means Unknown; silence never implies closure.'
               : 'Independent conflicting claims stay side-by-side until an authorised steward resolves them.',
         };
       });
@@ -1174,7 +1177,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
         kpis: [
           { label: 'Knowledge cut', value: step.cut, sub: step.cut === '09:30' ? 'N21 v2 not yet recorded' : 'Includes 10:15 N21 v2' },
           { label: 'Offers to review', value: `${totalOffers}`, sub: step.cut === '09:30' ? 'Library (2) + Reading (2)' : 'Library (2) only', alert: totalOffers > 0 },
-          { label: 'Reading room', value: nodes.find(n => n.row.Service === 'Reading room')?.row.Status ?? '—', sub: step.cut === '09:30' ? 'N21 v1 vs N22' : 'N21 v2 withdrew closure' },
+          { label: 'Reading room', value: nodes.find(n => n.row.Service === 'Reading room')?.row.Status ?? 'Unknown', sub: step.cut === '09:30' ? 'N21 v1 vs N22' : 'N21 v2 withdrew closure' },
           { label: 'Archives status', value: 'Unknown', sub: 'No current notice' },
         ],
       };
@@ -1263,7 +1266,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
         wrap = makeEl('section', {
           class: 'tw-companion-card tw-pala-desk',
           'data-palafabric-desk': 'correction',
-          'aria-label': 'Palafabric civic correction desk',
+          'aria-label': 'Civic notice correction desk',
         });
         host.replaceChildren(wrap);
       } else {

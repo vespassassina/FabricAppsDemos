@@ -598,7 +598,7 @@ function persistQueue(items) {
 
 export function createRcaWorkbenchState(incidents) {
   return {
-    viewTab: 'all', // 'all' | 'oee' | 'stream' | 'dossier' | 'formulate'
+    openSections: new Set(['dossier']), // secondary <details> open by default: dossier open, stream & formulate collapsible
     knowledgeCut: 'at-stop',
     expandUpstream: false,
     incidentId: incidents[0]?.id ?? 'INC-301',
@@ -657,27 +657,6 @@ export function renderRcaWorkbench({
   wrap.append(head);
 
   const navBar = makeEl('div', { class: 'tw-desk-toolbar rca-wb-toolbar' });
-  const flowGroup = makeEl('div', { class: 'tw-ctrl-group', role: 'group', 'aria-label': 'RCA workflow view' });
-  [
-    ['all', 'Full Guided Flow (1-4)'],
-    ['oee', '1. Plant OEE Breakdown'],
-    ['stream', '2. Stream & 12 Batches'],
-    ['dossier', '3. Snapshot & Supporting Dossier'],
-    ['formulate', `4. Formulate RCA & Queue (${deskState.queue.length})`],
-  ].forEach(([id, label]) => {
-    const active = deskState.viewTab === id;
-    const btn = makeEl('button', {
-      type: 'button',
-      class: `chip tw-desk-btn${active ? ' is-active' : ''}`,
-      'data-rca-step-tab': id,
-      'aria-pressed': active ? 'true' : 'false',
-    }, label);
-    btn.addEventListener('click', () => {
-      deskState.viewTab = id;
-      requestRender();
-    });
-    flowGroup.append(btn);
-  });
 
   const cutGroup = makeEl('div', { class: 'tw-ctrl-group', role: 'group', 'aria-label': 'Knowledge cut' });
   [
@@ -709,13 +688,35 @@ export function renderRcaWorkbench({
     requestRender();
   });
 
-  navBar.append(flowGroup, cutGroup, hopBtn);
+  navBar.append(cutGroup, hopBtn);
   wrap.append(navBar);
 
-  const showOee = deskState.viewTab === 'all' || deskState.viewTab === 'oee';
-  const showStream = deskState.viewTab === 'all' || deskState.viewTab === 'stream';
-  const showDossier = deskState.viewTab === 'all' || deskState.viewTab === 'dossier';
-  const showFormulate = deskState.viewTab === 'all' || deskState.viewTab === 'formulate';
+  if (!(deskState.openSections instanceof Set)) {
+    deskState.openSections = new Set(['dossier']);
+  }
+  const makeCollapsibleStage = (key, attrs, stepTitle, subtitle) => {
+    const det = makeEl('details', {
+      ...attrs,
+      class: 'rca-stage-card rca-details',
+      ...(deskState.openSections.has(key) ? { open: '' } : {}),
+    });
+    const summary = makeEl('summary', { class: 'rca-stage-head rca-details-summary' });
+    summary.append(
+      makeEl('div', { class: 'rca-stage-step' }, stepTitle),
+      makeEl('span', { class: 'rca-stage-sub' }, subtitle),
+    );
+    det.append(summary);
+    det.addEventListener('toggle', () => {
+      if (det.open || det.hasAttribute?.('open')) deskState.openSections.add(key);
+      else deskState.openSections.delete(key);
+    });
+    return det;
+  };
+
+  const showOee = true;
+  const showStream = true;
+  const showDossier = true;
+  const showFormulate = true;
 
   // =========================================================================
   // STAGE 1: VISUAL PLANT OEE BREAKDOWN (Availability x Performance x Quality)
@@ -868,17 +869,12 @@ export function renderRcaWorkbench({
   // STAGE 2: STREAM & 12-BATCH QUALITY SCORE EXPLORER
   // =========================================================================
   if (showStream) {
-    const sec2 = makeEl('section', {
-      class: 'rca-stage-card',
-      'data-rca-stream': 'batches',
-      'aria-label': 'Campaign batches and synchronized sensor stream',
-    });
-    const secHead = makeEl('div', { class: 'rca-stage-head' });
-    secHead.append(
-      makeEl('div', { class: 'rca-stage-step' }, 'STAGE 2 · STREAM & CAMPAIGN BATCH QUALITY EXPLORER'),
-      makeEl('span', { class: 'rca-stage-sub' }, '12 consecutive batches (196,400 units) · Select a low-quality batch (B04 = 68.4 QA Hold, B09 = 74.2 Rework) to inspect its stream & snapshot'),
+    const sec2 = makeCollapsibleStage(
+      'stream',
+      { 'data-rca-stream': 'batches', 'aria-label': 'Campaign batches and synchronized sensor stream' },
+      'CAMPAIGN BATCHES & TELEMETRY STREAM',
+      '12 consecutive batches (196,400 units) · Select a low-quality batch (B04 = 68.4 QA Hold, B09 = 74.2 Rework) to inspect its stream & snapshot',
     );
-    sec2.append(secHead);
 
     const streamGrid = makeEl('div', { class: 'rca-two-col' });
 
@@ -1001,18 +997,12 @@ export function renderRcaWorkbench({
   // STAGE 3: SNAPSHOT CAUSAL TOPOLOGY, SUPPORTING DOSSIER & EQUIPMENT HISTORY
   // =========================================================================
   if (showDossier) {
-    const sec3 = makeEl('section', {
-      class: 'rca-stage-card',
-      'data-rca-dossier': 'supporting',
-      'aria-label': 'Batch snapshot causal topology and supporting dossier',
-    });
-    const secHead = makeEl('div', { class: 'rca-stage-head' });
-    secHead.append(
-      makeEl('div', { class: 'rca-stage-step' }, 'STAGE 3 · BATCH SNAPSHOT, SUPPORTING DOSSIER & EQUIPMENT PAST RCAs'),
-      makeEl('span', { class: 'rca-stage-sub' },
-        `Frozen batch context for ${selectedBatch.id} · Knowledge cut: ${deskState.knowledgeCut === 'at-stop' ? '10:00 UTC stop onset (late logs withheld)' : 'Next-day review snapshot (all synced records)'}`),
+    const sec3 = makeCollapsibleStage(
+      'dossier',
+      { 'data-rca-dossier': 'supporting', 'aria-label': 'Batch snapshot causal topology and supporting dossier' },
+      'BATCH SNAPSHOT, SUPPORTING DOSSIER & PAST RCAs',
+      `Frozen batch context for ${selectedBatch.id} · Knowledge cut: ${deskState.knowledgeCut === 'at-stop' ? '10:00 UTC stop onset (late logs withheld)' : 'Next-day review snapshot (all synced records)'}`,
     );
-    sec3.append(secHead);
 
     const grid = makeEl('div', { class: 'tw-desk-grid' });
 
@@ -1288,18 +1278,12 @@ export function renderRcaWorkbench({
   // STAGE 4: FORMULATE RCA, CAPA PROPOSALS & RELIABILITY REVIEW QUEUE
   // =========================================================================
   if (showFormulate) {
-    const sec4 = makeEl('section', {
-      class: 'rca-stage-card',
-      'data-rca-builder': 'form',
-      'aria-label': 'Formulate RCA and CAPA review queue',
-    });
-    const secHead = makeEl('div', { class: 'rca-stage-head' });
-    secHead.append(
-      makeEl('div', { class: 'rca-stage-step' }, 'STAGE 4 · FORMULATE RCA, CAPA PROPOSALS & SAVE TO QUEUE'),
-      makeEl('span', { class: 'rca-stage-sub' },
-        'What is an RCA used for? Turning verified root causes into Containment (protect customers now), Corrective (fix broken mechanism), and Preventive Poka-Yoke actions queued for QA & Reliability sign-off.'),
+    const sec4 = makeCollapsibleStage(
+      'formulate',
+      { 'data-rca-builder': 'form', 'aria-label': 'Formulate RCA and CAPA review queue' },
+      `8D / CAPA PROPOSAL BUILDER & QUEUE (${deskState.queue.length})`,
+      'Turn verified root causes into Containment, Corrective, and Preventive Poka-Yoke actions queued for QA & Reliability sign-off.',
     );
-    sec4.append(secHead);
 
     const formGrid = makeEl('div', { class: 'rca-two-col' });
 

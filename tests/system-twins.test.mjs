@@ -232,7 +232,7 @@ test('twins 03: 02 HR Reporting preserves FTE math and locks <5 sub-scopes in D3
   const kpis = kpiMap(host);
   assert.equal(kpis['Enterprise FTE'], '2709.0');
   assert.equal(kpis['External hires / exits'], '+30 / −20');
-  assert.equal(kpis['D30 privacy gate'], '< 5 masked');
+  assert.equal(kpis['Privacy gate (< 5)'], '< 5 masked');
   const hatchedVaults = findAll(host, n => n.classList?.contains('tw-hatch-veil'));
   assert.ok(hatchedVaults.length >= 1, 'Expected hatched D30 privacy vault in 3D scene');
   dispose();
@@ -274,12 +274,12 @@ test('twins 06: 06 Commodity MTM reconciles exact EUR Price+FX+Volume bridge and
   const host = new FakeNode('div');
   body.appendChild(host);
   const dispose = mountSystemTwin(host, '06', recordsFor('06'));
-  // Closing EUR: Cocoa 3*40*0.95=114 + Sugar 6*5*0.95=28.50 + Butter 4*20*0.95=76 => €218.50
-  assert.equal(kpiMap(host)['Stage MTM (EUR)'], '€218.50');
+  // Closing EUR: Cocoa 300*400*0.95=114,000 + Sugar 600*50*0.95=28,500 + Butter 400*200*0.95=76,000 => €218,500.00
+  assert.equal(kpiMap(host)['Stage MTM (EUR)'], '€218,500.00');
   const usdBtn = findAll(host, n => n.classList?.contains('tw-mode-btn'))[1];
   usdBtn.click();
-  // Closing USD: Cocoa 120 + Sugar 30 + Butter 80 = $230.00
-  assert.equal(kpiMap(host)['Stage MTM (USD)'], '$230.00');
+  // Closing USD: Cocoa 120,000 + Sugar 30,000 + Butter 80,000 = $230,000.00
+  assert.equal(kpiMap(host)['Stage MTM (USD)'], '$230,000.00');
   dispose();
 });
 
@@ -313,22 +313,22 @@ test('twins 08: 10 Hospital, 11 Sustainment, 12 Retail, 13 Palafabric, 14 Parts 
   assert.equal(kpiMap(h10)['Campus occupancy (usable)'], 'Withheld (3/4 wards)');
   off10();
 
-  // 11 Sustainment: Linen +2 with Day-2 receipt, -5 without
+  // 11 Sustainment: Linen +200 with Day-2 receipt, -500 without
   const h11 = new FakeNode('div');
   body.appendChild(h11);
   const off11 = mountSystemTwin(h11, '11', recordsFor('11'));
-  assert.equal(kpiMap(h11)['Linen balance'], '2 units');
+  assert.equal(kpiMap(h11)['Linen balance'], '200 units');
   findAll(h11, n => n.classList?.contains('tw-mode-btn'))[1].click();
-  assert.equal(kpiMap(h11)['Linen balance'], '-5 units');
+  assert.equal(kpiMap(h11)['Linen balance'], '-500 units');
   off11();
 
-  // 12 Retail: Apparel · Delivery · Promotion = −€13.00 vs Regular = €3.00
+  // 12 Retail: Apparel · Delivery · Promotion = −€13,000.00 vs Regular = €3,000.00
   const h12 = new FakeNode('div');
   body.appendChild(h12);
   const off12 = mountSystemTwin(h12, '12', recordsFor('12'));
-  assert.equal(kpiMap(h12)['Contribution'], '−€13.00');
+  assert.equal(kpiMap(h12)['Contribution'], '−€13,000.00');
   findAll(h12, n => n.classList?.contains('tw-mode-btn'))[1].click();
-  assert.equal(kpiMap(h12)['Contribution'], '€3.00');
+  assert.equal(kpiMap(h12)['Contribution'], '€3,000.00');
   off12();
 
   // 13 Palafabric: 09:30 has 4 offers & Reading room Conflicting; 10:30 has 2 offers & Open

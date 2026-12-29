@@ -31,7 +31,7 @@ seed('05','shipment with two forecast cuts',[
   ['S-404','Santos','Rotterdam',39,46,-3,45],['S-405','Santos','Lagos',24,22,4,22],['S-406','Santos','Dubai',55,52,2,51],
 ], 'Forecast Coverage','DIVIDE ( COALESCE ( COUNT ( @[EstimateHours] ), 0 ), COUNTROWS ( @ ) )','0.0%');
 seed('06','commodity delivery book, FX in EUR cents per USD',[
-  ['Cocoa · Mar',4,100,120,140,3,90,95],['Sugar · May',8,70,80,75,6,90,95],['Butter · Jul',5,110,100,130,4,90,95],
+  ['Cocoa · Mar',400,1000,1200,1400,300,90,95],['Sugar · May',800,700,800,750,600,90,95],['Butter · Jul',500,1100,1000,1300,400,90,95],
 ], 'Closing EUR','SUMX ( @, @[ClosingTonnes] * ( @[MarkUSD] - @[FixedUSD] ) * @[ClosingFX] ) / 100','€#,0.00');
 seed('07','deployment and grade cut, labels at version level',[[80,50,4,5],[55,52,18,20],[65,42,8,14]].flatMap(([a,b,l,d],i) =>
   ['All grades','A','B'].map((grade,j) => [['Sorter v3','Yield v5','Vision v2'][i],grade,[a,90,30][j],j?[0,90,30][j]-[2,1,14][i]:b,l,d])),
@@ -49,12 +49,12 @@ seed('09','room in a 15 minute interval',[1,2].flatMap(f => [16,22].flatMap(h =>
 seed('10','ward census hour',[8,9].flatMap(h => [['East',20,25,3],['West',17,24,1],['North',15,18,2],['South',12,16,0]]
   .map(([ward,n,s,b],i) => [h,ward,h===9 && i===2?null:n+(h-8)*(i%2),s,b])),
   'Usable Occupancy','IF ( HASONEVALUE ( @[Hour] ) && COUNT ( @[Occupied] ) = COUNTROWS ( @ ), DIVIDE ( SUM ( @[Occupied] ), SUM ( @[Staffed] ) - SUM ( @[Blocked] ) ) )','0.0%');
-seed('11','supply item and forecast day',[[4,3,5,3],[3,2,4,6],[5,4,3,3]].flatMap((days,i) =>
-  days.map((n,j) => [['Linen','Soap','Towels'][i],j+1,j?0:[10,18,14][i],j===1?7:0,n])),
+seed('11','supply item and forecast day',[[400,300,500,300],[300,200,400,600],[500,400,300,300]].flatMap((days,i) =>
+  days.map((n,j) => [['Linen','Soap','Towels'][i],j+1,j?0:[1000,1800,1400][i],j===1?700:0,n])),
   'Net Units','SUM ( @[Opening] ) + SUM ( @[Scheduled] ) - SUM ( @[Demand] )');
 seed('12','category, channel and promotion alternative in cents',['Apparel','Home','Outdoor'].flatMap((cat,i) =>
   ['Store','Delivery','Collection'].flatMap((channel,j) => ['Regular','Promotion'].map((campaign,k) =>
-    [cat,channel,campaign,[12000,8000,15500][i],k?2400:800,[1200,600,2100][i],[6700,4400,8900][i],[600,400,1100][i],[300,1800,600][j],[200,600,200][j]]))),
+    [cat,channel,campaign,[12000000,8000000,15500000][i],k?2400000:800000,[1200000,600000,2100000][i],[6700000,4400000,8900000][i],[600000,400000,1100000][i],[300000,1800000,600000][j],[200000,600000,200000][j]]))),
   'Contribution EUR','IF ( HASONEVALUE ( @[Campaign] ) && HASONEVALUE ( @[Channel] ), SUMX ( @, @[Gross] - @[Discount] - @[Refund] - @[ProductCost] - @[Service] - @[Fulfilment] - @[Handling] ) / 100 )','€#,0.00');
 seed('13','service and knowledge cut',['09:30','10:30'].flatMap((cut,i) => [
   [cut,'Library','Conflicting','N12 closure at 08:10. N14 open at 08:40. Neither supersedes the other.',2],

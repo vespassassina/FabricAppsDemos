@@ -102,16 +102,16 @@ function cocoa([book, shock, currency], facts) {
     const price = mark + shift;
     return remaining * (price - fixed) * rate;
   };
-  const price = mark + [0,10,-10][shock];
+  const price = mark + [0,100,-100][shock];
   const fx = [closeFX,90,100][currency];
   const open = quantity * (previous - fixed) * prior;
   const move = quantity * (price - previous) * prior;
   const exchange = quantity * (price - fixed) * (fx - prior);
   const volume = (remaining - quantity) * (price - fixed) * fx;
   const close = open + move + exchange + volume;
-  const shift = [0,10,-10][shock];
+  const shift = [0,100,-100][shock];
   // Sensitivity: change in closing value if one driver moved from the current selection, others held.
-  const tests = [['Price +$10', shift + 10, fx, `Mark $${mark + shift + 10}`], ['Price −$10', shift - 10, fx, `Mark $${mark + shift - 10}`],
+  const tests = [['Price +$100', shift + 100, fx, `Mark $${mark + shift + 100}`], ['Price −$100', shift - 100, fx, `Mark $${mark + shift - 100}`],
     [`EUR/USD 0.90`, shift, 90, 'Rate 0.90'], [`EUR/USD 1.00`, shift, 100, 'Rate 1.00']]
     .map(([name, s, rate, basis]) => [name, closing(s, rate) - close, basis, s, rate]);
   const tornado = tests.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([name, delta, basis, s, rate]) =>
@@ -361,7 +361,7 @@ export function scenario(id, facts = []) {
       const origins = unique('Origin');
       return bind(freight,{...field('Origin',['All hubs',...origins],1),values:['',...origins]},field('Forecast',['Morning','Evening']));
     }
-    case '06': return bind(cocoa,field('Book',facts.map(r=>r.Book)),field('Price per tonne',['Closing mark','+$10','−$10']),field('EUR per USD',['Closing rate','0.90','1.00']));
+    case '06': return bind(cocoa,field('Book',facts.map(r=>r.Book)),field('Price per tonne',['Closing mark','+$100','−$100']),field('EUR per USD',['Closing rate','0.90','1.00']));
     case '07': return bind(models,from('Deployment','Version'),from('Grade','Grade'));
     case '08': return bind(cars,from('Depot','Depot'),hours('Replay · CET'),field('Minimum charge',['60%','70%','80%']));
     case '09': return bind(building,from('Floor','Floor'),hours('Interval · CET'));

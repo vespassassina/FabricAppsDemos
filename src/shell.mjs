@@ -194,7 +194,7 @@ export const guidedTours = [
       { id: '03', slug: 'investigator', surface: 'explore', cue: 'Traverse batch genealogy and unioned micro-stop root causes' },
       { id: '05', slug: 'logistics', surface: 'board', cue: 'Combine Fabric SQL corridor dwell with unestimated legs' },
       { id: '10', slug: 'hospital', surface: 'explore', cue: 'Balance staffed ward capacity across clinical pathways' },
-      { id: '14', slug: 'spare-parts', surface: 'board', cue: 'Rank multi-echelon AOG spare-parts stockout exposure' },
+      { id: '14', slug: 'spare-parts', surface: 'board', cue: 'Compare approved bearing stock vs unverified catalog quotes' },
       { id: '17', slug: 'pharma', surface: 'explore', cue: 'Verify Arrhenius MKT cold-chain excursions and logger gaps' },
     ],
   },
@@ -407,10 +407,10 @@ export function guidePipelineSvg(entry) {
     isStream
       ? { k: '02 STREAM', title: 'Eventstream + KQL', sub: `F${id}_Events + OneLake`, tone: 'warn' }
       : isHr
-        ? { k: '02 PRIVACY', title: 'Cohort < 5 Gate', sub: 'D30 aggregate guard', tone: 'action' }
+        ? { k: '02 PRIVACY', title: 'Cohort < 5 Gate', sub: 'Privacy aggregate guard', tone: 'action' }
         : { k: '02 LAKEHOUSE', title: `F${id}_Facts Delta`, sub: 'OneLake tables', tone: 'neutral' },
     isSql
-      ? { k: '03 COMPUTE', title: 'Fabric SQL + Model', sub: 'D38 delegated SQL read', tone: 'action' }
+      ? { k: '03 COMPUTE', title: 'Fabric SQL + Model', sub: 'Delegated SQL read', tone: 'action' }
       : id === '01'
         ? { k: '03 MODEL', title: 'Signed Close + Model', sub: '01 Measures Direct Lake', tone: 'action' }
         : { k: '03 SEMANTIC', title: `${id} Measures`, sub: 'Direct Lake model', tone: 'action' },

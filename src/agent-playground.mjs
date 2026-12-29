@@ -157,7 +157,7 @@ export function evaluatePlaygroundTurn(entry, rawPrompt, context = {}) {
         next: 'Shorten the question to one analytical measure, segment, or ontology hop.',
       },
       privacy: {
-        rule: 'D30 k-anonymity floor (cohort < 5 suppressed)',
+        rule: 'Privacy k-anonymity floor (cohort < 5 suppressed)',
         why: `Person-level records and cohorts under 5 headcount are suppressed before ${sourceName} and ${id} Analyst respond.`,
         next: 'Query aggregated department, grade, or movement totals with cohort >= 5.',
       },

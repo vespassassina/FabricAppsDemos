@@ -1,6 +1,25 @@
 # Roadmap
 
-## Current status | 2026-12-28 · v1.5.0 (`D80`-`D82`)
+## Planned next | Paused · `D86b` Hosted `F64` `v1.7.0` Lakehouse Refresh & 23-WebApp Static Redeployment
+
+Per [D86](DECISIONS.md), `F64` remains `F64 Paused` (`0` cloud cost). When resumed from `docs/HANDOFF.md`, `D86b` will briefly resume `F64`, update `F06_Facts`, `F11_Facts`, `F12_Facts`, and `F13_Facts` Delta tables + Direct Lake models (`06, 11, 12, 13`), static-redeploy all `23` Entra-protected `Fabric WebApps` surfaces with `v1.7.0`, verify `22/22` `depth-verify` + `23/23 HTTP 401` gates, and immediately suspend `F64` back to `F64 Paused`.
+
+## Current status | 2026-12-29 · v1.7.0 (`D85`-`D86a` · Private & Public Release; `F64` `F64 Paused`)
+
+`D85`-`D86a` delivered, reviewed, and released `v1.7.0` across all `23` surfaces (`Home` + `01`..`22`) in both the private repository (`vespassassina/FabricAppDemos`) and the sanitized public repository (`vespassassina/FabricAppsDemos`, `0` sanitization findings), with refreshed `14` headless Edge CDP showcase screenshots (`docs/screenshots/*.png`) and `F64` kept strictly `F64 Paused` (hosted `v1.6.0` `Fabric WebApps` apps remain deployed until `D86b` resumes):
+
+| Wave | Focus | Delivered in `v1.7.0` (`2026-12-29`) |
+|---|---|---|
+| `D85a` Single-Truth Commercial Data (`01`..`22`) | Unify entities, domains, timeframes and commercial units across `Explore`, `Board`, `Report`, `Detail`, `Guide` and Lakehouse generators (`06, 11, 12, 13, 17`) | Zero cross-tab contradictions (`tests/d85-v17-customer-clarity.test.mjs` `4/4`, `1,277/1,277` Node tests, `465` Python tests) |
+| `D85b` Streamlined Navigation & Technical Drawer | Co-locate `.tw-companion` inside Stage 1, flatten nested wizards (`03, 14, 15`), and move `Ontology Graph` + `Agent & MCP` into `<details data-wf-tech-drawer="true">` | Immediate business comprehension above the fold (`395/395` Edge `visual-gate.mjs` routes, `0` findings) |
+| `D85c` Live Cross-Stage Reactivity & Scoped Decisions | Propagate Stage 3 scenario/rehearsal changes into Stage 2/4 `[data-wf-live-state="true"]` banners and filter Stage 4 presets per entity with `14/15` queue write-through | Analytical summaries and decision queues respond dynamically to active levers |
+| `D85d` + `D86a` Practitioner Copy, Showcase Refresh & Release | Replace internal codes with role-native business copy, add `[data-tw-exec-summary="true"]` headers (`01, 02, 12, 13`), refresh `14` showcase PNGs, and tag `v1.7.0` | Tagged `v1.7.0` on private & sanitized public remotes; hosted `F64` update parked in `D86b` |
+
+## Previous status | 2026-12-29 · v1.6.0 (`D83`-`D84`)
+
+`D83`-`D84` delivered and deployed `v1.6.0` across all `23` surfaces (`Home` + `01`..`22`): unified `#/<slug>/explore` under the 4-Stage Guided Operator Workbench (`src/workflow-workbench.mjs`), upgraded `04, 08, 09` onto true-3D perspective `createCadScene` (`22/22` 3D parity), added 5 analytical SVG archetypes, 3-tab operational dossiers and session-only decision queues, refreshed `14` showcase screenshots, static-redeployed all `23` Entra-protected `Fabric WebApps` apps (`23/23 HTTP 401`), immediately suspended `F64` back to `F64 Paused`, and synced sanitized `FabricAppsDemos`.
+
+## Previous status | 2026-12-28 · v1.5.0 (`D80`-`D82`)
 
 `D80`-`D82` delivered `v1.5.0` across all `23` surfaces (`Home` + `01`..`22`): completed multi-period/multi-metric `Decision` parity across all `22` generators (`02, 04, 05, 09, 10, 11, 12, 13, 14` expanded + reframed), added the interactive grounded Agent & MCP Playground (`src/agent-playground.mjs`), Sticky Guided Tour HUD, 3-Slot Scenario Compare and Markdown Briefing Export, upgraded `src/cad3d.mjs` to a true 3D orthonormal perspective camera, rebuilt `03 Root Cause Investigator` into a 4-stage industrial RCA & 3D Packaging Hall Plant OEE workbench (`src/rca-workbench.mjs`), restored `photo` Home cards with original golden-sunset `.webp` covers (`16`..`22`) and connected in-frame `#/<slug>/explore` routing inside Fabric, provisioned and verified experiences `21 Retail Omni-Channel Markdown and Allocation` and `22 AI FinOps, GPU Quota and Carbon Twin` end to end on F64, deployed all `23` protected `.webapp.fabricapps.net` apps (`24/24` gallery connectors, `23/23 HTTP 401` Entra gates), immediately suspended F64 back to `F64 Paused`, and synced sanitized `.worktrees/public-candidate`. See [D80-D82 evidence](VERIFICATION.md#d80-d82--v150-multi-period-generator-parity-agent--mcp-playground-guided-tour-hud-true-3d-perspective-03-rca--plant-oee-sunset-covers-in-frame-routing-experiences-21--22-and-hosted-F64-rollout--2026-12-28) and [delivery plan](PLAN.md#d80-d82--v150-multi-period-generator-parity-agent--mcp-playground-guided-tour-hud-true-3d-perspective-camera-03-rca--plant-oee-workbench-sunset-covers-in-frame-fabric-routing-experiences-21--22-and-bounded-F64-rollout--2026-12-28).
 

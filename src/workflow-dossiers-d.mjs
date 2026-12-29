@@ -95,10 +95,10 @@ const grid = {
     guardrailNote: 'Read-only SCADA twin. No breaker, tap changer or inverter setpoint is written. A silent RTU (FDR-06, F-14) blocks any automated switching or load transfer until a field check restores telemetry.',
     owners: ['Grid Operations Director', 'Control Room Shift Lead', 'Market Operations Desk'],
     presets: [
-      { id: 'shave-bess', label: 'Peak-shave with BESS-A within the active FCR floor', kind: 'operational', allowUnknown: false, defaultNote: 'Dispatch only the usable MWh left after FCR and hardware floors. Do not rely on FDR-06 headroom.' },
-      { id: 'transfer-fdr04', label: 'Transfer FDR-04 load to Bus-A', kind: 'operational', allowUnknown: false, defaultNote: 'Blocked while FDR-06 is Unknown because the Bus-B balance is incomplete.' },
-      { id: 'verify-fdr06', label: 'Send field crew to verify FDR-06 RTU / F-14 relay', kind: 'verification', allowUnknown: true, defaultNote: 'Check RTU power, link and relay F-14. Report restored values before any switching.' },
-      { id: 'winter-floor', label: 'Hold 40% FCR winter floor and defer BESS shave', kind: 'commercial', allowUnknown: false, defaultNote: 'Protect the FCR contract; accept FDR-04 at limit with manual watch.' },
+      { id: 'shave-bess', label: 'Peak-shave with BESS-A within the active FCR floor', kind: 'operational', allowUnknown: false, entities: ['BESS-A', 'FDR-04', 'FDR-01'], defaultNote: 'Dispatch only the usable MWh left after FCR and hardware floors. Do not rely on FDR-06 headroom.' },
+      { id: 'transfer-fdr04', label: 'Transfer FDR-04 load to Bus-A', kind: 'operational', allowUnknown: false, entities: ['FDR-04', 'FDR-02', 'FDR-06'], defaultNote: 'Blocked while FDR-06 is Unknown because the Bus-B balance is incomplete.' },
+      { id: 'verify-fdr06', label: 'Send field crew to verify FDR-06 RTU / F-14 relay', kind: 'verification', allowUnknown: true, entities: ['FDR-06'], defaultNote: 'Check RTU power, link and relay F-14. Report restored values before any switching.' },
+      { id: 'winter-floor', label: 'Hold 40% FCR winter floor and defer BESS shave', kind: 'commercial', allowUnknown: false, entities: ['BESS-A', 'FDR-04'], defaultNote: 'Protect the FCR contract; accept FDR-04 at limit with manual watch.' },
     ],
   },
 };
@@ -185,10 +185,10 @@ const pharma = {
     guardrailNote: 'Lot disposition is a rehearsal. No LIMS, ERP or release record is written. A lot with a missing or invalid custody probe (LOT-B205) cannot be released or rejected automatically; only retrieval and verification are allowed.',
     owners: ['VP Quality Assurance', 'Qualified Person (QP)', 'Cold-Chain Logistics Lead'],
     presets: [
-      { id: 'release-b201', label: 'Release LOT-B201 under the standard 24 h budget', kind: 'operational', allowUnknown: false, defaultNote: 'TOR 0.75 h with a valid probe cert. Attach the tarmac excursion review.' },
-      { id: 'reject-b204', label: 'Reject LOT-B204 for TOR 25.0 h', kind: 'operational', allowUnknown: false, defaultNote: 'Over the 24 h cap by 1.0 h and the 16 h cap by 9.0 h. Open the handler claim.' },
-      { id: 'retrieve-b205-logger', label: 'Retrieve and recalibrate the LOT-B205 probe logger', kind: 'verification', allowUnknown: true, defaultNote: 'Courier retrieval, post-use calibration check, then recompute TOR for the 1.5 h gap.' },
-      { id: 'tighten-16h', label: 'Adopt the tightened 16 h TOR cap for oncology lots', kind: 'commercial', allowUnknown: false, defaultNote: 'Raises rejection risk on Frankfurt lanes; review cost against recall exposure.' },
+      { id: 'release-b201', label: 'Release LOT-B201 under the standard 24 h budget', kind: 'operational', allowUnknown: false, entities: ['LOT-B201', 'Tarmac-Transfer', 'LOT-B205'], defaultNote: 'TOR 0.75 h with a valid probe cert. Attach the tarmac excursion review.' },
+      { id: 'reject-b204', label: 'Reject LOT-B204 for TOR 25.0 h', kind: 'operational', allowUnknown: false, entities: ['LOT-B204', 'FRA-Tarmac', 'LOT-B206'], defaultNote: 'Over the 24 h cap by 1.0 h and the 16 h cap by 9.0 h. Open the handler claim.' },
+      { id: 'retrieve-b205-logger', label: 'Retrieve and recalibrate the LOT-B205 probe logger', kind: 'verification', allowUnknown: true, entities: ['LOT-B205', 'LOT-B206'], defaultNote: 'Courier retrieval, post-use calibration check, then recompute TOR for the 1.5 h gap.' },
+      { id: 'tighten-16h', label: 'Adopt the tightened 16 h TOR cap for oncology lots', kind: 'commercial', allowUnknown: false, entities: ['LOT-B204', 'LOT-B201', 'FRA-Tarmac'], defaultNote: 'Raises rejection risk on Frankfurt lanes; review cost against recall exposure.' },
     ],
   },
 };
@@ -278,10 +278,10 @@ const telecom = {
     guardrailNote: 'Rehearsal only. No transport, slice or billing change is applied. Switching Span-N2 to Span-S1 and SLA credit decisions are blocked while GNB-09 or MW-409 data is Unknown; probe and field verification stay allowed.',
     owners: ['VP Network Operations', 'Transport Engineering Lead', 'Enterprise SLA Manager'],
     presets: [
-      { id: 'switch-s1', label: 'Rehearse protection switch Span-N2 to Span-S1', kind: 'operational', allowUnknown: false, defaultNote: 'Only with GNB-09 live: confirm Span-S1 stays under 92% utilisation after the shift.' },
-      { id: 'hold-radio', label: 'Treat SEC-MA as radio fade and keep transport unchanged', kind: 'operational', allowUnknown: false, defaultNote: 'SINR 4.2 dB is a radio effect. Raise a 23 GHz hop review instead of rerouting.' },
-      { id: 'verify-gnb09', label: 'Verify GNB-09 TWAMP probe and MW-409 window records', kind: 'verification', allowUnknown: true, defaultNote: 'Check reflector, packet counts and the work order before any SLA claim.' },
-      { id: 'sla-credit', label: 'Approve enterprise SLA credit for the Harbor sectors', kind: 'commercial', allowUnknown: false, defaultNote: 'Exclude MW-409 minutes. Hold the credit until GNB-09 data is complete.' },
+      { id: 'switch-s1', label: 'Rehearse protection switch Span-N2 to Span-S1', kind: 'operational', allowUnknown: false, entities: ['SEC-HA', 'Span-N2', 'Span-S1', 'GNB-09'], defaultNote: 'Only with GNB-09 live: confirm Span-S1 stays under 92% utilisation after the shift.' },
+      { id: 'hold-radio', label: 'Treat SEC-MA as radio fade and keep transport unchanged', kind: 'operational', allowUnknown: false, entities: ['SEC-MA', 'SEC-EA'], defaultNote: 'SINR 4.2 dB is a radio effect. Raise a 23 GHz hop review instead of rerouting.' },
+      { id: 'verify-gnb09', label: 'Verify GNB-09 TWAMP probe and MW-409 window records', kind: 'verification', allowUnknown: true, entities: ['GNB-09', 'MW-409', 'SEC-EA'], defaultNote: 'Check reflector, packet counts and the work order before any SLA claim.' },
+      { id: 'sla-credit', label: 'Approve enterprise SLA credit for the Harbor sectors', kind: 'commercial', allowUnknown: false, entities: ['SEC-HA', 'Span-N2'], defaultNote: 'Exclude MW-409 minutes. Hold the credit until GNB-09 data is complete.' },
     ],
   },
 };
@@ -366,10 +366,10 @@ const reinsurance = {
     guardrailNote: 'Rehearsal only. No claims, treaty or accounting write occurs, and no policyholder data is used. L4 and the CZ-03 surge stay Unknown, so net sign-off and reinsurer collection notices are blocked until geocodes and surge are modelled.',
     owners: ['Chief Underwriting Officer', 'Head of Reinsurance', 'Group Actuary'],
     presets: [
-      { id: 'signoff-l1-l3', label: 'Sign off L1 to L3 cessions as provisional', kind: 'operational', allowUnknown: false, defaultNote: 'Total ceded 278.00 EUR m less 16.76 EUR m reinstatement premium. L4 remains open.' },
-      { id: 'notify-l4', label: 'Send collection notice to L4 reinsurers', kind: 'operational', allowUnknown: false, defaultNote: 'Blocked while L4 is Unknown. No notice without modelled net loss.' },
-      { id: 'model-cz03', label: 'Commission surge model and geocode repair for CZ-03 and CZ-04', kind: 'verification', allowUnknown: true, defaultNote: '36 geocodes, 184 EUR m insured. Re-run the tower after verification.' },
-      { id: 'buy-reinstate', label: 'Buy a second reinstatement on L2', kind: 'commercial', allowUnknown: false, defaultNote: 'Price against the 7.00 EUR m L2 premium. Compare with the 16.76 EUR m already paid.' },
+      { id: 'signoff-l1-l3', label: 'Sign off L1 to L3 cessions as provisional', kind: 'operational', allowUnknown: false, entities: ['RET', 'L1', 'L2', 'L3'], defaultNote: 'Total ceded 278.00 EUR m less 16.76 EUR m reinstatement premium. L4 remains open.' },
+      { id: 'notify-l4', label: 'Send collection notice to L4 reinsurers', kind: 'operational', allowUnknown: false, entities: ['L4', 'CZ-03'], defaultNote: 'Blocked while L4 is Unknown. No notice without modelled net loss.' },
+      { id: 'model-cz03', label: 'Commission surge model and geocode repair for CZ-03 and CZ-04', kind: 'verification', allowUnknown: true, entities: ['CZ-03', 'L4'], defaultNote: '36 geocodes, 184 EUR m insured. Re-run the tower after verification.' },
+      { id: 'buy-reinstate', label: 'Buy a second reinstatement on L2', kind: 'commercial', allowUnknown: false, entities: ['L2', 'L3', 'RET'], defaultNote: 'Price against the 7.00 EUR m L2 premium. Compare with the 16.76 EUR m already paid.' },
     ],
   },
 };
@@ -455,10 +455,10 @@ const airport = {
     guardrailNote: 'Rehearsal only. No A-CDM, EUROCONTROL, stand-allocation or GSE dispatch write is made. Silent GSE-FUEL-07 and stand G-B02 block automated reassignment or stand offers; a dispatcher radio check or manual stand check is allowed.',
     owners: ['Hub Turnaround Director', 'Ramp Duty Manager', 'De-Icing Coordinator'],
     presets: [
-      { id: 'hold-ctot', label: 'Hold T-417 to CTOT 06:00Z and push at ETOT 06:05Z', kind: 'operational', allowUnknown: false, defaultNote: 'Within −5 to +10 min. Keep catering and baggage on their float.' },
-      { id: 'reassign-fuel', label: 'Reassign the T-438 fuel task to another truck', kind: 'operational', allowUnknown: false, defaultNote: 'Blocked while GSE-FUEL-07 is Unknown; verify first.' },
-      { id: 'verify-gse', label: 'Radio-check GSE-FUEL-07 and manually confirm stand G-B02', kind: 'verification', allowUnknown: true, defaultNote: 'Confirm position, tank level and occupancy before any reassignment or stand offer.' },
-      { id: 'prioritise-deice', label: 'Prioritise DEP-522 on PAD-W1 to keep the holdover margin', kind: 'commercial', allowUnknown: false, defaultNote: 'Margin is 3 min. A respray would lose the CTOT slot.' },
+      { id: 'hold-ctot', label: 'Hold T-417 to CTOT 06:00Z and push at ETOT 06:05Z', kind: 'operational', allowUnknown: false, entities: ['T-417', 'G-A03', 'ARR-731'], defaultNote: 'Within −5 to +10 min. Keep catering and baggage on their float.' },
+      { id: 'reassign-fuel', label: 'Reassign the T-438 fuel task to another truck', kind: 'operational', allowUnknown: false, entities: ['GSE-FUEL-07', 'G-B02'], defaultNote: 'Blocked while GSE-FUEL-07 is Unknown; verify first.' },
+      { id: 'verify-gse', label: 'Radio-check GSE-FUEL-07 and manually confirm stand G-B02', kind: 'verification', allowUnknown: true, entities: ['GSE-FUEL-07', 'G-B02', 'ARR-731'], defaultNote: 'Confirm position, tank level and occupancy before any reassignment or stand offer.' },
+      { id: 'prioritise-deice', label: 'Prioritise DEP-522 on PAD-W1 to keep the holdover margin', kind: 'commercial', allowUnknown: false, entities: ['DEP-522', 'T-417'], defaultNote: 'Margin is 3 min. A respray would lose the CTOT slot.' },
     ],
   },
 };
@@ -475,7 +475,7 @@ const finops = {
   entities: [
     ent('POD-DE01', ['DE01', 'Pool-Interactive-EU'], 'POD-DE01 · Interactive PTU, DE-West', 'alert', 'KV 96% · SM 54%', 'Liquid-cooled H100 pod, HBM 76.8 of 80 GB at 32k context while SM compute is only 54%. KV-cache wall, not compute, limits capacity.'),
     ent('POD-DE02', ['DE02', 'Pool-Batch-Embed'], 'POD-DE02 · Batch embed, DE-West', 'warn', 'KV 78% · spillover PAYG', 'Batch pool, SM 78%, HBM 62.4 of 80 GB. Pinned to DE-West it spills 420M tokens/h at EUR 4.20 per 1M, EUR 1,764/h.'),
-    ent('POD-SE01', ['SE01', 'Pool-Batch-Hydro'], 'POD-SE01 · Reserved PTU, SE-Central', 'ok', 'KV 62% · SM 31%', 'Nordic hydro pod, 28 gCO2/kWh, PUE 1.12. 49.6 of 80 GB HBM at 32k, 520M tokens/h reserved with room for batch.'),
+    ent('POD-SE01', ['SE01', 'Pool-Batch-Hydro'], 'POD-SE01 · Reserved PTU, SE-Central', 'ok', 'KV 62% · SM 31%', 'Swedish hydro pod, 28 gCO2/kWh, PUE 1.12. 49.6 of 80 GB HBM at 32k, 520M tokens/h reserved with room for batch.'),
     ent('POD-NL01', ['NL01', 'Pool-RAG-EU'], 'POD-NL01 · RAG pool, NL-West', 'ok', 'KV 72% · SM 61%', 'Amsterdam edge pod, 57.6 of 80 GB HBM. Balanced compute and memory; no change required.'),
     ent('POD-SE04', ['PDU-SE04', 'SE04', 'Pool-Reserve-SE'], 'POD-SE04 · Reserve pod (PDU silent)', 'unknown', 'Unknown · PDU silent', 'PDU-SE04 Redfish/DCIM silent for more than 90 s. Power, compute and KV-cache are Unknown, excluded from placement, never 0% busy.', true),
   ],
@@ -515,7 +515,7 @@ const finops = {
       rows: [
         ['PDU-DE01-1415', 'POD-DE01', 'Liquid-cooling PDU telemetry', '2026-12-16T14:15:00+01:00', 'Rack power 264.0 kW, coolant supply 32 °C, return 41 °C, RDHx manifold flow steady. PUE 1.34 in DE-West.'],
         ['PDU-DE02-1415', 'POD-DE02', 'Liquid-cooling PDU telemetry', '2026-12-16T14:15:00+01:00', 'Rack power 277.3 kW at SM 78%. Coolant return 43 °C, inside the 45 °C limit.'],
-        ['PDU-SE01-1415', 'POD-SE01', 'Liquid-cooling PDU telemetry', '2026-12-16T14:15:00+01:00', 'Rack power 192.0 kW, PUE 1.12, free cooling from the Nordic loop.'],
+        ['PDU-SE01-1415', 'POD-SE01', 'Liquid-cooling PDU telemetry', '2026-12-16T14:15:00+01:00', 'Rack power 192.0 kW, PUE 1.12, free cooling from the SE-Central hydro loop.'],
         ['PDU-NL01-1415', 'POD-NL01', 'Liquid-cooling PDU telemetry', '2026-12-16T14:15:00+01:00', 'Rack power 210.0 kW, PUE 1.22 in NL-West.'],
         ['PDU-SE04-1400', 'POD-SE04', 'Redfish/DCIM heartbeat', '2026-12-16T14:00:00+01:00', 'Last PDU reading before silence. More than 90 s without a report; power and KV-cache marked Unknown.'],
         ['KV-TRACE-DE01', 'POD-DE01', 'KV-cache occupancy trace', '2026-12-16T14:30:00+01:00', 'Context 64k demands 83.2 GB against 80 GB HBM; paging to host memory starts and TTFT rises.'],
@@ -541,10 +541,10 @@ const finops = {
     guardrailNote: 'Rehearsal only. No quota, scheduler or routing change is applied. Silent POD-SE04 (PDU-SE04) blocks automatic placement and quota release; a technician or DCIM verification is allowed. Interactive traffic stays in the EU residency regions.',
     owners: ['VP AI Platform', 'FinOps Lead', 'Sustainability Controller'],
     presets: [
-      { id: 'shift-se-central', label: 'Shift batch to SE-Central', kind: 'operational', allowUnknown: false, defaultNote: 'Saves EUR 1,428/h and −89.1% kgCO2 against Pin DE-West. Interactive traffic unchanged.' },
-      { id: 'cap-context-32k', label: 'Cap context at 32k on POD-DE01', kind: 'operational', allowUnknown: false, defaultNote: 'Holds KV-cache at 96%, below the 64k wall; review interactive quality.' },
-      { id: 'verify-pdu-se04', label: 'Verify PDU-SE04 and DCIM telemetry for POD-SE04', kind: 'verification', allowUnknown: true, defaultNote: 'Check management card, link and last reading. Do not place work until live.' },
-      { id: 'buy-ptu', label: 'Reserve additional PTU in SE-Central', kind: 'commercial', allowUnknown: false, defaultNote: 'Only after the shift result is measured; compare against EUR 336/h spillover.' },
+      { id: 'shift-se-central', label: 'Shift batch to SE-Central', kind: 'operational', allowUnknown: false, entities: ['POD-DE02', 'POD-SE01', 'POD-SE04'], defaultNote: 'Saves EUR 1,428/h and −89.1% kgCO2 against Pin DE-West. Interactive traffic unchanged.' },
+      { id: 'cap-context-32k', label: 'Cap context at 32k on POD-DE01', kind: 'operational', allowUnknown: false, entities: ['POD-DE01', 'POD-NL01'], defaultNote: 'Holds KV-cache at 96%, below the 64k wall; review interactive quality.' },
+      { id: 'verify-pdu-se04', label: 'Verify PDU-SE04 and DCIM telemetry for POD-SE04', kind: 'verification', allowUnknown: true, entities: ['POD-SE04'], defaultNote: 'Check management card, link and last reading. Do not place work until live.' },
+      { id: 'buy-ptu', label: 'Reserve additional PTU in SE-Central', kind: 'commercial', allowUnknown: false, entities: ['POD-SE01', 'POD-DE02'], defaultNote: 'Only after the shift result is measured; compare against EUR 336/h spillover.' },
     ],
   },
 };

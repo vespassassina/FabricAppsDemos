@@ -282,7 +282,7 @@ test('D60.4: Compact and signed money formatters produce −€72, €4.82 M, �
   assert.doesNotMatch(JSON.stringify(view12), /€-/, 'scenarios.mjs must never format negative EUR as €-');
   const detail12 = pages['12'].detail.run({ rows: recordsFor('12'), hist: [] }, ['Promotion', 'Delivery']);
   assert.doesNotMatch(detail12.svg, /€-/, '12 Detail waterfall SVG must never format negative EUR as €-');
-  assert.match(detail12.svg, /−€72\b/, '12 Detail waterfall SVG must format -72 EUR as −€72');
+  assert.match(detail12.svg, /−€72k\b/, '12 Detail waterfall SVG must format -72,000 EUR as −€72k');
 
   // 01 Executive Twin KPI tiles show compact €4.82 M / −€206 k with exact cents in title tooltip
   const body = installDom();

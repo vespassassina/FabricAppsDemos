@@ -584,6 +584,7 @@ export function mountWorkflowWorkbench(host, {
   replayHost = null,
   content,
   pgHost = null,
+  ogSection = null,
   connectedStreamingTwin = false,
   initialStage = 'observe',
 } = {}) {
@@ -602,6 +603,7 @@ export function mountWorkflowWorkbench(host, {
     tab: 'ledger', // 'ledger' | 'supporting' | 'history'
     filterFocused: false,
     streamOptionId: dossier.streamRehearsal?.options?.[1]?.id ?? dossier.streamRehearsal?.options?.[0]?.id ?? '',
+    rehearseStatus: '',
     queue: readQueue(dossier.id),
     refusalMessage: '',
     exportedMarkdown: '',
@@ -719,9 +721,29 @@ export function mountWorkflowWorkbench(host, {
   );
   stageObserve.append(entityStrip);
 
-  const ogSection = content?.querySelector?.('section.og-section');
-  if (ogSection) {
-    stageObserve.append(ogSection);
+  const resolvedOg = ogSection || content?.querySelector?.('section.og-section') || host?.querySelector?.('section.og-section') || null;
+
+  const liveBannerAnalyze = el('div', {
+    class: 'wf-live-state',
+    'data-wf-live-state': 'true',
+    role: 'status',
+    'aria-live': 'polite',
+  });
+  const liveBannerDecide = el('div', {
+    class: 'wf-live-state',
+    'data-wf-live-state': 'true',
+    role: 'status',
+    'aria-live': 'polite',
+  });
+
+  function syncLiveBanners() {
+    const curEnt = dossier.entities.find(item => item.id === state.entityId) ?? dossier.entities[0];
+    const srOpt = dossier.streamRehearsal?.options?.find(o => o.id === state.streamOptionId);
+    const scenarioLabel = state.rehearseStatus
+      || (srOpt ? `Scenario ${srOpt.label} (${srOpt.deltaText})` : 'Baseline snapshot');
+    const text = `Active focus: ${curEnt?.label ?? state.entityId} · Rehearsed state: ${scenarioLabel}`;
+    liveBannerAnalyze.textContent = text;
+    liveBannerDecide.textContent = text;
   }
 
   // Listen to 3D twin / table clicks inside twinSlot so focus entity stays in lockstep.
@@ -819,9 +841,9 @@ export function mountWorkflowWorkbench(host, {
   const stageAnalyze = el('section', {
     class: 'wf-stage-pane wf-stage-analyze',
     'data-wf-pane': 'analyze',
-  }, chartCard, dossierCard);
+  }, liveBannerAnalyze, chartCard, dossierCard);
 
-  // 4. Stage 3: Rehearse & Stress-Test (Stream counterfactual + Companion / Rehearsal / Studio + Playground)
+  // 4. Stage 3: Rehearse & Stress-Test (Stream counterfactual + Rehearsal / Studio)
   const stageRehearse = el('section', {
     class: 'wf-stage-pane wf-stage-rehearse',
     'data-wf-pane': 'rehearse',
@@ -845,8 +867,10 @@ export function mountWorkflowWorkbench(host, {
         );
         b.addEventListener('click', () => {
           state.streamOptionId = opt.id;
+          state.rehearseStatus = `Rehearsed scenario · ${opt.label} (${opt.deltaText})`;
           renderStreamOpts();
           streamOutcomeText.textContent = `Counterfactual outcome (${opt.label}): ${opt.deltaText}`;
+          syncLiveBanners();
         });
         return b;
       }));
@@ -865,11 +889,10 @@ export function mountWorkflowWorkbench(host, {
     );
   }
 
-  // Host slot where .tw-companion is projected in Stage 3 (while keeping twinSlot intact when All stages or direct tests run)
   const companionProxyNote = el('div', { class: 'wf-rehearse-lead' },
     el('div', {},
       el('span', { class: 'wf-section-kicker' }, 'Interactive scenario & boundary rehearsal'),
-      el('p', { class: 'wf-card-sub' }, 'Adjust domain levers, compare baseline vs scenario measures, and verify MCP / Data Agent responses before staging an operational decision.'),
+      el('p', { class: 'wf-card-sub' }, 'Adjust domain levers and compare baseline vs scenario measures before staging an operational decision.'),
     ),
     (() => {
       const btn = el('button', {
@@ -882,7 +905,52 @@ export function mountWorkflowWorkbench(host, {
     })(),
   );
   stageRehearse.append(companionProxyNote, content);
-  if (pgHost) stageRehearse.append(pgHost);
+
+  function onRehearseControlEvent(ev) {
+    const target = ev?.target;
+    if (!target) return;
+    if (target.getAttribute?.('data-wf-goto')) return;
+    const tag = String(target.tagName ?? '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'SELECT') {
+      const label = target.getAttribute?.('aria-label') || target.getAttribute?.('name') || 'Scenario lever';
+      state.rehearseStatus = `Rehearsed scenario · ${label}: ${target.value}`;
+      syncLiveBanners();
+    } else if (tag === 'BUTTON' && !target.hasAttribute?.('data-wf-stream-opt')) {
+      const txt = String(target.textContent ?? '').trim().slice(0, 72);
+      if (txt) {
+        state.rehearseStatus = `Rehearsed scenario · ${txt}`;
+        syncLiveBanners();
+      }
+    }
+  }
+  stageRehearse.addEventListener('input', onRehearseControlEvent);
+  stageRehearse.addEventListener('change', onRehearseControlEvent);
+  stageRehearse.addEventListener('click', onRehearseControlEvent);
+  for (const ctl of stageRehearse.querySelectorAll?.('input, select, button') ?? []) {
+    if (ctl.hasAttribute?.('data-wf-stream-opt') || ctl.hasAttribute?.('data-wf-goto')) continue;
+    const tag = String(ctl.tagName ?? '').toUpperCase();
+    if (tag === 'INPUT') ctl.addEventListener?.('input', onRehearseControlEvent);
+    if (tag === 'INPUT' || tag === 'SELECT') ctl.addEventListener?.('change', onRehearseControlEvent);
+    if (tag === 'BUTTON') ctl.addEventListener?.('click', onRehearseControlEvent);
+  }
+
+  // Technical Architecture & Agent Drawer (Ontology Graph + MCP / Data Agent Playground, closed by default)
+  let techDrawer = null;
+  if (resolvedOg || pgHost) {
+    const drawerBody = el('div', { class: 'wf-tech-drawer-body' });
+    if (resolvedOg) drawerBody.append(resolvedOg);
+    if (pgHost) drawerBody.append(pgHost);
+    techDrawer = el('details', {
+      class: 'wf-tech-drawer',
+      'data-wf-tech-drawer': 'true',
+    },
+      el('summary', { class: 'wf-tech-drawer-summary' },
+        el('span', { class: 'wf-tech-drawer-title' }, 'Technical Architecture, Ontology & Data Agent Inspector'),
+        el('span', { class: 'wf-tech-drawer-hint' }, 'Expand for schema lineage, DAX / SQL contracts & MCP playground'),
+      ),
+      drawerBody,
+    );
+  }
 
   // 5. Stage 4: Decide & Queue (Session-only Decision Staging + Governance Refusal Guards + .md Brief Export)
   const entitySelect = el('select', { class: 'wf-input', 'data-wf-decide-entity': 'true', 'aria-label': 'Target entity' },
@@ -901,6 +969,20 @@ export function mountWorkflowWorkbench(host, {
     'aria-label': 'Decision rationale and evidence reference',
   });
   noteInput.value = dossier.decisions.presets[0]?.defaultNote ?? '';
+
+  function syncPresetsForEntity(entityId) {
+    const matching = dossier.decisions.presets.filter(
+      p => Array.isArray(p.entities) && p.entities.includes(entityId),
+    );
+    const scoped = matching.length ? matching : dossier.decisions.presets;
+    const prevVal = presetSelect.value;
+    presetSelect.replaceChildren(...scoped.map(p => el('option', { value: p.id }, p.label)));
+    const activePreset = scoped.find(p => p.id === prevVal) ?? scoped[0];
+    if (activePreset) {
+      presetSelect.value = activePreset.id;
+      noteInput.value = activePreset.defaultNote ?? '';
+    }
+  }
 
   entitySelect.addEventListener('change', () => {
     state.refusalMessage = '';
@@ -1027,6 +1109,7 @@ export function mountWorkflowWorkbench(host, {
     class: 'wf-stage-pane wf-stage-decide',
     'data-wf-pane': 'decide',
   },
+    liveBannerDecide,
     el('article', { class: 'wf-card wf-decide-card' },
       el('header', { class: 'wf-card-head' },
         el('span', { class: 'wf-section-kicker' }, 'Session-only decision & action queue (zero Fabric operational writes)'),
@@ -1210,19 +1293,7 @@ export function mountWorkflowWorkbench(host, {
       btn.setAttribute('aria-selected', String(active));
     });
 
-    // When entering Stage 3 (rehearse) in guided mode, move .tw-companion into stageRehearse if present;
-    // when returning to Stage 1 or All stages, restore .tw-companion inside .tw-root so twin layout stays canonical.
-    const twRoot = twinSlot.querySelector?.('.tw-root');
-    const twCompanion = (twRoot?.querySelector?.('.tw-companion')) || stageRehearse.querySelector?.('.tw-companion');
-    if (twCompanion && twRoot && dossier.id !== '03') {
-      if (state.mode === 'guided' && state.stage === 'rehearse') {
-        if (twCompanion.parentNode !== stageRehearse) {
-          stageRehearse.insertBefore(twCompanion, content);
-        }
-      } else if (twCompanion.parentNode !== twRoot) {
-        twRoot.append(twCompanion);
-      }
-    }
+    syncLiveBanners();
 
     const showAll = state.mode === 'all';
     stageObserve.hidden = !showAll && state.stage !== 'observe';
@@ -1246,6 +1317,7 @@ export function mountWorkflowWorkbench(host, {
         }
       }
     }
+    syncPresetsForEntity(state.entityId);
     syncRail();
     renderChartSection();
     renderDossierTable();
@@ -1255,6 +1327,10 @@ export function mountWorkflowWorkbench(host, {
     if (!STAGE_IDS.includes(stageId)) return;
     state.stage = stageId;
     if (state.mode === 'all') state.mode = 'guided';
+    if (stageId === 'decide') {
+      state.queue = readQueue(dossier.id);
+      renderQueueSection();
+    }
     syncRail();
     if (syncRca) syncRcaIfPresent(stageId);
   }
@@ -1264,12 +1340,14 @@ export function mountWorkflowWorkbench(host, {
     syncRail();
   });
 
+  syncPresetsForEntity(state.entityId);
   renderChartSection();
   renderDossierTable();
   renderQueueSection();
   syncRail();
 
   shell.append(rail, stageObserve, stageAnalyze, stageRehearse, stageDecide);
+  if (techDrawer) shell.append(techDrawer);
   host.append(shell);
 
   return {

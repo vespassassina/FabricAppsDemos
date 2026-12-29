@@ -20,17 +20,31 @@ const title = text => node('h3', '', text);
 const text = value => node('p', '', value);
 const alert = value => node('strong', 'rh-warning', value);
 
-// Workflow rail: stages before `active` are done, `active` is current, `doneAll` completes the last stage too.
+// Compact progress indicator replacing a duplicate multi-item stepper rail.
 function stepper(label, stages, active, doneAll = false) {
-  const rail = node('ol', 'rh-stepper');
+  const clamped = Math.max(0, Math.min(stages.length - 1, active));
+  const currentName = String(stages[clamped] ?? '').replace(/^\d+\.\s*/, '');
+  const rail = node('div', 'rh-stepper rh-progress-compact',
+    node('strong', 'rh-progress-step', doneAll ? `Completed ${stages.length} of ${stages.length}` : `Step ${clamped + 1} of ${stages.length}`),
+    node('span', 'rh-progress-name', ` · ${currentName}`),
+  );
+  rail.setAttribute('role', 'status');
   rail.setAttribute('aria-label', label);
-  stages.forEach((name, i) => {
-    const done = i < active || (doneAll && i === active);
-    const item = node('li', done ? 'is-done' : i === active ? 'is-active' : '', name);
-    if (i === active && !done) item.setAttribute('aria-current', 'step');
-    rail.append(item);
-  });
+  rail.setAttribute('data-rh-progress', 'compact');
   return rail;
+}
+
+function stageToWorkflowQueue(expId, entry) {
+  try {
+    const qKey = `fad.wfQueue.v16.${expId}`;
+    const raw = sessionStorage.getItem(qKey);
+    const existing = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(existing) ? existing : [];
+    const filtered = list.filter(item => item && item.uid !== entry.uid);
+    sessionStorage.setItem(qKey, JSON.stringify([entry, ...filtered].slice(0, 24)));
+  } catch {
+    // Ignore storage quota / sandbox restrictions.
+  }
 }
 const partsStages = ['1. Fault Spec', '2. Candidate Match', '3. Stock & Lead Check', '4. Dry-Run Diff', '5. Rehearsal Staged'];
 const boardStages = ['1. Triage WIP Lanes', '2. Dry-Run Rebalance', '3. Handover Logged'];
@@ -163,13 +177,14 @@ export function mountRehearsal(root, id, facts, connected = false) {
   function dialog(name, trigger, ...content) {
     const sheet = node('dialog', 'rh-sheet', title(name), ...content);
     sheet.setAttribute('aria-label', name);
-    sheet.append(button('Cancel', () => sheet.close()));
+    sheet.append(button('Cancel', () => (sheet.close ? sheet.close() : sheet.remove())));
     sheet.onclose = () => {
       sheet.remove();
       trigger.focus();
     };
     body.append(sheet);
-    sheet.showModal();
+    if (typeof sheet.showModal === 'function') sheet.showModal();
+    else sheet.setAttribute('open', '');
   }
 
   function render() {
@@ -273,9 +288,21 @@ export function mountRehearsal(root, id, facts, connected = false) {
       const version = s.version === 2 ? next : s.version;
       evidence.append(button(s.selected ? 'BR-351 selected' : 'Select BR-351',
         () => commit('', { selected: true }), requester && !s.selected),
-      button(buy ? 'Review proposal' : 'Use local stock', () =>
+      button(buy ? 'Review proposal' : 'Use local stock', () => {
+        stageToWorkflowQueue('14', {
+          uid: 'DEC-14-R104',
+          timestamp: '2026-12-17 10:00 CET',
+          entityId: 'BR-351',
+          entityLabel: 'BR-351 · Approved bearing (35 mm · 2RS)',
+          actionLabel: buy ? `Stage purchase requisition (${buy} EA to buy · ${price(s.saved)})` : `Issue ${s.saved} EA from S-21 local stock`,
+          kind: 'rehearsal',
+          owner: s.role,
+          note: `NW01 / R-104 v${version} · Line 4 Pump P-04`,
+          status: 'Staged',
+        });
         commit(`Proposed v${version} · BR-351 · ${buy} to buy · ${price(s.saved)}`,
-          { version, stage: buy ? 'Review' : 'Stock proposal' }), requester && s.selected, true));
+          { version, stage: buy ? 'Review' : 'Stock proposal' });
+      }, requester && s.selected, true));
       if (!requester) evidence.append(alert('Switch to Requester to choose a part.'));
     } else if (s.stage === 'Stock proposal') {
       evidence.append(text('Stock proposal only. Nothing reserved. No PR.'));
@@ -394,6 +421,17 @@ export function mountRehearsal(root, id, facts, connected = false) {
             minutes, note, button('Create action', () => {
               if (!/^(?:[0-9]|[1-5][0-9]|60)?$/.test(s.minutes)) return invalid(minutes, 'Enter 0 to 60 minutes.');
               if (s.reason === 'Other' && !s.note.trim()) return invalid(note, 'Enter a reason.');
+              stageToWorkflowQueue('15', {
+                uid: 'DEC-15-K104',
+                timestamp: '2026-12-17 13:10 CET',
+                entityId: 'K-104',
+                entityLabel: `K-104 · 09:00 Packaging gap (${s.reason})`,
+                actionLabel: 'Create & stage K-104 containment card for Shift B handover',
+                kind: 'operational',
+                owner: s.role,
+                note: `${s.reason}${s.minutes ? ` (${s.minutes} min)` : ''} · ${s.note}`,
+                status: 'Staged',
+              });
               move(`K-104 created · ${s.reason} · ${s.note}`, { created: true }, 'New');
             }, s.role === 'Operator', true));
           if (s.role !== 'Operator') content.push(alert('Switch to Operator to create.'));

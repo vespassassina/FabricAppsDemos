@@ -84,50 +84,53 @@ def _day(base, n):
     return (base + dt.timedelta(days=n)).isoformat()
 
 
+SCALE = 100
+
+
 def _onhand(p):
-    return 40 if p == REF else 8 if p == CART else 20 + _h("oh", p) % 60
+    return (40 if p == REF else 8 if p == CART else 20 + _h("oh", p) % 60) * SCALE
 
 
 def _unserv(p):
-    return 5 if p == REF else 2 if p == CART else _h("us", p) % 7
+    return (5 if p == REF else 2 if p == CART else _h("us", p) % 7) * SCALE
 
 
 def _resv(p):
-    return 12 if p == REF else 6 if p == CART else _h("rv", p) % 9
+    return (12 if p == REF else 6 if p == CART else _h("rv", p) % 9) * SCALE
 
 
 def _hist(p, k):
-    return 2 if p == REF else 1 + _h("ra", p) % 3 + _h("rk", p, k) % 2
+    return (2 if p == REF else 1 + _h("ra", p) % 3 + _h("rk", p, k) % 2) * SCALE
 
 
 def _plan(p, k):
     """Planned requirement for horizon day k (0-13); None where the demand plan has a gap."""
     if p in BLOCKED and 5 <= k <= 7:
         return None
-    return 2 if p == REF else 1 + _h("rf", p) % 4 + _h("rp", p, k) % 2
+    return (2 if p == REF else 1 + _h("rf", p) % 4 + _h("rp", p, k) % 2) * SCALE
 
 
 @functools.lru_cache(maxsize=None)
 def _tranches():
     """[(key, pair, expectedday, qty, status, acceptedqty, rejectedqty, acceptanceday, state)]"""
-    out = [("TRN-REF", REF, "2026-12-06", 7, "in_transit", 0, 0, None, "not_received"),
-           ("TRN-CART", CART, "2026-11-29", 6, "arrived", 0, 0, None, "pending")]
+    out = [("TRN-REF", REF, "2026-12-06", 7 * SCALE, "in_transit", 0, 0, None, "not_received"),
+           ("TRN-CART", CART, "2026-11-29", 6 * SCALE, "arrived", 0, 0, None, "pending")]
     for n, p in enumerate(BLOCKED):
-        out.append((f"TRN-BLK-{n + 1}", p, "2026-12-05", 2 * _pack(p[1]), "in_transit", 0, 0, None, "not_received"))
+        out.append((f"TRN-BLK-{n + 1}", p, "2026-12-05", 2 * _pack(p[1]) * SCALE, "in_transit", 0, 0, None, "not_received"))
     for p in _pairs():
         if p in (REF, CART) or p in BLOCKED:
             continue
         d, i = p
         pack = _pack(i)
         if _h("ft", p) % 5 == 0:
-            out.append((f"TRN-F-{d}-{i:03d}", p, _day(FUTURE0, 1 + _h("fd", p) % 10), pack * (1 + _h("fq", p) % 6),
+            out.append((f"TRN-F-{d}-{i:03d}", p, _day(FUTURE0, 1 + _h("fd", p) % 10), pack * (1 + _h("fq", p) % 6) * SCALE,
                         "in_transit" if _h("fs", p) % 2 else "planned", 0, 0, None, "not_received"))
         if _h("ar", p) % 23 == 0:
-            out.append((f"TRN-A-{d}-{i:03d}", p, "2026-11-30", pack * (1 + _h("aq", p) % 3), "arrived", 0, 0, None,
+            out.append((f"TRN-A-{d}-{i:03d}", p, "2026-11-30", pack * (1 + _h("aq", p) % 3) * SCALE, "arrived", 0, 0, None,
                         "pending"))
         if _h("hs", p) % 3 == 0:
-            qty = pack * (1 + _h("hq", p) % 4)
-            rej = 1 if qty >= 2 and _h("pr", p) % 5 == 0 else 0
+            qty = pack * (1 + _h("hq", p) % 4) * SCALE
+            rej = SCALE if qty >= 2 * SCALE and _h("pr", p) % 5 == 0 else 0
             day = _day(FIRST, 3 + _h("hd", p) % 52)
             out.append((f"TRN-H-{d}-{i:03d}", p, day, qty, "accepted", qty - rej, rej, day,
                         "partial" if rej else "accepted"))
@@ -193,7 +196,7 @@ def _reservation_rows():
     for p in _pairs():
         n = _resv(p)
         if n:
-            parts = [8, 4] if p == REF else [n]
+            parts = [8 * SCALE, 4 * SCALE] if p == REF else [n]
             for j, q in enumerate(parts):
                 yield (f"RSV-{p[0]}-{p[1]:03d}-{j + 1}", _dk(p[0]), _ik(p[1]), q,
                        _day(FUTURE0, _h("rn", p, j) % 5), "Booked for housekeeping rounds")

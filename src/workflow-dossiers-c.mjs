@@ -84,10 +84,10 @@ export const WORKFLOW_DOSSIERS_C = Object.freeze({
       guardrailNote: 'S-403 has no ETA. Operational re-plans are blocked until a carrier ETA is received; only verification is allowed.',
       owners: ['VP Supply Chain', 'Hub Operations Manager', 'Customs Broker Lead'],
       presets: [
-        { id: 'replan-berth', label: 'Re-plan Rotterdam berth window', kind: 'operational', allowUnknown: false, defaultNote: 'Move S-404 to the 2026-12-15T06:00+01:00 berth window.' },
-        { id: 'expedite-customs', label: 'Expedite customs for S-406', kind: 'operational', allowUnknown: false, defaultNote: 'Broker to resubmit origin certificate today.' },
-        { id: 'notify-customers', label: 'Notify affected customers', kind: 'commercial', allowUnknown: false, defaultNote: 'Send revised ETAs for S-401 and S-404 only.' },
-        { id: 'request-eta', label: 'Request carrier ETA for S-403', kind: 'verification', allowUnknown: true, defaultNote: 'Ask the carrier for a confirmed ETA and last port call.' }
+        { id: 'replan-berth', label: 'Re-plan Rotterdam berth window', kind: 'operational', allowUnknown: false, entities: ['S-404', 'RTM-HUB', 'S-403'], defaultNote: 'Move S-404 to the 2026-12-15T06:00+01:00 berth window.' },
+        { id: 'expedite-customs', label: 'Expedite customs for S-406', kind: 'operational', allowUnknown: false, entities: ['S-406', 'RTM-HUB'], defaultNote: 'Broker to resubmit origin certificate today.' },
+        { id: 'notify-customers', label: 'Notify affected customers', kind: 'commercial', allowUnknown: false, entities: ['S-401', 'S-402', 'S-404', 'S-405'], defaultNote: 'Send revised ETAs for S-401 and S-404 only.' },
+        { id: 'request-eta', label: 'Request carrier ETA for S-403', kind: 'verification', allowUnknown: true, entities: ['S-403', 'RTM-HUB'], defaultNote: 'Ask the carrier for a confirmed ETA and last port call.' }
       ]
     }
   },
@@ -95,83 +95,71 @@ export const WORKFLOW_DOSSIERS_C = Object.freeze({
   '07': {
     id: '07',
     persona: 'Head of AI Risk',
-    mission: 'Separate real population mix shift from within-grade drift in the credit and risk model fleet, and promote a challenger only once outcome labels are mature enough.',
-    stageLabels: ['1 · Fleet health', '2 · Drift split', '3 · Label maturity', '4 · Champion decision'],
-    defaultEntity: 'CR-PD-02',
+    mission: 'Separate pooled grade-mix shift on Sorter v3 from real within-grade drift on Yield v5, and block Vision v2 promotion while 20% of inspection outcomes are still awaiting labels.',
+    stageLabels: ['1 · Fleet health', '2 · Mix shift vs drift', '3 · Label maturity', '4 · Champion decision'],
+    defaultEntity: 'SRT-V3',
     entities: [
-      e('CR-PD-01', ['PD retail', 'champion'], 'CR-PD-01 Retail PD champion', 'ok', 'PSI 0.04', 'Stable. Two-bin PSI shows no mix shift; label maturity 92%.'),
-      e('CR-PD-02', ['PD retail challenger', 'challenger'], 'CR-PD-02 Retail PD challenger', 'warn', 'Label 64%', 'Better ranking in shadow, but only 64% of outcomes are matured. Below the 80% gate.'),
-      e('CR-LGD-01', ['LGD secured'], 'CR-LGD-01 Secured LGD', 'warn', 'Mix shift', 'PSI 0.19 from a shift in grade mix, not from within-grade drift.'),
-      e('CR-EAD-01', ['EAD cards'], 'CR-EAD-01 Card EAD', 'alert', 'Drift', 'Within-grade drift in grades C and D; mix is stable. Recalibrate.'),
-      e('RK-FRD-01', ['fraud score'], 'RK-FRD-01 Fraud score', 'ok', 'PSI 0.06', 'Stable across both bins.'),
-      e('RK-AML-01', ['AML alert'], 'RK-AML-01 AML alert ranker', 'unknown', 'Labels pending', 'Investigator outcomes arrive 90 days late; maturity cannot be measured yet.', true)
+      e('SRT-V3', ['Sorter v3', 'sorter pooled'], 'Sorter v3 (All grades)', 'warn', 'TVD 0.30 · Mix shift', 'Pooled TVD reads 0.30 because inbound lot mix moved from Grade A to Grade B; within-grade TVD stays 0.02 and 0.04.'),
+      e('SRT-V3-A', ['Sorter Grade A', 'Grade A'], 'Sorter v3 · Grade A slice', 'ok', 'TVD 0.02 · Mature', 'Grade A within-slice TVD is 0.02 with 100% matured inspection labels. Safe to promote within grade.'),
+      e('YLD-V5', ['Yield v5', 'yield model'], 'Yield v5 (Within-grade drift)', 'alert', 'TVD 0.24 · Drift', 'True within-grade score drift across both Grade A (0.24) and Grade B (0.22) despite 96% matured labels. Needs recalibration.'),
+      e('VIS-V2', ['Vision v2', 'vision inspection'], 'Vision v2 (Awaiting labels)', 'unknown', 'Coverage 72% · Hold', 'Only 72% of optical defect labels have matured against the 80% promotion gate; awaiting-label items are never counted as errors.', true),
+      e('LBL-QA', ['Label audit queue', 'delayed labels'], 'Optical QA label queue', 'warn', '28% pending', 'Lab verification queue holds 28% of Vision v2 frames awaiting destructive confirmation.')
     ],
     chart: {
       archetype: 'bars',
-      title: 'Label maturity by model',
-      subtitle: 'Share of delayed outcomes observed. Promotion needs 80% or more.',
+      title: 'Label maturity coverage by production ML variant',
+      subtitle: 'Share of inspection outcomes with verified ground-truth labels. Promotion requires at least 80%.',
       unit: '% matured',
       target: { value: 80, label: '80% maturity gate' },
       items: [
-        { entityId: 'CR-PD-01', label: 'CR-PD-01 champion', baseline: 90, actual: 92, display: '92%', status: 'ok' },
-        { entityId: 'CR-PD-02', label: 'CR-PD-02 challenger', baseline: 80, actual: 64, display: '64%', status: 'warn' },
-        { entityId: 'CR-LGD-01', label: 'CR-LGD-01', baseline: 80, actual: 83, display: '83%', status: 'ok' },
-        { entityId: 'CR-EAD-01', label: 'CR-EAD-01', baseline: 80, actual: 78, display: '78%', status: 'warn' },
-        { entityId: 'RK-FRD-01', label: 'RK-FRD-01', baseline: 80, actual: 95, display: '95%', status: 'ok' },
-        { entityId: 'RK-AML-01', label: 'RK-AML-01', baseline: 80, actual: null, display: 'Unknown', status: 'unknown' }
+        { entityId: 'SRT-V3', label: 'Sorter v3 (pooled)', baseline: 80, actual: 95, display: '95%', status: 'ok' },
+        { entityId: 'SRT-V3-A', label: 'Sorter v3 · Grade A', baseline: 80, actual: 100, display: '100%', status: 'ok' },
+        { entityId: 'YLD-V5', label: 'Yield v5', baseline: 80, actual: 96, display: '96% (drifted)', status: 'alert' },
+        { entityId: 'VIS-V2', label: 'Vision v2', baseline: 80, actual: 72, display: '72% (< 80% gate)', status: 'unknown' },
+        { entityId: 'LBL-QA', label: 'QA label backlog', baseline: 80, actual: null, display: 'Unknown (awaiting lab)', status: 'unknown' }
       ]
     },
     dossier: {
       ledger: {
-        caption: 'Drift ledger. Mix shift is the two-bin PSI; within-grade drift is the residual.',
-        columns: ['Model', 'Mix-shift PSI', 'Within-grade drift', 'Label maturity (%)', 'Gate (80%)', 'Role'],
+        caption: 'Production ML drift and label-maturity ledger. Pooled TVD is separated from within-grade TVD.',
+        columns: ['Variant', 'Pooled TVD', 'Within-grade TVD', 'Label coverage (%)', 'Gate (80%)', 'Verdict'],
         rows: [
-          ['CR-PD-01', 0.04, 0.02, 92, 'Pass', 'Champion'],
-          ['CR-PD-02', 0.05, 0.03, 64, 'Fail', 'Challenger'],
-          ['CR-LGD-01', 0.19, 0.03, 83, 'Pass', 'Champion'],
-          ['CR-EAD-01', 0.04, 0.17, 78, 'Fail', 'Champion'],
-          ['RK-FRD-01', 0.06, 0.02, 95, 'Pass', 'Champion'],
-          ['RK-AML-01', 0.07, null, null, 'Unknown', 'Champion'],
-          ['CR-PD-02', 0.05, 0.03, 71, 'Fail', 'Projected 2027-01-15'],
-          ['CR-PD-02', 0.05, 0.03, 80, 'Pass', 'Projected 2027-02-12']
+          ['SRT-V3', 0.30, 0.03, 95, 'Pass', 'Hold pooled · Reweight grade mix'],
+          ['SRT-V3-A', 0.02, 0.02, 100, 'Pass', 'Promote within Grade A / B'],
+          ['YLD-V5', 0.23, 0.24, 96, 'Pass', 'Recalibrate within-grade drift'],
+          ['VIS-V2', 0.16, null, 72, 'Fail', 'Insufficient coverage (< 80%)'],
+          ['LBL-QA', null, null, null, 'Unknown', 'Awaiting lab ground truth']
         ]
       },
       supporting: {
-        caption: 'Model cards, audits and monitoring records.',
+        caption: 'Model cards, stratified TVD splits and QA label-lag logs.',
         columns: SUP_COLS,
         rows: [
-          ['MC-PD-01', 'CR-PD-01', 'Model card', '2026-11-30T10:00+01:00', 'Logistic scorecard v4, trained on 2023-2025 vintages.'],
-          ['MC-PD-02', 'CR-PD-02', 'Model card', '2026-12-02T11:30+01:00', 'Gradient boosted challenger, 38 features, monotone constraints.'],
-          ['LLA-1207', 'CR-PD-02', 'Label-lag audit', '2026-12-07T09:00+01:00', 'Median default observation lag 11 months; 64% matured.'],
-          ['PSI-1214', 'CR-LGD-01', 'PSI report', '2026-12-14T06:30+01:00', 'Grade mix moved 6 points toward grade D; PSI 0.19.'],
-          ['PSI-1215', 'CR-EAD-01', 'PSI report', '2026-12-14T06:35+01:00', 'Mix stable, within-grade utilisation up 9 points in C and D.'],
-          ['VAL-0991', 'CR-PD-01', 'Validation memo', '2026-10-15T14:00+01:00', 'Independent validation passed; Gini 0.62.'],
-          ['LLA-1208', 'RK-AML-01', 'Label-lag audit', '2026-12-08T09:20+01:00', 'Investigation outcomes arrive after 90 days; no maturity estimate.'],
-          ['CH-0031', 'CR-PD-02', 'Challenger plan', '2026-12-09T15:00+01:00', 'Shadow run 2026-10-01 to 2026-12-31, 41,200 accounts.'],
-          ['INC-0442', 'RK-FRD-01', 'Monitoring note', '2026-12-12T08:10+01:00', 'Alert thresholds unchanged since 2026-09-01.']
+          ['MC-SRT-03', 'SRT-V3', 'Model card', '2026-12-01T10:00+01:00', 'Sorter v3 optical classifier, stratified across Grade A and Grade B feedstock.'],
+          ['TVD-SRT-1214', 'SRT-V3-A', 'Stratified TVD audit', '2026-12-14T06:30+01:00', 'Pooled TVD 0.30 collapses to 0.02 (Grade A) and 0.04 (Grade B) once lot mix is held constant.'],
+          ['TVD-YLD-1214', 'YLD-V5', 'Stratified TVD audit', '2026-12-14T06:35+01:00', 'Yield v5 drifts inside both grades (0.24 and 0.22) after upstream moisture change.'],
+          ['LLA-VIS-02', 'VIS-V2', 'Label-lag audit', '2026-12-14T08:00+01:00', '72% of frames verified; 28% awaiting QA bench confirmation and excluded from error rate.'],
+          ['QA-BENCH-09', 'LBL-QA', 'QA lab backlog', '2026-12-14T09:15+01:00', 'Batch of 140 retained samples scheduled for metallography review by 2026-12-16.']
         ]
       },
       history: {
-        caption: 'Prior promotion and drift cases.',
+        caption: 'Prior model governance and promotion reviews.',
         columns: HIS_COLS,
         rows: [
-          ['MR-301', 'CR-PD-01', '2026-03-10', 'Promoted at 85% maturity, stable.', 'The 80% gate protected against early noise.'],
-          ['MR-302', 'CR-LGD-01', '2026-05-22', 'Recalibrated after mix shift; no effect.', 'Mix shift needs reweighting, not retraining.'],
-          ['MR-303', 'CR-EAD-01', '2026-07-08', 'Drift ignored for one quarter.', 'Within-grade drift needs recalibration.'],
-          ['MR-304', 'RK-FRD-01', '2026-08-19', 'Threshold tuned, alerts down 12%.', 'Check label lag before tuning.'],
-          ['MR-305', 'CR-PD-02', '2026-09-30', 'Early promotion request declined at 52%.', 'Wait for the maturity gate.'],
-          ['MR-306', 'RK-AML-01', '2026-11-12', 'Proxy labels rejected by audit.', 'Do not substitute proxy labels.']
+          ['ML-301', 'SRT-V3', '2026-05-22', 'Retrained unnecessarily on supplier grade-mix shift.', 'Stratify by grade before triggering retraining.'],
+          ['ML-302', 'YLD-V5', '2026-07-08', 'Within-grade drift left uncalibrated for two weeks.', 'Recalibrate when within-grade TVD crosses 0.20.'],
+          ['ML-303', 'VIS-V2', '2026-09-30', 'Unlabelled frames treated as pass inflated precision.', 'Never count awaiting-label items as pass or error.'],
+          ['ML-304', 'LBL-QA', '2026-11-12', 'Expedited QA bench cleared promotion gate in 36 h.', 'Verify pending labels before challenger sign-off.']
         ]
       }
     },
     decisions: {
-      guardrailNote: 'A challenger cannot be promoted below 80% label maturity. Models with unknown maturity only allow a verification action.',
-      owners: ['Head of AI Risk', 'Model Validation Lead', 'Credit Risk Owner'],
+      guardrailNote: 'Variants below 80% label coverage (Vision v2) block operational promotion; only label verification is permitted.',
+      owners: ['Head of AI Risk', 'Model Validation Lead', 'Plant Quality Lead'],
       presets: [
-        { id: 'promote-challenger', label: 'Promote challenger CR-PD-02', kind: 'operational', allowUnknown: false, defaultNote: 'Promote only when maturity is at least 80%.' },
-        { id: 'recalibrate', label: 'Recalibrate CR-EAD-01', kind: 'operational', allowUnknown: false, defaultNote: 'Recalibrate grades C and D.' },
-        { id: 'reweight-mix', label: 'Reweight CR-LGD-01 for mix shift', kind: 'operational', allowUnknown: false, defaultNote: 'Reweight to the current grade mix.' },
-        { id: 'audit-labels', label: 'Audit label feed for RK-AML-01', kind: 'verification', allowUnknown: true, defaultNote: 'Request outcome feed status from investigations.' }
+        { id: 'promote-sorter-grade', label: 'Promote Sorter v3 with grade-stratified priors', kind: 'operational', allowUnknown: false, entities: ['SRT-V3', 'SRT-V3-A', 'VIS-V2'], defaultNote: 'Reweight prior mix for Grade A and Grade B without retraining.' },
+        { id: 'recalibrate-yield', label: 'Schedule Yield v5 within-grade recalibration', kind: 'operational', allowUnknown: false, entities: ['YLD-V5'], defaultNote: 'Recalibrate Grade A and Grade B moisture curves on verified labels.' },
+        { id: 'expedite-vision-labels', label: 'Expedite QA ground-truth labels for Vision v2', kind: 'verification', allowUnknown: true, entities: ['VIS-V2', 'LBL-QA'], defaultNote: 'Clear QA bench backlog to lift Vision v2 coverage above 80%.' }
       ]
     }
   },
@@ -179,81 +167,72 @@ export const WORKFLOW_DOSSIERS_C = Object.freeze({
   '10': {
     id: '10',
     persona: 'Chief Operating Officer',
-    mission: 'Turn the physical bed count into usable beds ward by ward, and reduce ED boarding without trusting wards whose census is incomplete.',
-    stageLabels: ['1 · Census', '2 · Staffing and blocks', '3 · ED boarding', '4 · Flow decision'],
-    defaultEntity: 'ED',
+    mission: 'Reconcile 83 staffed beds minus 6 blocked into 77 usable beds at 08:00 (64 occupied, 83.1%), and withhold campus-wide occupancy at 09:00 while North ward census is silent.',
+    stageLabels: ['1 · Ward census', '2 · Staffed vs usable', '3 · Silent feed gate', '4 · Flow decision'],
+    defaultEntity: 'W-NORTH',
     entities: [
-      e('ED', ['emergency', 'boarding'], 'Emergency Department', 'alert', '7 boarding', 'Seven patients boarding; median wait 4.6 h for a ward bed.'),
-      e('W-MED', ['medical ward'], 'Medical Ward A', 'warn', '4 usable', '32 physical, 28 staffed, 6 blocked, 22 free to use after isolation holds.'),
-      e('W-SURG', ['surgical ward'], 'Surgical Ward B', 'ok', '9 usable', '28 physical, 28 staffed, 2 blocked.'),
-      e('W-ICU', ['intensive care'], 'Intensive Care', 'warn', '1 usable', '12 physical, 10 staffed, 1 blocked.'),
-      e('W-CARD', ['cardiology'], 'Cardiology Ward C', 'ok', '3 usable', '20 physical, 18 staffed, 2 blocked.'),
-      e('W-GER', ['geriatric', 'ward G'], 'Geriatric Ward G', 'unknown', 'Census silent', 'No census feed since 2026-12-14T06:00+01:00. Usable beds are not shown.', true)
+      e('W-NORTH', ['North ward', 'North'], 'North Ward (09:00 census silent)', 'unknown', 'Missing census at 09:00', 'Reported 22 staffed, 2 blocked, 20 usable, 17 occupied at 08:00; census interface silent at 09:00, blocking campus-wide roll-up.', true),
+      e('W-SOUTH', ['South ward', 'South'], 'South Ward', 'warn', '18 / 21 usable', '23 staffed, 2 blocked for isolation, 21 usable, 18 occupied (85.7%) across both cuts.'),
+      e('W-EAST', ['East ward', 'East'], 'East Ward', 'ok', '14 / 18 usable', '19 staffed, 1 blocked for terminal clean, 18 usable, 14 occupied (77.8%) with 4 usable beds free.'),
+      e('W-WEST', ['West ward', 'West'], 'West Ward', 'alert', '15 / 18 usable', '19 staffed, 1 blocked, 18 usable, 15 occupied (83.3%) with surgical admissions queued.'),
+      e('ED-FLOW', ['ED', 'Emergency boarding'], 'ED Admissions Queue', 'alert', '6 awaiting bed', 'Six admitted patients awaiting transfer onto East and South usable beds.')
     ],
     chart: {
       archetype: 'waterfall',
-      title: 'Bed census: Physical → Staffed → Blocked → Usable',
-      subtitle: 'Hospital total for wards with complete census. Geriatric Ward G is excluded.',
+      title: '08:00 campus bed waterfall: Staffed → Blocked → Usable → Occupied',
+      subtitle: 'Complete 4-ward 08:00 snapshot (83 staffed, 6 blocked, 77 usable, 64 occupied = 83.1%). Physical bed count is not in snapshot and never invented; 09:00 campus total is withheld.',
       unit: 'beds',
       items: [
-        { entityId: 'W-MED', label: 'Physical beds', delta: 92, cumulative: 92, kind: 'start', display: '92' },
-        { entityId: 'W-SURG', label: 'Unstaffed', delta: -8, cumulative: 84, kind: 'neg', display: '−8' },
-        { entityId: 'W-ICU', label: 'Staffed beds', delta: 0, cumulative: 84, kind: 'total', display: '84' },
-        { entityId: 'W-MED', label: 'Blocked (isolation, cleaning)', delta: -11, cumulative: 73, kind: 'neg', display: '−11' },
-        { entityId: 'W-CARD', label: 'Usable beds', delta: 0, cumulative: 73, kind: 'total', display: '73' }
+        { entityId: 'W-SOUTH', label: 'Staffed beds (08:00)', delta: 83, cumulative: 83, kind: 'start', display: '83' },
+        { entityId: 'W-SOUTH', label: 'Blocked (isolation / clean)', delta: -6, cumulative: 77, kind: 'neg', display: '−6' },
+        { entityId: 'W-EAST', label: 'Usable beds', delta: 0, cumulative: 77, kind: 'total', display: '77' },
+        { entityId: 'W-WEST', label: 'Occupied beds', delta: -64, cumulative: 13, kind: 'neg', display: '−64' },
+        { entityId: 'ED-FLOW', label: 'Free usable beds (08:00)', delta: 0, cumulative: 13, kind: 'total', display: '13 free' }
       ]
     },
     dossier: {
       ledger: {
-        caption: 'Ward census ledger. Hatched means the census is Unknown.',
-        columns: ['Ward', 'Physical', 'Staffed', 'Blocked', 'Usable', 'Occupied'],
+        caption: 'Ward census ledger across 08:00 and 09:00 cuts. Physical count is Unknown (absent from snapshot); North is silent at 09:00.',
+        columns: ['Ward · Cut', 'Physical', 'Staffed', 'Blocked', 'Usable', 'Occupied'],
         rows: [
-          ['W-MED', 32, 28, 6, 22, 21],
-          ['W-SURG', 28, 28, 2, 26, 17],
-          ['W-ICU', 12, 10, 1, 9, 8],
-          ['W-CARD', 20, 18, 2, 16, 13],
-          ['W-GER', 24, null, null, null, null],
-          ['ED', 18, 18, 0, 18, 25],
-          ['Total (complete wards)', 92, 84, 11, 73, 59],
-          ['Free usable beds', null, null, null, 14, null]
+          ['W-NORTH · 08:00', null, 22, 2, 20, 17],
+          ['W-SOUTH · 08:00', null, 23, 2, 21, 18],
+          ['W-EAST · 08:00', null, 19, 1, 18, 14],
+          ['W-WEST · 08:00', null, 19, 1, 18, 15],
+          ['Campus · 08:00 (4/4 wards)', null, 83, 6, 77, 64],
+          ['W-NORTH · 09:00 (silent)', null, null, null, null, null],
+          ['Campus · 09:00 (withheld 3/4)', null, null, null, null, null]
         ]
       },
       supporting: {
-        caption: 'Rosters, holds and flow records.',
+        caption: 'Shift rosters, isolation holds and HL7 ADT census logs.',
         columns: SUP_COLS,
         rows: [
-          ['ROS-1214-N', 'W-MED', 'Nurse shift roster', '2026-12-14T07:00+01:00', '5 nurses on shift against 7 planned; 4 beds unstaffed.'],
-          ['ISO-0871', 'W-MED', 'Isolation hold', '2026-12-14T05:40+01:00', '3 beds blocked for norovirus cohort until 2026-12-15.'],
-          ['CLN-3302', 'W-SURG', 'Cleaning queue', '2026-12-14T09:15+01:00', '2 beds awaiting terminal clean, 40 min expected.'],
-          ['ROS-1214-I', 'W-ICU', 'Nurse shift roster', '2026-12-14T07:00+01:00', '10 staffed beds; 2 closed for nurse sickness.'],
-          ['EDB-5521', 'ED', 'Boarding log', '2026-12-14T10:00+01:00', '7 boarding; longest wait 9.1 h.'],
-          ['DIS-4410', 'W-CARD', 'Discharge plan', '2026-12-14T08:30+01:00', '4 discharges planned before 12:00.'],
-          ['FEED-0006', 'W-GER', 'Feed status', '2026-12-14T06:00+01:00', 'Census interface silent since 06:00; ward not counted.'],
-          ['TRF-2208', 'W-SURG', 'Transfer request', '2026-12-14T09:50+01:00', '3 ED patients accepted for surgical beds.'],
-          ['OPS-1100', 'ED', 'Huddle note', '2026-12-14T10:30+01:00', 'Escalate to bed manager if boarding exceeds 8.']
+          ['ADT-0800-ALL', 'W-EAST', 'HL7 census cut', '2026-12-14T08:00+01:00', '4 of 4 wards reported: 83 staffed, 6 blocked, 77 usable, 64 occupied (83.1%).'],
+          ['ADT-0900-GAP', 'W-NORTH', 'Census feed alert', '2026-12-14T09:00+01:00', 'North ward HL7 feed silent at 09:00; campus availability blocked (3 of 4 wards reporting).'],
+          ['ISO-SOUTH-02', 'W-SOUTH', 'Isolation hold', '2026-12-14T07:15+01:00', '2 staffed beds held for droplet isolation cohort on South ward.'],
+          ['CLN-EAST-01', 'W-EAST', 'Terminal clean', '2026-12-14T08:20+01:00', '1 bed in terminal clean on East ward; 4 usable beds ready for ED transfers.'],
+          ['EDB-0845', 'ED-FLOW', 'ED boarding list', '2026-12-14T08:45+01:00', '6 patients ready for ward placement once usable bed assignment is confirmed.']
         ]
       },
       history: {
-        caption: 'Prior capacity cases.',
+        caption: 'Prior bed-management governance reviews.',
         columns: HIS_COLS,
         rows: [
-          ['HC-501', 'ED', '2026-10-04', 'Boarding peaked at 12.', 'Early discharges before noon cut boarding by 30%.'],
-          ['HC-502', 'W-MED', '2026-10-27', 'Isolation block removed late.', 'Review isolation holds each morning.'],
-          ['HC-503', 'W-GER', '2026-11-09', 'Silent census counted as zero.', 'Never treat a silent ward as empty.'],
-          ['HC-504', 'W-ICU', '2026-11-21', 'Agency nurses opened 2 beds.', 'Staffed beds drive usable beds.'],
-          ['HC-505', 'W-SURG', '2026-12-02', 'Cancelled elective list unnecessarily.', 'Check usable, not physical, beds.'],
-          ['HC-506', 'W-CARD', '2026-12-09', 'Transfer cut ED wait by 2.1 h.', 'Pre-agree transfer criteria.']
+          ['HC-501', 'W-NORTH', '2026-11-09', 'Silent ward interface treated as zero occupied inflated free beds.', 'Block campus roll-up whenever any ward census is missing.'],
+          ['HC-502', 'W-SOUTH', '2026-11-21', 'Physical bed baseline invented as 100 in slide pack.', 'Report Unknown when physical bed count is absent from snapshot.'],
+          ['HC-503', 'W-EAST', '2026-12-02', 'Transfers routed to usable beds cut ED wait by 1.8 h.', 'Allocate against usable beds, never staffed or physical.'],
+          ['HC-504', 'ED-FLOW', '2026-12-09', 'Morning discharge huddle freed 4 beds before 11:00.', 'Pair ED transfers with confirmed ward census cuts.']
         ]
       }
     },
     decisions: {
-      guardrailNote: 'Geriatric Ward G has no census. Bed moves that rely on it are blocked; only a census check is allowed.',
-      owners: ['Chief Operating Officer', 'Bed Manager', 'Director of Nursing'],
+      guardrailNote: 'North ward has no 09:00 census. Operational transfers targeting North or campus-wide ratios are blocked until North census is verified.',
+      owners: ['Chief Operating Officer', 'Campus Bed Manager', 'Director of Nursing'],
       presets: [
-        { id: 'early-discharge', label: 'Start early discharge round', kind: 'operational', allowUnknown: false, defaultNote: 'Discharge 4 cardiology patients before 12:00.' },
-        { id: 'move-ed-surg', label: 'Move 3 ED patients to Ward B', kind: 'operational', allowUnknown: false, defaultNote: 'Use usable beds on Surgical Ward B.' },
-        { id: 'open-staff', label: 'Request agency nurses for Ward A', kind: 'commercial', allowUnknown: false, defaultNote: 'Open 2 more staffed beds on Medical Ward A.' },
-        { id: 'verify-census', label: 'Verify Ward G census feed', kind: 'verification', allowUnknown: true, defaultNote: 'Ask the ward clerk for a manual bed count.' }
+        { id: 'move-ed-east', label: 'Transfer 4 ED boarders to East Ward usable beds', kind: 'operational', allowUnknown: false, entities: ['W-EAST', 'ED-FLOW', 'W-NORTH'], defaultNote: 'Use the 4 confirmed usable beds on East Ward.' },
+        { id: 'clear-south-clean', label: 'Review South and West isolation & cleaning holds', kind: 'operational', allowUnknown: false, entities: ['W-SOUTH', 'W-WEST'], defaultNote: 'Re-check 3 blocked beds after morning infection-control round.' },
+        { id: 'verify-north-census', label: 'Verify North Ward 09:00 census with charge nurse', kind: 'verification', allowUnknown: true, entities: ['W-NORTH', 'ED-FLOW'], defaultNote: 'Obtain signed manual count and restore HL7 feed before restoring campus KPI.' }
       ]
     }
   },
@@ -261,170 +240,145 @@ export const WORKFLOW_DOSSIERS_C = Object.freeze({
   '11': {
     id: '11',
     persona: 'Director Sustainment',
-    mission: 'Keep every commodity above its days-of-supply floor under a convoy delay, using only receipts that are scheduled and signed.',
-    stageLabels: ['1 · Stock position', '2 · Burn rate', '3 · Convoy delay', '4 · Resupply decision'],
+    mission: 'Protect Day 1..4 depot stock across Linen, Gloves and Saline at commercial 100-pack scale, exposing how a 3-day slip on the Day-2 convoy (+700 per line) flips Linen from +200 to −500 units.',
+    stageLabels: ['1 · Depot stock', '2 · Daily burn', '3 · Convoy delay', '4 · Resupply decision'],
     defaultEntity: 'LINEN',
     entities: [
-      e('FUEL', ['diesel'], 'Fuel (diesel)', 'ok', '6.5 days', '84,000 L on hand, burn 12,900 L per day.'),
-      e('WATER', ['potable water'], 'Potable water', 'ok', '5.2 days', '41,600 L on hand, burn 8,000 L per day.'),
-      e('RATION', ['rations'], 'Field rations', 'warn', '3.8 days', '9,500 meals on hand, burn 2,500 per day.'),
-      e('MED', ['medical supplies'], 'Medical supplies', 'ok', '7.0 days', 'Stock covers the plan with a Day-2 receipt scheduled.'),
-      e('LINEN', ['linen'], 'Linen', 'alert', '+2 → −5 days', 'Cover is +2 days today and falls to −5 days if the convoy slips; Day-2 receipt is scheduled.'),
-      e('BATT', ['batteries'], 'Batteries', 'warn', '2.4 days', '1,200 units on hand, burn 500 per day.')
+      e('LINEN', ['Linen', 'linen bay'], 'Linen high-bay stores', 'alert', '+200 → −500 u', '1,000 opening + 700 Day-2 scheduled receipt − 1,500 4-day demand = +200 units on time, or −500 units Shortfall if excluded or delayed 3 days.'),
+      e('GLOVES', ['Gloves', 'gloves bay'], 'Nitrile Gloves stores', 'ok', '+1,000 → +300 u', '1,800 opening + 700 Day-2 scheduled receipt − 1,500 4-day demand = +1,000 units on time (+300 units without receipt).'),
+      e('SALINE', ['Saline', 'saline bay'], 'Sterile Saline stores', 'ok', '+800 → +100 u', '1,400 opening + 700 Day-2 scheduled receipt − 1,300 4-day demand = +800 units on time (+100 units without receipt).'),
+      e('CVY-D2', ['Day-2 convoy', 'QA dock'], 'Day-2 Convoy (+2,100 u)', 'warn', '700 u / line', 'Carries 700 units each of Linen, Gloves and Saline (2,100 total). A 3-day delay pushes arrival to Day 5, outside the 4-day window.'),
+      e('QA-HOLD', ['QA inspection cage', 'unconfirmed receipt'], 'Inbound QA Hold Gate', 'unknown', 'Unverified manifest', 'Unaccepted or unscheduled supplier promises have no signed QA release and cannot be booked into runway.', true)
     ],
     chart: {
       archetype: 'curve',
-      title: 'Linen days of supply, on time against convoy delay',
-      subtitle: 'Days of supply over the next 7 days. Below zero means stock-out.',
-      unit: 'days of supply',
-      target: { value: 0, label: 'Stock-out line' },
-      xLabels: ['Day 0', 'Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6'],
+      title: 'Linen Day 1..4 closing balance: Day-2 convoy on time vs excluded / delayed 3 days',
+      subtitle: 'Depot units across Day 1 to Day 4 against the 0-unit shortfall floor.',
+      unit: 'units',
+      target: { value: 0, label: '0-unit shortfall floor' },
+      xLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'],
       series: [
-        { id: 's1', label: 'Convoy on time (Day-2 receipt)', tone: 'action', values: [2, 1, 4, 3, 2, 1, 0] },
-        { id: 's2', label: 'Convoy delayed 3 days', tone: 'comparison', dashed: true, values: [2, 1, 0, -2, -4, -5, -5] }
+        { id: 's1', label: 'With +700 Day-2 receipt (on time)', tone: 'action', values: [600, 900, 500, 200] },
+        { id: 's2', label: 'Receipt excluded or +3 d delayed', tone: 'comparison', dashed: true, values: [600, 200, -200, -500] }
       ],
       pins: [
-        { entityId: 'LINEN', xIndex: 0, value: 2, label: '+2 days today' },
-        { entityId: 'LINEN', xIndex: 2, value: 4, label: 'Day-2 receipt lands' },
-        { entityId: 'LINEN', xIndex: 3, value: -2, label: 'Delay: stock-out' },
-        { entityId: 'LINEN', xIndex: 5, value: -5, label: '−5 days' }
+        { entityId: 'LINEN', xIndex: 1, value: 900, label: 'Day-2 +700 receipt accepted' },
+        { entityId: 'CVY-D2', xIndex: 2, value: -200, label: 'Day 3 shortfall (−200 u) if delayed' },
+        { entityId: 'LINEN', xIndex: 3, value: -500, label: 'Day 4 −500 u shortfall' },
+        { entityId: 'QA-HOLD', xIndex: 1, value: null, label: 'QA hold: unverified manifest' }
       ]
     },
     dossier: {
       ledger: {
-        caption: 'Days-of-supply ledger by commodity.',
-        columns: ['Commodity', 'On hand', 'Burn per day', 'Days today', 'Days if delayed', 'Day-2 receipt'],
+        caption: 'Quartermaster Day 1..4 stock ledger (commercial 100-pack depot units).',
+        columns: ['Item', 'Day 1 Open', 'Day-2 Scheduled', '4-Day Demand', 'Day 4 (On Time)', 'Day 4 (Delayed / Excluded)'],
         rows: [
-          ['FUEL', '84,000 L', '12,900 L', 6.5, 3.9, 'Scheduled'],
-          ['WATER', '41,600 L', '8,000 L', 5.2, 2.6, 'Scheduled'],
-          ['RATION', '9,500 meals', '2,500 meals', 3.8, 1.3, 'Scheduled'],
-          ['MED', '1,400 kits', '200 kits', 7.0, 5.0, 'Scheduled'],
-          ['LINEN', '600 sets', '300 sets', 2, -5, 'Scheduled'],
-          ['BATT', '1,200 units', '500 units', 2.4, -0.1, 'None'],
-          ['LINEN', 'Receipt qty', null, null, null, '1,500 sets'],
-          ['LINEN', 'Emergency PO (EUR)', null, null, null, '18,400']
+          ['LINEN', 1000, 700, 1500, 200, -500],
+          ['GLOVES', 1800, 700, 1500, 1000, 300],
+          ['SALINE', 1400, 700, 1300, 800, 100],
+          ['CVY-D2 (Total)', 4200, 2100, 4300, 2000, -100],
+          ['QA-HOLD', null, null, null, null, null]
         ]
       },
       supporting: {
-        caption: 'Convoy manifests and purchase orders.',
+        caption: 'Depot stock counts, Day-2 convoy manifests and QA hold records.',
         columns: SUP_COLS,
         rows: [
-          ['CVY-2201', 'LINEN', 'Convoy manifest', '2026-12-15T06:00+01:00', 'Day-2 convoy carries 1,500 linen sets, 14 t.'],
-          ['CVY-2202', 'FUEL', 'Convoy manifest', '2026-12-15T06:00+01:00', '2 tankers, 30,000 L each.'],
-          ['DLY-0071', 'LINEN', 'Delay notice', '2026-12-14T16:30+01:00', 'Bridge repair adds a 3-day delay on route north.'],
-          ['EPO-9021', 'LINEN', 'Emergency PO', '2026-12-14T17:10+01:00', 'EUR 18,400 for 800 sets, air freight, drafted not approved.'],
-          ['STK-1214', 'RATION', 'Stock count', '2026-12-14T08:00+01:00', '9,500 meals counted by two people.'],
-          ['BRN-1214', 'WATER', 'Burn report', '2026-12-14T08:20+01:00', '8,000 L per day average over 7 days.'],
-          ['REC-0033', 'MED', 'Receipt schedule', '2026-12-16T10:00+01:00', 'Day-2 receipt of 600 kits confirmed by depot.'],
-          ['STK-1215', 'BATT', 'Stock count', '2026-12-14T08:45+01:00', '1,200 units, no scheduled receipt.'],
-          ['LOG-5503', 'LINEN', 'Laundry log', '2026-12-14T12:00+01:00', 'Laundry returns 200 sets per day.']
+          ['CVY-D2-2100', 'CVY-D2', 'Convoy manifest', '2026-12-15T06:00+01:00', 'Day-2 convoy carries 700 Linen, 700 Gloves and 700 Saline packs (2,100 units total).'],
+          ['STK-LIN-01', 'LINEN', 'High-bay count', '2026-12-14T07:00+01:00', '1,000 Linen units open; daily demand 400, 400, 400, 300 (1,500 over 4 days).'],
+          ['STK-GLV-01', 'GLOVES', 'High-bay count', '2026-12-14T07:10+01:00', '1,800 Gloves units open; remains +300 at Day 4 even without Day-2 convoy.'],
+          ['STK-SAL-01', 'SALINE', 'High-bay count', '2026-12-14T07:20+01:00', '1,400 Saline units open; remains +100 at Day 4 without Day-2 convoy.'],
+          ['QA-0049', 'QA-HOLD', 'QA gate notice', '2026-12-14T11:30+01:00', 'Unscheduled broker lot lacks batch certificate; held outside bookable runway.']
         ]
       },
       history: {
-        caption: 'Prior sustainment cases.',
+        caption: 'Prior depot sustainment reviews.',
         columns: HIS_COLS,
         rows: [
-          ['SU-401', 'LINEN', '2026-08-12', 'Stock-out of 2 days after convoy slip.', 'Order cover for delay, not for plan.'],
-          ['SU-402', 'FUEL', '2026-09-03', 'Tanker rerouted, no impact.', 'Keep 5 days of fuel as floor.'],
-          ['SU-403', 'RATION', '2026-09-27', 'Emergency air drop cost EUR 31,000.', 'Act at 4 days, not at 2.'],
-          ['SU-404', 'MED', '2026-10-30', 'Receipt arrived short by 15%.', 'Check the signed receipt quantity.'],
-          ['SU-405', 'BATT', '2026-11-18', 'Stock-out in 3 days of exercises.', 'Add scheduled receipts for batteries.'],
-          ['SU-406', 'WATER', '2026-12-05', 'Bowser breakdown, 1 day shortfall.', 'Hold a water reserve.']
+          ['SU-401', 'LINEN', '2026-08-12', '3-day convoy slip pushed Day-2 receipt past Day 4, causing −500 unit Linen shortfall.', 'Trigger laundry surge when convoy delay reaches 2 days.'],
+          ['SU-402', 'CVY-D2', '2026-09-19', 'Southern bypass kept Day-2 convoy inside Day 3.', 'Pre-clear alternate route before Day-2 dispatch.'],
+          ['SU-403', 'GLOVES', '2026-10-30', 'Gloves buffer absorbed 2-day delay without airlift.', 'Prioritise expedite spend on shortfall lines only.'],
+          ['SU-404', 'QA-HOLD', '2026-11-18', 'Uncertified stock counted early failed QA inspection.', 'Never count QA-held stock before signed release.']
         ]
       }
     },
     decisions: {
-      guardrailNote: 'Only scheduled receipts count towards days of supply. Unscheduled stock is never assumed.',
-      owners: ['Director Sustainment', 'Convoy Commander', 'Depot Manager'],
+      guardrailNote: 'No operational ERP writeback occurs. Unverified QA-HOLD lots cannot be released into stock; only QA verification is allowed.',
+      owners: ['Director Sustainment', 'Quartermaster Depot Lead', 'Convoy Operations Officer'],
       presets: [
-        { id: 'air-freight-linen', label: 'Approve linen emergency PO', kind: 'commercial', allowUnknown: false, defaultNote: 'Approve EUR 18,400 for 800 sets by air freight.' },
-        { id: 'reroute-convoy', label: 'Reroute convoy around bridge', kind: 'operational', allowUnknown: false, defaultNote: 'Take the southern route, adds 6 h.' },
-        { id: 'ration-cut', label: 'Reduce linen change cycle', kind: 'operational', allowUnknown: false, defaultNote: 'Change linen every 5 days instead of 3.' },
-        { id: 'confirm-receipt', label: 'Confirm Day-2 receipt with depot', kind: 'verification', allowUnknown: true, defaultNote: 'Depot to confirm the signed receipt quantity.' }
+        { id: 'expedite-linen-laundry', label: 'Stage 500-unit Linen surge turn & priority bay release', kind: 'operational', allowUnknown: false, entities: ['LINEN', 'CVY-D2', 'QA-HOLD'], defaultNote: 'Cover the −500 unit Day-4 Linen exposure if the Day-2 convoy slips.' },
+        { id: 'reroute-day2-convoy', label: 'Reroute Day-2 convoy (+2,100 u) to hold Day-3 arrival', kind: 'operational', allowUnknown: false, entities: ['CVY-D2', 'GLOVES', 'SALINE'], defaultNote: 'Keep the +700/line delivery inside the 4-day projection window.' },
+        { id: 'verify-qa-manifest', label: 'Verify QA certificate on held inbound lot', kind: 'verification', allowUnknown: true, entities: ['QA-HOLD', 'CVY-D2', 'LINEN'], defaultNote: 'Inspect batch paperwork at the QA dock before counting any held units.' }
       ]
     }
   },
 
   '13': {
     id: '13',
-    persona: 'Lead Investigator',
-    mission: 'State what was known at 09:30 and at 10:30 CET, show what the signed correction at 10:02 changed, and refuse to rely on records from Unknown Archives.',
-    stageLabels: ['1 · Recorded time', '2 · Effective time', '3 · Correction notice', '4 · Provenance gate'],
-    defaultEntity: 'EV-102',
+    persona: 'Municipal Audit Steward',
+    mission: 'Reconcile civic service status at the 09:30 and 10:30 recorded-time cuts, show how Notice N21 v2 at 10:15 resolves Reading room to Open, and keep Archives as Unknown (never closed) when zero notices exist.',
+    stageLabels: ['1 · Recorded cut', '2 · Competing notices', '3 · Supersession audit', '4 · Steward finding'],
+    defaultEntity: 'SVC-READ',
     entities: [
-      e('EV-101', ['access log'], 'EV-101 Gate access log', 'ok', 'Signed', 'Recorded 2026-12-14T08:55+01:00, effective 08:50. Unchanged by the correction.'),
-      e('EV-102', ['shift report', 'corrected'], 'EV-102 Shift report', 'warn', 'Corrected 10:02', 'Cut 09:30 shows 4 pallets; signed correction at 10:02 sets 6 pallets, effective 08:40.'),
-      e('EV-103', ['camera'], 'EV-103 Dock camera index', 'ok', 'Signed', 'Index entry recorded 09:10, effective 08:45.'),
-      e('EV-104', ['weighbridge'], 'EV-104 Weighbridge ticket', 'warn', 'Late entry', 'Recorded 10:15, effective 08:30; absent from the 09:30 cut.'),
-      e('EV-105', ['customs'], 'EV-105 Customs declaration', 'ok', 'Signed', 'Recorded 09:00, effective 07:45.'),
-      e('ARC-UNK', ['Unknown Archives', 'archive'], 'ARC-UNK Unknown Archives', 'unknown', 'No provenance', 'Origin and custodian cannot be shown. The record is blocked from findings.', true)
+      e('SVC-LIB', ['Library', 'central library'], 'Library (Conflicting notices)', 'warn', 'Conflicting · 2 offers', 'Notice N11 (open, 200 seats) and Notice N12 (reduced, 180 seats) remain side-by-side across both 09:30 and 10:30 cuts pending steward review.'),
+      e('SVC-READ', ['Reading room', 'reading hall'], 'Reading room (Resolved at 10:30)', 'ok', '09:30 Conflict → 10:30 Open', 'At 09:30, N21 v1 (closed) conflicts with N22 (open, 80 seats). At 10:15, signed N21 v2 withdraws v1 so the 10:30 cut resolves to Open.'),
+      e('SVC-ARC', ['Archives', 'municipal archives'], 'Archives (No current notice)', 'unknown', 'Unknown · 0 notices', 'Zero current notices on file. Silence never implies closure; status remains Unknown across both cuts.', true),
+      e('NTC-21V2', ['N21 v2', 'superseding notice'], 'Notice N21 v2 (Recorded 10:15)', 'ok', 'Withdraws N21 v1', 'Signed clerk retraction recorded at 10:15 CET; absent from the 09:30 cut and active in the 10:30 cut.')
     ],
     chart: {
       archetype: 'matrix',
-      title: 'Recorded Time × Effective Time',
-      subtitle: 'What each evidence item said at each recorded cut. Hatched means Unknown.',
-      unit: 'pallets or state',
-      colLabels: ['Cut 09:30 CET', 'Cut 10:30 CET', 'Effective Status', 'Provenance Gate'],
+      title: 'Civic service status across Recorded-Time Cuts (09:30 vs 10:30 CET)',
+      subtitle: 'Bitemporal audit matrix. Competing claims stay visible; zero notices stay Unknown.',
+      unit: 'reconciled state',
+      colLabels: ['Cut 09:30 CET', 'Cut 10:30 CET', 'Competing Offers', 'Audit Rule'],
       rows: [
-        { entityId: 'EV-101', label: 'EV-101 Gate access log', cells: [{ value: 1, text: 'Present', tone: 'ok' }, { value: 1, text: 'Present', tone: 'ok' }, { value: 1, text: 'Effective 08:50', tone: 'ok' }, { value: 1, text: 'Signed', tone: 'ok' }] },
-        { entityId: 'EV-102', label: 'EV-102 Shift report', cells: [{ value: 4, text: '4 pallets', tone: 'warn' }, { value: 6, text: '6 pallets', tone: 'ok' }, { value: 6, text: 'Effective 08:40', tone: 'ok' }, { value: 1, text: 'Signed 10:02', tone: 'ok' }] },
-        { entityId: 'EV-103', label: 'EV-103 Dock camera index', cells: [{ value: 1, text: 'Present', tone: 'ok' }, { value: 1, text: 'Present', tone: 'ok' }, { value: 1, text: 'Effective 08:45', tone: 'ok' }, { value: 1, text: 'Signed', tone: 'ok' }] },
-        { entityId: 'EV-104', label: 'EV-104 Weighbridge ticket', cells: [{ value: null, text: 'Not yet recorded', tone: 'unknown' }, { value: 1, text: 'Present', tone: 'warn' }, { value: 1, text: 'Effective 08:30', tone: 'warn' }, { value: 1, text: 'Signed', tone: 'ok' }] },
-        { entityId: 'EV-105', label: 'EV-105 Customs declaration', cells: [{ value: 1, text: 'Present', tone: 'ok' }, { value: 1, text: 'Present', tone: 'ok' }, { value: 1, text: 'Effective 07:45', tone: 'ok' }, { value: 1, text: 'Signed', tone: 'ok' }] },
-        { entityId: 'ARC-UNK', label: 'ARC-UNK Unknown Archives', cells: [{ value: null, text: 'Unknown', tone: 'unknown' }, { value: null, text: 'Unknown', tone: 'unknown' }, { value: null, text: 'Unknown', tone: 'unknown' }, { value: null, text: 'Blocked', tone: 'unknown' }] }
+        { entityId: 'SVC-LIB', label: 'Library', cells: [{ value: 2, text: 'Conflicting (2)', tone: 'warn' }, { value: 2, text: 'Conflicting (2)', tone: 'warn' }, { value: 2, text: '200 vs 180 seats', tone: 'warn' }, { value: 1, text: 'Keep side-by-side', tone: 'warn' }] },
+        { entityId: 'SVC-READ', label: 'Reading room', cells: [{ value: 2, text: 'Conflicting (2)', tone: 'warn' }, { value: 1, text: 'Open (0 conflicts)', tone: 'ok' }, { value: 0, text: 'N21 v2 withdrew v1', tone: 'ok' }, { value: 1, text: 'Supersession at 10:15', tone: 'ok' }] },
+        { entityId: 'SVC-ARC', label: 'Archives', cells: [{ value: null, text: 'Unknown', tone: 'unknown' }, { value: null, text: 'Unknown', tone: 'unknown' }, { value: null, text: '0 notices', tone: 'unknown' }, { value: null, text: 'Silence ≠ closed', tone: 'unknown' }] },
+        { entityId: 'NTC-21V2', label: 'Notice N21 v2', cells: [{ value: null, text: 'Not yet recorded', tone: 'unknown' }, { value: 1, text: 'Active (10:15)', tone: 'ok' }, { value: 1, text: 'Signed retraction', tone: 'ok' }, { value: 1, text: ' Immutable lineage', tone: 'ok' }] }
       ]
     },
     dossier: {
       ledger: {
-        caption: 'Bitemporal ledger. Recorded time is when we learned it; effective time is when it happened.',
-        columns: ['Evidence', 'Recorded (CET)', 'Effective (CET)', 'Value at 09:30', 'Value at 10:30', 'Provenance'],
+        caption: 'Civic notice bitemporal ledger. Recorded time governs which cut sees a notice; prior versions are never overwritten.',
+        columns: ['Service / Notice', 'Cut 09:30 Status', 'Cut 10:30 Status', 'Offers at 09:30', 'Offers at 10:30', 'Evidence'],
         rows: [
-          ['EV-101', '2026-12-14T08:55+01:00', '2026-12-14T08:50+01:00', 'Present', 'Present', 'Signed'],
-          ['EV-102', '2026-12-14T09:05+01:00', '2026-12-14T08:40+01:00', '4 pallets', '6 pallets', 'Signed'],
-          ['EV-102', '2026-12-14T10:02+01:00', '2026-12-14T08:40+01:00', null, '6 pallets', 'Signed correction'],
-          ['EV-103', '2026-12-14T09:10+01:00', '2026-12-14T08:45+01:00', 'Present', 'Present', 'Signed'],
-          ['EV-104', '2026-12-14T10:15+01:00', '2026-12-14T08:30+01:00', null, 'Present', 'Signed'],
-          ['EV-105', '2026-12-14T09:00+01:00', '2026-12-14T07:45+01:00', 'Present', 'Present', 'Signed'],
-          ['ARC-UNK', null, null, null, null, 'Unknown Archives'],
-          ['Net change', null, null, null, '+2 pallets', 'Correction only']
+          ['SVC-LIB', 'Conflicting', 'Conflicting', 2, 2, 'N11 (200 seats) vs N12 (180 seats)'],
+          ['SVC-READ', 'Conflicting', 'Open', 2, 0, 'N21 v2 recorded 10:15 withdraws N21 v1'],
+          ['SVC-ARC', null, null, 0, 0, 'Zero notices on file (Unknown, never closed)'],
+          ['NTC-21V2', null, 'Recorded 10:15', null, 0, 'Supersedes N21 v1 without deleting history'],
+          ['Total queued offers', '4 offers', '2 offers', 4, 2, 'Library (2) remains open at 10:30']
         ]
       },
       supporting: {
-        caption: 'Signed notices and source records.',
+        caption: 'Signed municipal notices and clerk lineage records.',
         columns: SUP_COLS,
         rows: [
-          ['SN-0901', 'EV-102', 'Signed correction notice', '2026-12-14T10:02+01:00', 'Pallet count corrected from 4 to 6, signed by dock supervisor.'],
-          ['SR-0412', 'EV-102', 'Shift report', '2026-12-14T09:05+01:00', 'Original count of 4 pallets, handwritten.'],
-          ['AL-7710', 'EV-101', 'Access log extract', '2026-12-14T08:55+01:00', 'Gate 2 entry at 08:50 for vehicle plate redacted.'],
-          ['CM-3304', 'EV-103', 'Camera index', '2026-12-14T09:10+01:00', 'Clip 08:45 to 08:52, 1080p, hash recorded.'],
-          ['WB-1182', 'EV-104', 'Weighbridge ticket', '2026-12-14T10:15+01:00', 'Gross 18,420 kg, tare 7,300 kg.'],
-          ['CD-5502', 'EV-105', 'Customs declaration', '2026-12-14T09:00+01:00', 'Declaration lists 6 pallets, 1,980 kg net.'],
-          ['ARC-0000', 'ARC-UNK', 'Archive scan', '2026-12-14T10:20+01:00', 'No custodian, no chain of custody, no signature.'],
-          ['CUT-0930', 'EV-102', 'Cut definition', '2026-12-14T09:30+01:00', 'Includes records with recorded time up to 09:30.'],
-          ['CUT-1030', 'EV-102', 'Cut definition', '2026-12-14T10:30+01:00', 'Includes records with recorded time up to 10:30.']
+          ['N11-0810', 'SVC-LIB', 'Civic notice', '2026-12-14T08:10+01:00', 'Library main hall posted Open with 200 public study seats.'],
+          ['N12-0845', 'SVC-LIB', 'Competing notice', '2026-12-14T08:45+01:00', 'Facilities notice states 180 seats due to east-gallery electrical inspection.'],
+          ['N21-V1-0905', 'SVC-READ', 'Civic notice v1', '2026-12-14T09:05+01:00', 'Reading room erroneously filed Closed by relief desk clerk.'],
+          ['N21-V2-1015', 'NTC-21V2', 'Superseding notice v2', '2026-12-14T10:15+01:00', 'Signed retraction withdraws N21 v1; Reading room reconciles to Open with N22 (80 seats).'],
+          ['ARC-AUDIT-00', 'SVC-ARC', 'Registry check', '2026-12-14T10:20+01:00', 'No notice submitted by Municipal Archives; published status held as Unknown.']
         ]
       },
       history: {
-        caption: 'Prior evidence reviews.',
+        caption: 'Prior civic transparency and audit cases.',
         columns: HIS_COLS,
         rows: [
-          ['IV-701', 'EV-102', '2026-06-11', 'Report cited before correction.', 'State the cut time with every finding.'],
-          ['IV-702', 'ARC-UNK', '2026-07-23', 'Unsourced record entered a finding.', 'Block records without provenance.'],
-          ['IV-703', 'EV-104', '2026-08-30', 'Late entry misread as backdating.', 'Late recorded is not wrong effective time.'],
-          ['IV-704', 'EV-101', '2026-09-16', 'Clean audit.', 'Signed logs support strong findings.'],
-          ['IV-705', 'EV-103', '2026-10-28', 'Clip hash mismatch found.', 'Check hashes on every cut.'],
-          ['IV-706', 'EV-105', '2026-11-25', 'Declaration amended twice.', 'Keep every version, never overwrite.']
+          ['CA-701', 'SVC-READ', '2026-06-11', '09:30 snapshot overwritten after 10:15 correction.', 'Preserve every recorded-time cut without retroactive edits.'],
+          ['CA-702', 'SVC-ARC', '2026-07-23', 'Unreported archive desk auto-published as Closed.', 'Zero notices must render Unknown, never Closed.'],
+          ['CA-703', 'SVC-LIB', '2026-09-16', 'Conflicting seat counts silently averaged.', 'Keep competing notices side-by-side until steward sign-off.'],
+          ['CA-704', 'NTC-21V2', '2026-11-25', 'Retracted notice deleted from audit trail.', 'Append v2 supersession so 09:30 inquiries remain reproducible.']
         ]
       }
     },
     decisions: {
-      guardrailNote: 'Unknown Archives records carry no provenance and cannot support a finding. Only a provenance request is allowed.',
-      owners: ['Lead Investigator', 'Evidence Custodian', 'Legal Counsel'],
+      guardrailNote: 'Archives has zero notices (Unknown) and cannot be published as Open or Closed; only a clerk notice request is permitted.',
+      owners: ['Municipal Audit Steward', 'City Clerk', 'Civic Operations Lead'],
       presets: [
-        { id: 'issue-finding', label: 'Issue finding at the 10:30 cut', kind: 'operational', allowUnknown: false, defaultNote: 'Finding states 6 pallets, effective 08:40, recorded by 10:02.' },
-        { id: 'hold-record', label: 'Hold EV-104 for review', kind: 'operational', allowUnknown: false, defaultNote: 'Weighbridge ticket reviewed before use.' },
-        { id: 'seal-bundle', label: 'Seal evidence bundle', kind: 'operational', allowUnknown: false, defaultNote: 'Seal signed items with cut definitions.' },
-        { id: 'request-provenance', label: 'Request archive provenance', kind: 'verification', allowUnknown: true, defaultNote: 'Ask the archive for custodian and chain of custody.' }
+        { id: 'publish-1030-reading', label: 'Publish 10:30 Reading room status as Open (N21 v2 lineage)', kind: 'operational', allowUnknown: false, entities: ['SVC-READ', 'NTC-21V2', 'SVC-ARC'], defaultNote: 'Cite N22 and 10:15 retraction N21 v2 while retaining 09:30 history.' },
+        { id: 'adjudicate-library', label: 'Escalate Library N11 vs N12 seat-capacity conflict', kind: 'operational', allowUnknown: false, entities: ['SVC-LIB'], defaultNote: 'Hold both notices visible until Facilities confirms 180 vs 200 seats.' },
+        { id: 'request-archives-notice', label: 'Request signed opening notice from Municipal Archives', kind: 'verification', allowUnknown: true, entities: ['SVC-ARC'], defaultNote: 'Keep Archives displayed as Unknown until a signed notice is recorded.' }
       ]
     }
   },
@@ -502,13 +456,13 @@ export const WORKFLOW_DOSSIERS_C = Object.freeze({
       }
     },
     decisions: {
-      guardrailNote: 'The requester cannot approve their own purchase. A buyer must approve the 2 pieces to buy.',
+      guardrailNote: 'The requester cannot approve their own sourcing proposal, and BR-351 dynamic load rating remains Unknown until engineering verification.',
       owners: ['Maintenance Reliability Lead', 'Requester (Planner)', 'Buyer (Procurement)'],
       presets: [
-        { id: 'issue-stock', label: 'Issue 2 BR-351 from stock', kind: 'operational', allowUnknown: false, defaultNote: 'Issue the 2 free bearings from NW01.' },
-        { id: 'buy-two', label: 'Buy 2 BR-351', kind: 'commercial', allowUnknown: false, defaultNote: 'Buyer to approve EUR 96.00 at vendor tier 1.' },
-        { id: 'approve-equivalent', label: 'Approve BR-351 as equivalent', kind: 'operational', allowUnknown: false, defaultNote: 'Record BR-351 as approved for P-04.' },
-        { id: 'inspect-fit', label: 'Inspect shaft and seal fit', kind: 'verification', allowUnknown: true, defaultNote: 'Measure the shaft before installing.' }
+        { id: 'issue-stock', label: 'Reserve 2 free BR-351 bearings from bin NW01', kind: 'operational', allowUnknown: false, entities: ['BR-351', 'NW01', 'P-04'], defaultNote: 'Reserve the 2 unallocated bearings in NW01 while holding 3 existing reservations.' },
+        { id: 'buy-two', label: 'Stage dry-run buyer approval for 2 BR-351 (EUR 96.00)', kind: 'commercial', allowUnknown: false, entities: ['BR-351', 'BR-350', 'P-04'], defaultNote: 'Role-separated buyer review for EUR 96.00 net after stock credit.' },
+        { id: 'reject-zz', label: 'Keep BR-352 (ZZ shield) blocked from wet-duty pump P-04', kind: 'operational', allowUnknown: false, entities: ['BR-352', 'SL-120'], defaultNote: 'ZZ shield fails washdown seal spec; keep SL-120 paired with 2RS only.' },
+        { id: 'inspect-fit', label: 'Verify BR-351 dynamic load certificate & shaft fit', kind: 'verification', allowUnknown: true, entities: ['BR-351', 'BR-352', 'SL-120', 'P-04'], defaultNote: 'Confirm vendor load-rating sheet and 35 mm bore before maintenance sign-off.' }
       ]
     }
   },
@@ -516,86 +470,78 @@ export const WORKFLOW_DOSSIERS_C = Object.freeze({
   '15': {
     id: '15',
     persona: 'Production Lead',
-    mission: 'Close the 28 unit gap on Finishing Line 04, treat the 13:00 hour as Unknown, and hand over to Shift B with the open kanban card.',
-    stageLabels: ['1 · Output vs target', '2 · Gap cause', '3 · Kanban card', '4 · Shift handover'],
+    mission: 'Reconcile 776 verified good units across Hours 1..8 against the 100 u/h takt target, keep stale Hour 9 as Unknown (never zero), and hand over open cards P-12, K-104 and Q-17 inside WIP caps.',
+    stageLabels: ['1 · Hourly output', '2 · WIP cap check', '3 · Stale hour gate', '4 · Shift handover'],
     defaultEntity: 'K-104',
     entities: [
-      e('L-04', ['finishing line', 'line 04'], 'Finishing Line 04', 'alert', '672 / 700', 'Output is 672 of 700 units, a gap of −28 units.'),
-      e('K-104', ['kanban card', 'tray card'], 'K-104 Tray card', 'warn', 'Blocked', 'Tray replenishment arrived late; card K-104 is blocked at the infeed.'),
-      e('H-1300', ['13:00', 'stale hour'], '13:00 hour', 'unknown', 'Feed stale', 'Counter feed is stale for 13:00. Output is shown as Unknown, not as zero.', true),
-      e('TUG-02', ['tugger'], 'Tugger route 2', 'warn', '1 late run', 'One tugger run was late by 22 min.'),
-      e('Q-17', ['quality hold'], 'Q-17 Quality hold', 'ok', 'Open', 'Quality check for 12 units, to be closed by Shift B.'),
-      e('SH-B', ['shift B', 'handover'], 'Shift A → Shift B handover', 'ok', 'Ready', 'Handover note H-104 covers P-12, K-104 and Q-17.')
+      e('L-04', ['finishing line', 'line 04'], 'Finishing Line 04 (776 good u)', 'warn', '776 u · 8/9 hours', 'Verified good output across Hours 1..8 totals 776 units against 800 planned (−24 u); Hour 9 counter is stale.'),
+      e('K-104', ['kanban card', 'tray card'], 'K-104 Replenishment card', 'warn', 'Blocked at infeed', 'Tray replenishment card K-104 is held at the infeed cap; releasing it frees finishing starved minutes.'),
+      e('P-12', ['production card', 'order P-12'], 'P-12 Production order card', 'ok', 'Active · WIP cap 3/3', 'Active production card on Line 04; lane WIP sits at cap 3 of 3 so a card must clear before pulling another.'),
+      e('H-09', ['Hour 9', 'stale hour'], 'Hour 9 counter (feed stale)', 'unknown', 'Unknown · heartbeat lost', 'PLC counter heartbeat missed for Hour 9. Output is held as Unknown and excluded from shift averages, never logged as 0.', true),
+      e('Q-17', ['quality hold'], 'Q-17 Quality containment card', 'warn', 'Open · Shift B', '12 painted housings held for surface check; carried explicitly in Shift A → Shift B handover.'),
+      e('SH-B', ['shift B', 'handover'], 'Shift A → Shift B handover', 'ok', 'Sealed log ready', 'Handover note covers P-12, K-104, Q-17 and the stale Hour 9 counter check.')
     ],
     chart: {
       archetype: 'curve',
-      title: 'Cumulative output against target',
-      subtitle: 'Units per shift hour. The 13:00 point is a gap because the feed is stale.',
-      unit: 'units',
-      target: { value: 700, label: 'Shift target 700' },
-      xLabels: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'],
+      title: 'Hourly good output against 100 u/h takt target (Hours 1..9)',
+      subtitle: 'Verified units per shift hour (total 776 good units across Hours 1..8). Hour 9 is Unknown while the counter feed is stale.',
+      unit: 'units / h',
+      target: { value: 100, label: 'Hourly target 100 u' },
+      xLabels: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9'],
       series: [
-        { id: 's1', label: 'Actual cumulative output', tone: 'action', values: [100, 190, 290, 400, 520, null, 672] },
-        { id: 's2', label: 'Target cumulative output', tone: 'comparison', dashed: true, values: [100, 200, 300, 400, 500, 600, 700] }
+        { id: 's1', label: 'Verified good units', tone: 'action', values: [96, 100, 92, 98, 101, 95, 99, 95, null] },
+        { id: 's2', label: 'Takt target (100 u/h)', tone: 'comparison', dashed: true, values: [100, 100, 100, 100, 100, 100, 100, 100, 100] }
       ],
       pins: [
-        { entityId: 'K-104', xIndex: 1, value: 190, label: 'K-104 blocked 09:00' },
-        { entityId: 'H-1300', xIndex: 5, value: null, label: '13:00 Unknown' },
-        { entityId: 'L-04', xIndex: 6, value: 672, label: '672 / 700' },
-        { entityId: 'TUG-02', xIndex: 2, value: 290, label: 'Late tugger run' }
+        { entityId: 'K-104', xIndex: 2, value: 92, label: 'H3 dip (92 u): K-104 tray starve' },
+        { entityId: 'P-12', xIndex: 4, value: 101, label: 'H5 recovery (101 u)' },
+        { entityId: 'L-04', xIndex: 7, value: 95, label: 'H8 cumulative 776 u' },
+        { entityId: 'H-09', xIndex: 8, value: null, label: 'H9 Unknown (stale PLC)' }
       ]
     },
     dossier: {
       ledger: {
-        caption: 'Hourly output ledger. Hatched means the feed is Unknown.',
-        columns: ['Hour', 'Target (cum.)', 'Actual (cum.)', 'Gap (units)', 'Feed', 'Note'],
+        caption: 'Shift hourly output ledger. Hatched cells mark stale PLC telemetry (Unknown, never 0).',
+        columns: ['Shift Hour', 'Target (u)', 'Verified Good (u)', 'Cumulative (u)', 'Feed', 'Board Note'],
         rows: [
-          ['08:00', 100, 100, 0, 'Live', 'Start'],
-          ['09:00', 200, 190, -10, 'Live', 'K-104 blocked'],
-          ['10:00', 300, 290, -10, 'Live', 'Late tugger run'],
-          ['11:00', 400, 400, 0, 'Live', 'Recovered'],
-          ['12:00', 500, 520, 20, 'Live', 'Overtime on finishing'],
-          ['13:00', 600, null, null, 'Stale', 'Unknown'],
-          ['14:00', 700, 672, -28, 'Live', 'Final gap'],
-          ['Shift total', 700, 672, -28, 'Mixed', '13:00 not counted separately']
+          ['H1', 100, 96, 96, 'Verified', 'Startup check'],
+          ['H2', 100, 100, 196, 'Verified', 'On takt'],
+          ['H3', 100, 92, 288, 'Verified', 'K-104 infeed starve (−8 u)'],
+          ['H4', 100, 98, 386, 'Verified', 'P-12 running at WIP cap'],
+          ['H5', 100, 101, 487, 'Verified', 'Steady run'],
+          ['H6..H8 (3 h)', 300, 289, 776, 'Verified', '95 + 99 + 95 u; Q-17 hold opened'],
+          ['H9', 100, null, null, 'Stale', 'Unknown (heartbeat missing)']
         ]
       },
       supporting: {
-        caption: 'Kanban loop cards, tugger logs and handover records.',
+        caption: 'Kanban cards, PLC counter status and sealed shift handover notes.',
         columns: SUP_COLS,
         rows: [
-          ['K-104', 'K-104', 'Kanban loop card', '2026-12-14T09:00+01:00', 'Tray card blocked; infeed buffer short by 28 pieces.'],
-          ['TUG-0214', 'TUG-02', 'Tugger log', '2026-12-14T09:40+01:00', 'Route 2 departed 22 min late, delivered 10:02.'],
-          ['CNT-0013', 'H-1300', 'Counter feed status', '2026-12-14T13:00+01:00', 'Counter heartbeat missing; no value for the hour.'],
-          ['Q-17', 'Q-17', 'Quality hold', '2026-12-14T11:30+01:00', '12 units held for paint check.'],
-          ['P-12', 'L-04', 'Product order', '2026-12-14T06:00+01:00', 'Order P-12, 700 units due by 14:00.'],
-          ['H-104', 'SH-B', 'Handover note', '2026-12-14T13:45+01:00', 'Open items: K-104, Q-17, stale counter.'],
-          ['K-103', 'L-04', 'Kanban loop card', '2026-12-14T07:15+01:00', 'Tray card released on time.'],
-          ['MNT-0612', 'L-04', 'Maintenance note', '2026-12-14T12:20+01:00', 'Short stop of 6 min at conveyor.'],
-          ['SHA-0614', 'SH-B', 'Shift roster', '2026-12-14T14:00+01:00', 'Shift B has 9 operators, 1 more than Shift A.']
+          ['K-104', 'K-104', 'Kanban replenishment card', '2026-12-14T09:00+01:00', 'Infeed tray replenishment blocked; caused 8-unit dip in Hour 3.'],
+          ['P-12', 'P-12', 'Production kanban card', '2026-12-14T06:00+01:00', 'Active lot card in lane at 3/3 WIP cap; sealed board blocks over-pull.'],
+          ['Q-17', 'Q-17', 'Quality containment card', '2026-12-14T11:30+01:00', '12 units held for paint inspection; assigned to Shift B quality lead.'],
+          ['PLC-H09', 'H-09', 'Counter heartbeat alert', '2026-12-14T14:00+01:00', 'Hour 9 optical counter silent; shift total held at 776 verified units (8 hours).'],
+          ['HND-104', 'SH-B', 'Shift handover packet', '2026-12-14T14:05+01:00', 'Carries P-12, K-104, Q-17 and PLC-H09 verification action to Shift B.']
         ]
       },
       history: {
-        caption: 'Prior shift cases.',
+        caption: 'Prior shopfloor board and handover reviews.',
         columns: HIS_COLS,
         rows: [
-          ['SF-801', 'K-104', '2026-09-08', 'Late tray cost 35 units.', 'Escalate a blocked card within 15 min.'],
-          ['SF-802', 'H-1300', '2026-10-01', 'Stale counter logged as zero.', 'Show Unknown, never zero.'],
-          ['SF-803', 'TUG-02', '2026-10-22', 'Late run repeated 3 days.', 'Adjust the tugger timetable.'],
-          ['SF-804', 'Q-17', '2026-11-03', 'Hold forgotten at handover.', 'List every hold in the note.'],
-          ['SF-805', 'SH-B', '2026-11-24', 'Handover accepted without card status.', 'Include card status in handover.'],
-          ['SF-806', 'L-04', '2026-12-04', 'Missed target by 20 units.', 'Check infeed before blaming the line.']
+          ['SF-801', 'K-104', '2026-09-08', 'Bypassing WIP cap flooded finishing lane.', 'Clear blocked replenishment card before pulling new WIP.'],
+          ['SF-802', 'H-09', '2026-10-01', 'Silent hour logged as 0 units distorted OEE.', 'Hold missing counter hours as Unknown until PLC readback.'],
+          ['SF-803', 'Q-17', '2026-11-03', 'Quality hold omitted from shift handover.', 'Require explicit owner on every open containment card.'],
+          ['SF-804', 'SH-B', '2026-12-04', 'Structured card handover cut startup delay by 18 min.', 'Seal handover log with card IDs and open checks.']
         ]
       }
     },
     decisions: {
-      guardrailNote: 'The 13:00 hour is Unknown. Decisions that rely on it are blocked; only a counter check is allowed.',
+      guardrailNote: 'Hour 9 output is Unknown. Shift-close OEE claims are blocked until the PLC counter is verified; kanban handover and counter checks remain open.',
       owners: ['Production Lead', 'Shift A Supervisor', 'Shift B Supervisor'],
       presets: [
-        { id: 'release-k104', label: 'Release card K-104', kind: 'operational', allowUnknown: false, defaultNote: 'Material handler to refill the tray now.' },
-        { id: 'send-handover', label: 'Send handover H-104 to Shift B', kind: 'operational', allowUnknown: false, defaultNote: 'Include P-12, K-104 and Q-17.' },
-        { id: 'overtime', label: 'Add 30 min overtime on Line 04', kind: 'commercial', allowUnknown: false, defaultNote: 'Recover the −28 unit gap.' },
-        { id: 'check-counter', label: 'Check the 13:00 counter feed', kind: 'verification', allowUnknown: true, defaultNote: 'Maintenance to restore the counter and backfill the hour.' }
+        { id: 'release-k104', label: 'Unblock replenishment card K-104 within WIP cap', kind: 'operational', allowUnknown: false, entities: ['K-104', 'P-12', 'L-04', 'H-09'], defaultNote: 'Refill infeed tray without breaching the 3-card WIP limit.' },
+        { id: 'send-handover', label: 'Log Shift A → Shift B handover (P-12, K-104, Q-17)', kind: 'operational', allowUnknown: false, entities: ['SH-B', 'Q-17', 'P-12', 'K-104'], defaultNote: 'Record 776 verified units (Hours 1..8) plus open containment Q-17.' },
+        { id: 'check-counter', label: 'Verify Hour 9 PLC counter register before closing shift', kind: 'verification', allowUnknown: true, entities: ['H-09', 'L-04', 'SH-B'], defaultNote: 'Read local PLC register and backfill Hour 9 once verified.' }
       ]
     }
   }

@@ -1,6 +1,6 @@
 // D50 Plant Live: interactive 3D trimetric manufacturing hall cutaway (createCadRig),
 // ISA-95 / IEC 62264 + PackML physical asset hierarchy (Site -> 2 Areas -> 6 WorkCenters -> 24 WorkUnits),
-// ranked shift status wall, exact summed-component OEE math, synchronized traces and buffered F04_Emitter stream viewport.
+// ranked shift status wall, exact summed-component OEE math, synchronized traces and buffered Eventhouse live stream viewport.
 // Every dynamic string reaches the DOM through textContent; colours come strictly from CSS tokens.
 
 import { applySvgScaleFloor, bindEvent, createCadRig, createSpatialActions, createStressControl } from './cad3d.mjs';
@@ -571,7 +571,7 @@ const hourLabel = slot => `${String(HOURS[slot]).padStart(2, '0')}:00 CET`;
 const hourSpan = slot => `${String(HOURS[slot]).padStart(2, '0')}:00–${String(HOURS[slot] + 1).padStart(2, '0')}:00 CET`;
 
 function classifyReading({ silent, unmonitored, productiveSeconds, plannedSeconds }) {
-  if (unmonitored) return { state: 'unmonitored', code: 'OFF FEED', label: 'Replay only · not on F04_Emitter', ratio: null, lossSeconds: null };
+  if (unmonitored) return { state: 'unmonitored', code: 'OFF FEED', label: 'Replay only · not on live feed', ratio: null, lossSeconds: null };
   if (silent || productiveSeconds === null) return { state: 'silent', code: 'NO SIG', label: 'No signal · Heartbeat absent', ratio: null, lossSeconds: null };
   const ratio = productiveSeconds / plannedSeconds;
   const lossSeconds = plannedSeconds - productiveSeconds;
@@ -1587,7 +1587,7 @@ export function mountPlantLive(root, options = {}) {
       ['Rejected units', sel.rejects !== null ? `${sel.rejects} units` : 'Unknown'],
       ['Sealer tunnel', sel.temperatureC !== null ? `${sel.temperatureC} °C` : 'Not on stream'],
       ['Heartbeat', sel.state === 'unmonitored'
-        ? 'Not wired to F04_Emitter'
+        ? 'Not wired to live telemetry feed'
         : sel.silentSec !== null
           ? (sel.state === 'silent' ? `Silent for ${sel.silentSec} s (${sel.lastSeen})` : `${offlineReplay ? 'Replay' : 'Live'} · ${sel.silentSec} s age · ${sel.quality}`)
           : (sel.state === 'silent' ? `Missing at ${hourLabel(slot)}` : `Active at ${hourLabel(slot)}`)],

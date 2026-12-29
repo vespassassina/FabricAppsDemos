@@ -757,18 +757,18 @@ class Test11(Common, unittest.TestCase):
     def test_reference_linen_moves_from_plus_2_to_minus_5_without_the_receipt(self):
         first = min(self.T[DECISION].recs, key=lambda r: r["ordinal"])
         self.assertEqual((first["metric"], first["unit"]), ("closing balance, day 14", "units"))
-        self.assertEqual((first["baseline"], first["scenario"]), (2.0, -5.0))
+        self.assertEqual((first["baseline"], first["scenario"]), (200.0, -500.0))
         w, wo = self.project(True), self.project(False)
-        p = next(p for p in w if w[p]["bal"] and w[p]["bal"][-1] == 2 and wo[p]["bal"][-1] == -5)
+        p = next(p for p in w if w[p]["bal"] and w[p]["bal"][-1] == 200 and wo[p]["bal"][-1] == -500)
         self.assertEqual(p, ("DPT-1", "ITM-001"))
         self.assertEqual(first["entity"], "DPT-1 / Bed sheet set")
         self.assertEqual(first["sourcekey"], "TRN-REF")
         self.assertIsNone(w[p]["short"])
         self.assertEqual(wo[p]["short"], 12)
         tr = next(t for t in self.t("receipttranches") if t["tranchekey"] == "TRN-REF")
-        self.assertEqual((tr["status"], tr["qty"]), ("in_transit", 7))
-        self.assertEqual(w[p]["avail"], 23)
-        self.assertEqual((w[p]["onhand"], w[p]["unserv"], w[p]["resv"]), (40, 5, 12))
+        self.assertEqual((tr["status"], tr["qty"]), ("in_transit", 700))
+        self.assertEqual(w[p]["avail"], 2300)
+        self.assertEqual((w[p]["onhand"], w[p]["unserv"], w[p]["resv"]), (4000, 500, 1200))
 
     def test_receipts_are_never_counted_in_stock_and_as_future_supply(self):
         tr = {t["tranchekey"]: t for t in self.t("receipttranches")}
@@ -809,7 +809,7 @@ class Test11(Common, unittest.TestCase):
         self.assertTrue(all(o["onhand"] >= 0 and o["asofdate"] == FIRST for o in self.t("openingbalances")))
         for p, v in self.project().items():
             self.assertGreaterEqual(v["onhand"], 0, p)
-            self.assertGreaterEqual(v["avail"], 0 if p != ("DPT-1", "ITM-001") else 23)
+            self.assertGreaterEqual(v["avail"], 0 if p != ("DPT-1", "ITM-001") else 2300)
 
     def test_missing_demand_blocks_a_complete_projection(self):
         w = self.project()

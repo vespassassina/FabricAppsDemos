@@ -772,6 +772,12 @@ async function main() {
           (async () => {
             ${textOverlapJs}
             const wait = ms => new Promise(r => setTimeout(r, ms));
+            const techDrawer = document.querySelector('details[data-wf-tech-drawer="true"]');
+            if (techDrawer && !techDrawer.open) {
+              techDrawer.open = true;
+              techDrawer.dispatchEvent(new Event('toggle'));
+              await wait(40);
+            }
             const svg = document.querySelector('svg.og-svg[data-ontology-graph]');
             if (!svg) return { ok: false, reason: 'missing ontology graph' };
             const overlaps = textOverlaps(svg);

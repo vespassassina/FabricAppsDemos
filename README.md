@@ -109,7 +109,7 @@ The last command creates a new unbound package under `dist` and prints its locat
 | [10 Hospital Capacity](docs/experiences/10-hospital.md) | Which wards have usable spare capacity? |
 | [11 Defence Sustainment](docs/experiences/11-sustainment.md) | Which support depots lack everyday supplies? |
 | [12 Retail Profitability](docs/experiences/12-retail.md) | Which channels lose margin after fulfilment? |
-| [13 Palafabric](docs/experiences/13-palafabric.md) | Which reported service closures still need clarification? |
+| [13 Civic Notice & Evidence Audit](docs/experiences/13-palafabric.md) | Which reported service closures still need clarification? |
 | [14 Spare Parts Assistant](docs/experiences/14-spare-parts.md) | Which bearing fits, and how many should we buy? |
 | [15 Manufacturing Kanban](docs/experiences/15-kanban.md) | Who will follow up on the 28 missing units? |
 | [16 Grid & BESS Dispatch](docs/experiences/16-grid.md) | Which substation feeder will overload before the battery reserve clears? |

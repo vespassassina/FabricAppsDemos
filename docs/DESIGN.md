@@ -1,5 +1,24 @@
 # Home and shared interaction design
 
+## D85 | v1.7.0 Practitioner Clarity, Co-Located Companion Desks, Technical Architecture Drawer, Live Cross-Stage Reactivity, and Plain Domain Copy
+
+Approved 2026-12-29 ([D85](DECISIONS.md)). Refines `D83` across `Home` and `01`..`22` in both light and dark themes with zero new CSS custom-property names and strict CSP purity (`0` inline `style` attributes and `0` `style.setProperty` calls).
+
+- **Stage 1 Co-Located Visual + Companion Desk (`[data-wf-pane="observe"]`):**
+  - `.tw-companion` stays inside `.tw-root` beside the primary 3D scene in Stage 1 (`Observe`) so operators see and adjust domain controls (`01` consolidation, `02` mobility, `06` hedge curve, `07` drift gate, `10` bed waterfall, `11` depot burn, `12` basket walk, `13` notice diff, `14` fitment, `15` WIP loop, `16`..`22` domain desks) while looking directly at the twin.
+  - Replaces the tall multi-row `.wf-entity-strip` card with a compact single-row focus bar (`[data-wf-entity]` pills + one-line live readout + `Next: Analyze & Evidence` button) and moves advanced camera/pin controls (`3-Slot Compare`, `View mode`, `Turntable`) into the twin's compact secondary toolbar disclosure so Stage 1 stays scannable in ~1.5-2.0 screens.
+- **Flattened Single-Rail Navigation on `03`, `14`, and `15`:**
+  - `03 Root Cause Investigator` hides its redundant inner `.rca-stage-tabs` when hosted inside `mountWorkflowWorkbench` (driven directly by the top 4-stage rail) and caps its default equipment view to exception rows with an expandable full-hall toggle, cutting page height in half.
+  - `14` and `15` flatten `mountRehearsal`'s inner 4-step stepper into a clean single-card counterfactual rehearsal panel inside Stage 3 whose staged dry-run action syncs directly into Stage 4 (`[data-wf-queue-list]`).
+- **Explicit `Technical & AI Architecture` Drawer (`<details class="wf-tech-drawer" data-wf-tech-drawer>`):**
+  - Houses the interactive `V2 Ontology Graph` (`section.og-section`, `[data-ontology-graph]`) and `Agent & MCP Rehearsal` (`[data-agent-playground]`, JSON-RPC / Copilot Studio YAML) inside one collapsed-by-default disclosure on `Explore`, keeping business workflows free of `TMDL`, `1000000`, `JSON-RPC`, and `Direct Lake` plumbing while preserving one-click presenter access.
+- **Live Cross-Stage Reactivity (`[data-wf-live-state]`) & Entity-Scoped Presets:**
+  - Stage 2 (`Analyze`) displays a live state strip (`[data-wf-live-state]`) reflecting any active twin mode/slider/companion/rehearsal/wave state from Stages 1 and 3 alongside the analytical SVG and 3-tab dossier.
+  - Stage 4 (`Decide`) scopes operational action presets to `preset.entities` (when specified) or the active entity's domain context, while keeping governance verification and refusal demonstrations (`02` `<5` k-anonymity, `Unknown` sensor/inventory non-zero blocks) reachable and explicit.
+- **Plain Practitioner Copy & Executive Summary Ribbon (`01, 02, 12, 13`):**
+  - Replaces internal milestone/CAD codes (`D15`, `D30 VAULT`, `F04_Emitter`, `Trimetric X·Y·Z`, `Snapshot Pin A/B/C`) with domain labels (`Variance Bridge`, `Privacy-Threshold Rollup (<5 Suppressed)`, `Line Telemetry Feed`, `Spatial View`, `Compare Scenarios`).
+  - Surfaces a crisp executive KPI summary ribbon at the top of `01, 02, 12, 13` so finance, HR, retail and civic auditors read headline numbers before 3D spatial metaphors.
+
 ## D83 | v1.6.0 Guided 4-Stage Operator Workbench, True-3D Stream Parity (`04/08/09`), Domain Analytical Visuals, 3-Tab Evidence Dossiers, and Session Decision Queues
 
 Approved 2026-12-28 ([D83](DECISIONS.md)). Applies across `#/<slug>/explore` for `01`..`22` in both light and dark themes with zero new CSS custom-property names and strict CSP purity (`0` inline `style` attributes and `0` `style.setProperty` calls).

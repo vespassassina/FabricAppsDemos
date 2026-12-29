@@ -9,9 +9,20 @@ visiting the gallery. The gallery lists destinations and forwards links;
 it is not the backend for those apps. Keep the local rehearsal edition
 self-contained. Workspace membership and capacity are not isolated by folders.
 
+## Approved v1.7 customer clarity, commercial-scale single-truth data & streamlined workbench (D85)
+
+Per [D85](DECISIONS.md), `v1.7.0` resolves the findings of the 22-experience business-practitioner review while keeping `F64` `Paused` (`0` cloud calls until separate deployment approval):
+
+| Wave | Scope | Contract & Decisive Check |
+|---|---|---|
+| `D85a` Single-Truth Commercial Data (`01`..`22`) | `sample-data.mjs`, `decision-sample.mjs`, `depth_11.py`, `depth_13.py`, `workflow-dossiers-a..d.mjs`, `scenarios.mjs`, `catalogue.mjs`, `industry-pages.mjs`, `twins-*.mjs` | Every experience presents one coherent domain, asset list, timeframe and commercial scale across `Explore` Stages 1-4, `Board`, `Report`, `Detail` and `Guide`: `06` `300-800 t` (`Cocoa EUR 114,000` / `EUR 114.0k`, book `EUR 218,500`), `11` `x100` depot packs (`+200` with receipt, `-500` shortfall), `12` `x1,000` monthly cohorts (`-EUR 13,000` Promo Delivery vs `+EUR 3,000` Regular), `13` `Civic Notice & Evidence Audit` (`slug: 'palafabric'`, `Library/Reading room/Archives/Bookmobile`), `07` optical/industrial ML (`Sorter v3, Yield v5, Vision v2`), `10` clinical wings (`East, West, North, South`), `04` `Line 03` silent, `08` `EV-102` stale, `15` `06:00-14:00` `776/800`, `17` `LOT-B204/B205` walkthrough |
+| `D85b` Streamlined Workbench & Technical Drawer | `workflow-workbench.mjs`, `rca-workbench.mjs`, `rehearsal.mjs`, `app.mjs`, `gallery.css` | `.tw-companion` remains paired beside its primary visual in Stage 1 (`Observe`); duplicate entity pill bars are collapsed into a compact single-row focus bar; `03` nested 4-tab bar and `14/15` nested 4-step bars are flattened under the top 4-stage rail; `V2 Ontology Graph` and `Agent & MCP Rehearsal` move into `<details class="wf-tech-drawer" data-wf-tech-drawer>` |
+| `D85c` Live Cross-Stage Reactivity & Scoped Decisions | `workflow-workbench.mjs`, `twin-stage.mjs`, `rehearsal.mjs`, `workflow-dossiers-a..d.mjs` | Stage 2 `Analyze` renders `[data-wf-live-state]` reflecting active scenario/lever/replay selections from Stages 1 and 3; Stage 4 `Decide` filters operational presets to valid choices for the selected entity (retaining `02` `<5` k-anonymity and `Unknown` operational refusal guards); `14/15` rehearsal staging syncs into `fad.wfQueue.v16.<id>` |
+| `D85d` Plain Practitioner Copy & Executive Framing | `twin-stage.mjs`, `twins-*.mjs`, `plant-live.mjs`, `car-fleet.mjs`, `building-twin.mjs`, `shell.mjs`, `app.mjs` | Internal engineering codes (`D15`, `D30 VAULT`, `F04_Emitter`, `Trimetric X·Y·Z`, `Pin A/B/C`) are replaced by domain terminology; `01, 02, 12, 13` surface an executive summary KPI ribbon directly above the workspace; `check.ps1`, Python `unittest` and `395`-route Edge `visual-gate.mjs` exit `0` |
+
 ## Approved v1.6 clarity, richness & guided workflows (D83)
 
-Per [D83](DECISIONS.md), `v1.6.0` eliminates vertical multi-widget clutter on `#/<slug>/explore` and gives every experience (`01`..`22`) a progressive **4-Stage Guided Operator Workbench**, true-3D perspective parity (`22/22`), a bespoke domain analytical SVG visualization, a 3-tab operational evidence dossier, and a browser-tab-scoped **Decision & Action Queue** (`sessionStorage` key `fad.wfQueue.v16.<id>` with in-memory fallback, validated up to 24 items, zero operational or network writes) while keeping F64 `Paused`.
+Per [D83](DECISIONS.md), `v1.6.0` eliminates vertical multi-widget clutter on `#/<slug>/explore` and gives every experience (`01`..`22`) a progressive **4-Stage Guided Operator Workbench**, true-3D perspective parity (`22/22`), a bespoke domain analytical SVG visualization, a 3-tab operational evidence dossier, and a browser-tab-scoped **Decision & Action Queue** (`sessionStorage` key `fad.wfQueue.v16.<id>` with in-memory fallback, validated up to 24 items, zero operational or network writes) while keeping `F64` `Paused`.
 
 | Wave | Experiences | Contract & Decisive Check |
 |---|---|---|
@@ -22,7 +33,7 @@ Per [D83](DECISIONS.md), `v1.6.0` eliminates vertical multi-widget clutter on `#
 
 ## Approved v1.5 upgrade & expansion (D80-D81)
 
-Per [D80-D81](DECISIONS.md), `v1.5.0` upgrades analytical depth, interactive AI/MCP rehearsal and presenter workflows across the gallery while adding `21 Retail Omni-Channel Markdown and Allocation` ([brief](experiences/21-retail.md)) and `22 AI FinOps, GPU Quota and Carbon Twin` ([brief](experiences/22-finops.md)), raising the gallery to `23` surfaces (`Home` + `01`..`22`). F64 stays `Paused` throughout local build and verification, then executes one bounded cloud rollout before immediate suspension.
+Per [D80-D81](DECISIONS.md), `v1.5.0` upgrades analytical depth, interactive AI/MCP rehearsal and presenter workflows across the gallery while adding `21 Retail Omni-Channel Markdown and Allocation` ([brief](experiences/21-retail.md)) and `22 AI FinOps, GPU Quota and Carbon Twin` ([brief](experiences/22-finops.md)), raising the gallery to `23` surfaces (`Home` + `01`..`22`). `F64` stays `Paused` throughout local build and verification, then executes one bounded cloud rollout before immediate suspension.
 
 | Count | v1.4.0 | v1.5.0 |
 |---|---|---|
@@ -38,11 +49,11 @@ Per [D80-D81](DECISIONS.md), `v1.5.0` upgrades analytical depth, interactive AI/
 | `D80a` Generator parity, Board slicers & CSV guard | `depth_02, 04, 05, 09, 10, 11, 12, 13, 14.py` `_decisions()` emit `>= 24` rows across `>= 2` periods and `>= 3` metrics preserving existing primary-period rows and entity tables; `serializeSafeCsv` keeps `/^-?\d+(?:\.\d+)?$/` unprefixed while escaping formula strings; `mountBoard` renders `[data-board-slicer]`, `[data-open-pbi-report]` and exact PBIR visual count (`16` on `01`, `15` on `02`..`22`) | All `22` `depth_*.py` pass multi-period/metric assertions; `-5.2` stays `-5.2` while `-1+1` becomes `'-1+1` |
 | `D80b` Agent & MCP Playground | `src/agent-playground.mjs` (`[data-agent-playground]`) across `01`..`22` (`Explore` drawer, `Guide`, `Connections`): multi-turn grounded Q&A citing exact snapshot rows/measures/ontology hops, explicit safety refusal proofs (`02` `<5` cohort suppression, operational writes, silent `Unknown`), and `Copy MCP JSON-RPC` + `Copy Studio YAML` (`Recorded synthetic rehearsal · Not live` offline) | Grounded + refusal turns verified across `01`..`22`; valid JSON-RPC/YAML output; `0` inline `style` attributes |
 | `D80c` Tour HUD, 3-slot compare & Print/Briefing export | Sticky `[data-tour-hud]` across routes (`Step N/M`, talking points, scenario deep links); `3`-slot named Scenario Compare (`Base / Stress / Mitigated`, `[data-scenario-slots]`) on `mountTwinWorkbench`; `@media print` layout and `Export Briefing (.md)` (`[data-export-briefing]`) on `Board` and `01` `Briefing` | Tour navigation preserves state across routes; 3-slot deltas match KPI changes; Markdown export contains provenance and zero secrets |
-| `D81` Retail (`21`) & AI FinOps (`22`) | `21` (**Batch + Graph**): BOPIS + display ringfence (`Store-West` `0` exportable), sibling cannibalisation + return drag (`Reallocate 140u` beats `Markdown -30%` by `+2,184 EUR`), overdue RFID `Store-Harbor` `Unknown`. `22` (**Stream + Graph**): `80 GB` HBM KV-cache wall (`96%` at `54%` compute), `SE-Central` batch shift (`-1,428 EUR/h` spillover, `-89.1%` kgCO2), silent `PDU-SE04` `Unknown` | Counterexample tests, `44/44` PBIR `validate` `0` errors, 23-surface Edge `visual-gate.mjs` `0` findings, bounded F64 verify + `Paused` |
+| `D81` Retail (`21`) & AI FinOps (`22`) | `21` (**Batch + Graph**): BOPIS + display ringfence (`Store-West` `0` exportable), sibling cannibalisation + return drag (`Reallocate 140u` beats `Markdown -30%` by `+2,184 EUR`), overdue RFID `Store-Harbor` `Unknown`. `22` (**Stream + Graph**): `80 GB` HBM KV-cache wall (`96%` at `54%` compute), `SE-Central` batch shift (`-1,428 EUR/h` spillover, `-89.1%` kgCO2), silent `PDU-SE04` `Unknown` | Counterexample tests, `44/44` PBIR `validate` `0` errors, 23-surface Edge `visual-gate.mjs` `0` findings, bounded `F64` verify + `Paused` |
 
 ## Approved post-v1.2.0 waves (D74-D77)
 
-Per [D74-D77](DECISIONS.md), four sequential waves follow `v1.2.0` in the order `D74 -> D75 -> D76 -> D77`. Fabric capacity F64 stays `Paused` and no wave makes a cloud call. Visual and interaction contracts: [DESIGN.md](DESIGN.md#d74-d77--strict-csp-depth-track-staged-prompts-telemetry-strips-companion-desks-ontology-graph-and-presenter-navigation). Readers: owner, presenters, implementers and reviewers.
+Per [D74-D77](DECISIONS.md), four sequential waves follow `v1.2.0` in the order `D74 -> D75 -> D76 -> D77`. Fabric capacity `F64` stays `Paused` and no wave makes a cloud call. Visual and interaction contracts: [DESIGN.md](DESIGN.md#d74-d77--strict-csp-depth-track-staged-prompts-telemetry-strips-companion-desks-ontology-graph-and-presenter-navigation). Readers: owner, presenters, implementers and reviewers.
 
 | Wave | Contract | Decisive check |
 |---|---|---|
@@ -60,7 +71,7 @@ Per [D74-D77](DECISIONS.md), four sequential waves follow `v1.2.0` in the order 
 
 ## Approved v1.2 expansion (D71-D72)
 
-Per [D71](DECISIONS.md), the two `D67` backlog candidates join the local gallery as `19` and `20` (`docs/experiences/19-reinsurance.md`, `20-aviation.md`), expanding `src/catalogue.mjs` from `18` to `20` experiences and the gallery to `21` surfaces (`Home` + `01`..`20`). Fabric capacity F64 stays `Paused`; hosted deployment is the separate proposal `D73`. Each keeps the 4-surface contract, `Unknown`-versus-zero physics, session-only levers and zero PII or operational writes.
+Per [D71](DECISIONS.md), the two `D67` backlog candidates join the local gallery as `19` and `20` (`docs/experiences/19-reinsurance.md`, `20-aviation.md`), expanding `src/catalogue.mjs` from `18` to `20` experiences and the gallery to `21` surfaces (`Home` + `01`..`20`). Fabric capacity `F64` stays `Paused`; hosted deployment is the separate proposal `D73`. Each keeps the 4-surface contract, `Unknown`-versus-zero physics, session-only levers and zero PII or operational writes.
 
 | Count | v1.1 | v1.2 |
 |---|---|---|

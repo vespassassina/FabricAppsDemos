@@ -214,7 +214,7 @@ export const catalogue = [
     },
   },
   {
-    id: '13', slug: 'palafabric', title: 'Palafabric', question: 'Which reported service closures still need clarification?',
+    id: '13', slug: 'palafabric', title: 'Civic Notice & Evidence Audit', question: 'Which reported service closures still need clarification?',
     industry: 'Defence', functions: ['Civil resilience'], persona: 'Tabletop coordinator',
     useCase: 'Service notice review', capabilities: ['Temporal ontology', 'service effects'], ontology: true,
     guide: {
@@ -300,10 +300,10 @@ export const catalogue = [
     guide: {
       decision: 'Review incoming monoclonal antibody lots after cold-chain custody handovers and separate kinetic stability compliance from cumulative Time Out of Refrigeration breaches, sub-zero freeze events and unverified logger certificates.',
       steps: [
-        'Open the Cryo-Vault & Receiving Airlock twin. Select LOT-B201: a brief 45-minute ramp to 11.4 °C leaves Arrhenius MKT at 5.8 °C and cumulative TOR at 0.75 h, well inside the 8.0 °C / 2.0 h stability budget.',
-        'Select LOT-B204 across Frankfurt tarmac (1.25 h above 8 °C) and Basel receiving airlock (1.75 h above 8 °C). Neither leg breaches 2.0 h alone, but lifetime cumulative TOR is 3.0 h, triggering Quarantine.',
-        'Inspect LOT-B206: MKT is 4.1 °C, yet a -0.4 °C pallet contact dip crosses the +0.5 °C protein-denaturation freeze floor and forces Reject review.',
-        'Inspect LOT-B205: flat 5.1 °C readings come from a logger whose NIST calibration expired 14 days before dispatch, keeping eligibility Unknown rather than Compliant.',
+        'Open the Cryo-Vault & Receiving Airlock twin. Select LOT-B201: a brief warm ramp across Origin Vault and Basel Airlock leaves Arrhenius MKT at 4.7 °C and cumulative TOR at 2.0 h, well inside the 8.0 °C / 24.0 h stability budget.',
+        'Select LOT-B204 across Frankfurt tarmac (14.0 h above 8 °C) and Basel receiving airlock (11.0 h above 8 °C). Neither leg breaches 24.0 h alone, but lifetime cumulative TOR is 25.0 h, triggering Quarantine.',
+        'Inspect LOT-B206: MKT stays low, yet a -0.4 °C Dublin CryoPack contact dip crosses the +0.5 °C protein-denaturation freeze floor and forces Reject review.',
+        'Inspect LOT-B205: Antwerp Road has a 120-minute missing telemetry gap and an unvalidated logger certificate, keeping eligibility Unknown rather than Compliant.',
         'Switch between Standard 2-8 °C and Accelerated protocol envelopes or open Stability & Logger Audit to verify custody genealogy.',
       ],
       components: 'Seed generates multi-leg thermal traces, calibration certificates and vial-lot genealogy. Facts stores milli-degree readings and half-hour excursion ticks. Measures computes Kelvin Arrhenius MKT and lifetime TOR. Context links DrugSubstanceBatch, VialLot, CryoShipper, CustodyLeg, ThermalLogger and StabilityProtocol.',

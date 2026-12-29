@@ -69,7 +69,7 @@ def _build():
             root = _notice(o, k)
             desk = (o + k) % 5
             claim = _claim(o, k)
-            qty = 10 + _h("q", o, k) % 9 * 5
+            qty = 100 + _h("q", o, k) % 9 * 50
             if (o, k) == (CONFLICT_OFFER_B, CONFLICT_ROOT_B):
                 minute = 4800
             else:
@@ -84,10 +84,10 @@ def _build():
                 add(f"{root}-C{c + 1}", 1, "copy", (desk + 1 + c) % 5, o, root, claim, qty,
                     minute + offsets[c], first, "copy_of")
             if (o, k) in REVISED:
-                add(root, 2, "revision", desk, o, root, claim, qty + 5,
+                add(root, 2, "revision", desk, o, root, claim, qty + 50,
                     minute + 200 + _h("rv", o, k) % 700, first, "revises")
             elif (o, k) in CORRECTED:
-                add(root, 2, "correction", 5, o, root, claim, qty + 10,
+                add(root, 2, "correction", 5, o, root, claim, qty + 100,
                     minute + 300 + _h("cr", o, k) % 600, first, "corrects")
             elif (o, k) == (CONFLICT_OFFER_A, CONFLICT_ROOT_A):
                 add(root, 2, "correction", 5, o, root, "available", qty, CORRECTION_MINUTE,

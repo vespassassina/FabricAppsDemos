@@ -34,7 +34,7 @@ export function makeSvg(tag, attrs = {}, text) {
 export const REHEARSAL_BADGE = 'Rehearsal · session only';
 export const signedInt = n => (n < 0 ? `\u2212${Math.abs(n)}` : n > 0 ? `+${n}` : '0');
 // Desk figures spell the currency so they read "EUR 114.00" and stay greppable.
-export const eurText = cents => `${cents < 0 ? '\u2212' : ''}EUR ${(Math.abs(cents) / 100).toFixed(2)}`;
+export const eurText = cents => `${cents < 0 ? '\u2212' : ''}EUR ${(Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const signedEurText = cents => `${cents > 0 ? '+' : ''}${eurText(cents)}`;
 
 function parseSlotMetricValue(str) {
@@ -76,7 +76,7 @@ export function compareScenarioSlots(slotState = {}, currentKpis = []) {
     const curHit = (currentKpis ?? []).find(k => k.label === label);
     const current = curHit ? String(curHit.value ?? 'Unknown') : 'Unknown';
 
-    let deltaVsBase = 'Pin Base';
+    let deltaVsBase = 'Set Base';
     if (slotState.base) {
       const targetRaw = slotState.mitigated ? mitigated : current;
       const a = parseSlotMetricValue(base);
@@ -760,7 +760,7 @@ export function createScenePainter(rig, ox, oy, painterOpts = {}) {
 
 const DOMAIN_STRESS_SPECS = {
   '01': { label: 'OpEx recovery lever', min: -25, max: 25, step: 5, describe: s => `Unbooked OpEx trim ${s > 0 ? '+' : ''}${s}% (${s >= 0 ? '−' : '+'}€${Math.abs(s * 4120).toLocaleString('en-US')} variance shift)` },
-  '02': { label: 'Hiring velocity shift', min: -20, max: 20, step: 5, describe: s => `Simulated intake ${s > 0 ? '+' : ''}${s}% (${(s * 1.4).toFixed(1)} FTE net delta · D30 <5 still masked)` },
+  '02': { label: 'Hiring velocity shift', min: -20, max: 20, step: 5, describe: s => `Simulated intake ${s > 0 ? '+' : ''}${s}% (${(s * 1.4).toFixed(1)} FTE net delta · <5 still masked)` },
   '03': { label: 'Micro-stop frequency', min: -30, max: 30, step: 5, describe: s => `Simulated stop load ${s > 0 ? '+' : ''}${s}% (${Math.max(0, Math.round(30 * (1 + s / 100)))}m Filler unioned)` },
   '05': { label: 'Port dwell shock', min: -20, max: 30, step: 5, describe: s => `Corridor dwell ${s > 0 ? '+' : ''}${s}% (${(s * 0.45).toFixed(1)}h ETA impact; S-403 stays unestimated)` },
   '06': { label: 'Cocoa futures shock', min: -25, max: 25, step: 5, describe: s => `ICE London shock ${s > 0 ? '+' : ''}${s}% (${s >= 0 ? '+' : '−'}€${Math.abs(s * 14800).toLocaleString('en-US')} MTM revaluation)` },
@@ -1335,7 +1335,24 @@ export function mountTwinWorkbench(root, spec) {
     listen('fabric-telemetry:frame', detail => onFrame(detail.frame));
     listen('fabric-telemetry:status', detail => onStatus(detail.text));
   }
-  section.append(commandDeck, pinDeltaEl, scenarioSlotsEl, ...(streamEl ? [streamEl] : []), kpiStrip, workspace);
+  const execSummaryEl = ['01', '02', '12', '13'].includes(spec.id)
+    ? makeEl('div', {
+      class: 'tw-exec-summary',
+      'data-tw-exec-summary': 'true',
+      role: 'region',
+      'aria-label': 'Executive KPI summary',
+    })
+    : null;
+
+  section.append(
+    ...(execSummaryEl ? [execSummaryEl] : []),
+    commandDeck,
+    pinDeltaEl,
+    scenarioSlotsEl,
+    ...(streamEl ? [streamEl] : []),
+    kpiStrip,
+    workspace,
+  );
   if (typeof spec.renderCompanion === 'function') {
     companionHost.hidden = false;
     section.append(companionHost);
@@ -1402,7 +1419,7 @@ export function mountTwinWorkbench(root, spec) {
     for (const veil of sceneLayer.querySelectorAll?.('.tw-hatch-veil') ?? []) {
       veil.setAttribute('fill', `url(#${uid}-hatch)`);
     }
-    triad.textContent = currentState.cadNote ?? `${steps[stepIndex]?.label ?? ''} · Trimetric X·Y·Z`;
+    triad.textContent = currentState.cadNote ?? `${steps[stepIndex]?.label ?? ''} · 3D Spatial View`;
   }
 
   function render() {
@@ -1426,6 +1443,14 @@ export function mountTwinWorkbench(root, spec) {
         sub: stressSpec.describe(stress),
         alert: Math.abs(stress) >= 15,
       });
+    }
+
+    if (execSummaryEl) {
+      const headline = kpisToShow.slice(0, 3).map(k => `${k.label}: ${k.value}`).join(' · ');
+      execSummaryEl.replaceChildren(
+        makeEl('span', { class: 'tw-exec-kicker' }, `Executive Headline · ${currentState.stepLabel ?? step.label}`),
+        makeEl('span', { class: 'tw-exec-metrics' }, headline),
+      );
     }
 
     // KPIs

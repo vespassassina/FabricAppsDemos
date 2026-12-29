@@ -104,16 +104,16 @@ test('D75a 02 HR default is 110.75 to 108.25 FTE at 116 people and never renders
   });
 });
 
-test('D75a 06 MTM baseline Cocoa closing is EUR 114 and the shock changes the bridge', async () => {
+test('D75a 06 MTM baseline Cocoa closing is EUR 114,000.00 and the shock changes the bridge', async () => {
   await withDom({}, async doc => {
     const { root, dispose } = mountTwin(doc, '06');
     try {
       const desk = () => root.querySelector('[data-mtm-desk="hedge"]');
-      assert.match(desk().textContent, /EUR 114/);
+      assert.match(desk().textContent, /EUR 114,000\.00/);
       press(root, '[data-mtm-spot="10"]');
-      assert.doesNotMatch(desk().querySelector('.tw-desk-verdict').textContent, /EUR 114\b/);
+      assert.doesNotMatch(desk().querySelector('.tw-desk-verdict').textContent, /EUR 114,000/);
       press(root, '[data-mtm-spot="0"]');
-      assert.match(desk().textContent, /EUR 114/);
+      assert.match(desk().textContent, /EUR 114,000\.00/);
       const fx = () => desk().querySelector('[data-mtm-fx-val]').getAttribute('aria-valuenow');
       assert.equal(fx(), '95');
       press(root, '[data-mtm-fx-inc]');
@@ -174,7 +174,7 @@ test('D75a 10 Hospital hour 9 blocks the hospital-wide total and shows North as 
   });
 });
 
-test('D75a 11 Sustainment Linen closes +2 with the shipment, -5 Shortfall without or at 3 d delay', async () => {
+test('D75a 11 Sustainment Linen closes +200 with the shipment, -500 Shortfall without or at 3 d delay', async () => {
   await withDom({}, async doc => {
     const { root, dispose } = mountTwin(doc, '11');
     try {
@@ -182,12 +182,12 @@ test('D75a 11 Sustainment Linen closes +2 with the shipment, -5 Shortfall withou
       assert.ok(desk().querySelector('[data-sust-badge="no-writeback"]'));
       assert.doesNotMatch(desk().querySelector('.tw-desk-verdict').textContent, /Shortfall/);
       press(root, '[data-sust-sched="exclude"]');
-      assert.match(desk().textContent, /\u22125 units \u00b7 Shortfall/);
+      assert.match(desk().textContent, /\u2212500 units \u00b7 Shortfall/);
       press(root, '[data-sust-sched="include"]');
       assert.doesNotMatch(desk().querySelector('.tw-desk-verdict').textContent, /Shortfall/);
       for (let i = 0; i < 3; i += 1) press(root, '[data-sust-delay-inc]');
       assert.equal(desk().querySelector('[data-sust-delay-val]').getAttribute('aria-valuenow'), '3');
-      assert.match(desk().textContent, /\u22125 units \u00b7 Shortfall/);
+      assert.match(desk().textContent, /\u2212500 units \u00b7 Shortfall/);
     } finally { dispose(); }
   });
 });

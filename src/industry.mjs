@@ -333,7 +333,7 @@ function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
       path: `${model.source} → ${spec.name} [${result.period}]`,
       delta: pairs.slice(1).join(' · ') || result.finding,
       guardrail: entry.id === '02'
-        ? 'D30 aggregate-only HR disclosure; cohorts < 5 remain suppressed and non-reconstructible.'
+        ? 'Aggregate-only HR disclosure; cohorts < 5 remain suppressed and non-reconstructible.'
         : 'Read-only synthetic Fabric model read; zero operational writeback.',
       question: `In ${entry.title} (${spec.name}, ${result.period}), examine "${primary}" (${pairs.join(', ')}) and explain its variance drivers and data completeness in ${model.source}.`,
     };

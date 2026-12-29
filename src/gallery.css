@@ -5051,3 +5051,130 @@ svg.rca-stream-svg[viewBox] text {
   }
 }
 
+/* =========================================================================
+   D85 (v1.7.0): Streamlined UX, Live Stage Reactivity & Executive Summaries
+   ========================================================================= */
+.wf-live-state {
+  padding: var(--xs) var(--md);
+  border: 1px solid color-mix(in srgb, var(--action) 40%, var(--border));
+  border-radius: var(--tight);
+  background: color-mix(in srgb, var(--action) 6%, var(--surface));
+  font: var(--caption);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.wf-tech-drawer {
+  margin-top: var(--sm);
+  border: 1px solid var(--border);
+  border-radius: var(--card);
+  background: var(--surface);
+}
+.wf-tech-drawer-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xs) var(--md);
+  min-height: var(--target);
+  padding: var(--sm) var(--md);
+  cursor: pointer;
+  list-style: none;
+}
+.wf-tech-drawer-summary::-webkit-details-marker {
+  display: none;
+}
+.wf-tech-drawer-title {
+  font: var(--label);
+  color: var(--ink);
+}
+.wf-tech-drawer-hint {
+  font: var(--caption);
+  color: var(--secondary);
+}
+.wf-tech-drawer[open] .wf-tech-drawer-summary {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.wf-tech-drawer:not([open]) > .wf-tech-drawer-body {
+  display: none;
+}
+.wf-tech-drawer[open] > .wf-tech-drawer-body {
+  padding: var(--md);
+  display: grid;
+  gap: var(--md);
+}
+@media (width < 640px) {
+  .wf-tech-drawer {
+    border-inline: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .wf-tech-drawer[open] > .wf-tech-drawer-body {
+    padding: var(--sm) 0;
+  }
+}
+
+.rca-details {
+  padding: 0;
+}
+.rca-details:not([open]) > :not(summary) {
+  display: none;
+}
+.rca-details-summary {
+  padding: var(--sm) var(--md);
+  cursor: pointer;
+  border-bottom: none;
+}
+.rca-details[open] .rca-details-summary {
+  border-bottom: 1px dashed var(--border-subtle);
+}
+.rca-details > :not(summary) {
+  padding: var(--sm) var(--md);
+}
+
+.rh-progress-compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xs);
+  padding: var(--xs) var(--md);
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+  background: var(--canvas);
+  font: var(--caption);
+  color: var(--ink);
+}
+.rh-progress-step {
+  font-family: var(--mono);
+  color: var(--action);
+}
+.rh-progress-name {
+  color: var(--secondary);
+}
+
+.tw-exec-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xs) var(--md);
+  padding: var(--xs) var(--md);
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--action) 5%, var(--surface));
+  font: var(--caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.tw-exec-kicker {
+  font: var(--label);
+  color: var(--action);
+}
+.tw-exec-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xs) var(--md);
+  font-weight: 600;
+}
+
+
