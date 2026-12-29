@@ -1,5 +1,16 @@
 # Roadmap
 
+## Proposed next milestone | v1.8.0 (D89a-D89d · Pending owner selection)
+
+`D89p` (Round-2 adversarial customer review, `2026-12-29`) found `v1.7.1` fast (`150-210 ms` per surface) and credible, but not yet immediate or cohesive for non-technical buyers: the Stage 1 companion desk sits below the 3D twin on `22/22` experiences at `1366x768`, Stage 3 still runs a disconnected scenario studio with contradictory figures, `Board` leads with report plumbing, and technical labels remain on primary surfaces. Waves stay open until the owner selects them. See [D89](DECISIONS.md) and [delivery plan](PLAN.md).
+
+| Wave | Focus | Acceptance |
+|---|---|---|
+| `D89a` Domain metadata & cross-stage truth | Reclassify `13` to `Public sector`; one period, scale and entity set across Stages 1-4, `Board`, `Report`, `Detail`, `Guide` (`01, 02, 04, 06, 08, 09, 10, 15, 17, 21, 22`) | Cross-surface invariant suite green; zero contradictions |
+| `D89b` Side-by-side Stage 1 & executive headlines | Companion desk beside the twin at `>= 1280 px`; Stage 1 `<= 32` primary controls with a `Compare & camera` disclosure; business headline on `22/22` | `companionSideBySide` `22/22` at `1366x768` and `1920x1080`; `qa` light and dark |
+| `D89c` Unified Stage 3 & single-bar navigation | Stage 3 drives each experience's real levers and live state; legacy scenario studio retired; one `Home` link; surface pill parity; `Home` cards at `<= 260 px` | Stage 3 levers update Stages 1, 2, 4 on `22/22`; `visual-gate.mjs` green |
+| `D89d` Business `Board`, plain copy & full gate | Domain KPIs on `Board`; plain labels on `Home`, `Explore`, `Board`, `Guide`; `Guide` quick-start; showcase refresh | `check.ps1`, Python `unittest`, `395`-route gate, `qa`, `check-sanitized.mjs` `0` findings; capacity stays `F64 Paused` |
+
 ## Current status | 2026-12-29 · v1.7.1 (`D85`-`D88` · Private, Public & Hosted Fabric Rollout Synced; `F64` `F64 Paused`)
 
 `D85`-`D88` delivered, reviewed, cloud-deployed, and released `v1.7.0`/`v1.7.1` across all `23` surfaces (`Home` + `01`..`22`) in the private repository (`vespassassina/FabricAppDemos`), the sanitized public repository (`vespassassina/FabricAppsDemos`, `0` sanitization findings), and the hosted Microsoft Fabric workspace (`FabricAppDemos` `(workspace ID withheld)`), with refreshed `14` showcase screenshots (`docs/screenshots/*.png`), commercial-scale Delta + Direct Lake parity (`22/22` `depth-verify`), `23/23` Entra-protected `Fabric WebApps` apps updated (`23/23 HTTP 401`), Windows WAM MSAL deduplication guard (`scripts/az_auth.py`), and `F64` immediately suspended back to `F64 Paused`:
