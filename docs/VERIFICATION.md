@@ -1,5 +1,29 @@
 # Verification and release evidence
 
+## D88 | `v1.7.1` sanitized public repository sync (`D86b` + `scripts/az_auth.py`), tag, and private/public push | 2026-12-29
+
+**2026-12-29 · branch `release/d88-v1-7-1-public-sync` · `F64` kept `F64 Paused` (`0` cloud calls) · local `+01:00`**
+
+Per owner authorization ([D88](DECISIONS.md)), `D88` syncs the completed `D86b` hosted rollout evidence and Windows WAM MSAL deduplication guard (`scripts/az_auth.py`, `tests/az_auth.py`, `scripts/batch_capacity.py`, `scripts/lake_demo.py`) into `.worktrees/public-candidate` (`vespassassina/FabricAppsDemos`), tags `v1.7.1`, and pushes `main` + `v1.7.1` to both private and sanitized public remotes while keeping `F64` strictly `F64 Paused`:
+- **Sanitized code & test parity**: aligned `tests/az_auth.py` synthetic UUID fixtures with `scripts/check-sanitized.mjs`, synced `scripts/az_auth.py`, `tests/az_auth.py`, `scripts/batch_capacity.py`, `scripts/lake_demo.py`, and sanitized `docs/*.md` into `.worktrees/public-candidate`, and verified `node .\scripts\check-sanitized.mjs` (`0` findings).
+- **Local verification gates**: `python -B -m unittest tests/az_auth.py` (`4/4` `OK`) and `powershell.exe -NoProfile -File .\scripts\check.ps1` (`CHECK_EXIT:0`, `1,277/1,277` Node tests) across both repositories, plus read-only `scripts/batch_capacity.py status` (`F64 Paused`, exit `0`).
+
+## D86b | Hosted `F64` `v1.7.0` Lakehouse refresh (`06, 11, 12, 13`), 23-app static redeployment, and immediate `F64` suspension | 2026-12-29
+
+**2026-12-29 · branch `release/d86b-v1-7-0-cloud-rollout` · workspace `FabricAppDemos` ((workspace ID withheld)) · `F64` resumed -> `06/11/12/13` Spark Delta overwrite & Direct Lake framing + `22/22` `depth-verify` + `23`-WebApp static redeploy (`11/11` `rayfin up status`, `23/23 HTTP 401`) -> immediately suspended (`F64 Paused`) · local `+01:00`**
+
+Per owner authorization ([D87](DECISIONS.md), `nextScope=d86b_cloud_rollout`, `gitWorkflow=commit_merge_local_only`, `approveDelegation=true`), `D86b` completes the hosted Microsoft Fabric rollout of `v1.7.0` (`D85`) on `F64`, updates the `4` commercial-scale Lakehouses and Direct Lake semantic models (`06, 11, 12, 13`), static-redeploys all `23` Entra-protected `Fabric WebApps` surfaces (`fabric-app-demos-gallery` + `fabric-demo-01`..`22`), and immediately suspends `F64` back to `F64 Paused`:
+- **Offline connected bundle staging (`23` apps while `F64` `F64 Paused`)**: built `node .\scripts\package.mjs --finance --lakes`, staged `site/*` (`data-finance="on" data-lakes="on"`, `briefing.mjs`, `NOTICE.txt`, offline fixture modules omitted) across `deploy-gallery` and `deploy-01`..`22` while preserving bound `site/launch.mjs`, `site/bindings.mjs`, `rayfin/.deployments.json`, `rayfin/.env`, and `rayfin/rayfin.yml` bit-for-bit (`ALL_23_CONNECTED_SITES_VERIFIED_CLEAN`), and ran offline generator/notebook validation (`OFFLINE_VALIDATION_PASSED nb_bytes=36024 sites=23`).
+- **Spark Delta overwrite & exact readback (`06, 11, 12, 13`)**: resumed `F64` (`F64 Paused -> F64 Active`), provisioned PySpark notebook `Gallery_D86b_Refresh_V17` ((identifier withheld)), and executed job (identifier withheld) (`SPARK_COMPLETED`, `293s`), overwriting and read-back asserting exact schema, row counts, null counts, numeric sums, and row contents across `F06_Facts.dbo.purchases` (`3` rows), `F11_Facts.dbo.supplies` (`12` rows) + `10` `dbo.depth_v1_*` tables (`19,089` rows), `F12_Facts.dbo.sales` (`18` rows), and `F13_Facts` `9` `dbo.depth_v1_*` tables (`428` rows).
+- **Direct Lake transactional framing & live DAX verification (`22/22` models)**:
+  - Completed transactional full refreshes (`commitMode="transactional"`, `retryCount=0`) on `06` ((identifier withheld)), `11` ((identifier withheld)), `12` ((identifier withheld)), and `13` ((identifier withheld)).
+  - Verified live primary `executeQueries` readbacks matching `src/sample-data.mjs` row-for-row: `06` (`3` rows, `Closing EUR` `[All]=218500.0`, `[First]=114000.0`), `11` (`12` rows, `Net Units` `[All]=1800`, `[First]=600`), and `12` (`18` rows, `Contribution EUR` `[All]=None` per `HASONEVALUE` guard, `[First]=22000.0`).
+  - Ran `scripts/lake_demo.py depth-verify` across all `22/22` Direct Lake models (`01`..`22`, including `11 depth verified 266 rows` and `13 depth verified 34 rows`; `DEPTH_VERIFY_22_COMPLETED`, exit `0`).
+- **23-WebApp `v1.7.0` static redeployment, auth gates & immediate `F64` suspension**:
+  - Deployed all `23` static web apps (`deploy-gallery` + `deploy-01`..`22`) via `@microsoft/rayfin-cli` `2.1.0` `up staticapp deploy --skip-build --json` (`ALL_23_DEPLOYED`, `18.5s`-`85.7s` per app; zero connector, identity, or permission changes).
+  - Verified `rayfin up status --json` (`STATUS_11_OK`, exit `0`) across `11` surfaces (`deploy-gallery, deploy-01, 04, 06, 11, 12, 13, 15, 16, 19, 22`) and `23/23 HTTP 401` unauthenticated Entra ID gates (`NoRedirect`, `ENTRA_401_GATE_VERIFIED count=23/23`).
+  - Immediately suspended `F64` via `scripts/batch_capacity.py suspend --yes` (`F64 Active -> F64 Paused`) and confirmed `FINAL CAPACITY STATUS: F64 Paused`. Added `scripts/az_auth.py` + `tests/az_auth.py` (`4/4` `OK`) so `scripts/batch_capacity.py` and `scripts/lake_demo.py` handle Windows WAM duplicate broker entries (`Azure/azure-cli#20168`) deterministically without touching `~/.azure`, removed completed `docs/HANDOFF.md`, and ran `powershell.exe -NoProfile -File .\scripts\check.ps1` (`exit 0`).
+
 ## D86a | `v1.7.0` showcase refresh, sanitized public repository sync, private/public `v1.7.0` release, and paused `F64` rollout (`D86b`) | 2026-12-29
 
 **2026-12-29 · branch `release/d86-v1-7-0-rollout` · `F64` kept `F64 Paused` (`0` cloud calls; `D86b` hosted `F64` rollout paused per owner instruction and recorded in local `docs/HANDOFF.md`) · local `+01:00`**

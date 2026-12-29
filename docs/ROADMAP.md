@@ -1,19 +1,16 @@
 # Roadmap
 
-## Planned next | Paused · `D86b` Hosted `F64` `v1.7.0` Lakehouse Refresh & 23-WebApp Static Redeployment
+## Current status | 2026-12-29 · v1.7.1 (`D85`-`D88` · Private, Public & Hosted Fabric Rollout Synced; `F64` `F64 Paused`)
 
-Per [D86](DECISIONS.md), `F64` remains `F64 Paused` (`0` cloud cost). When resumed from `docs/HANDOFF.md`, `D86b` will briefly resume `F64`, update `F06_Facts`, `F11_Facts`, `F12_Facts`, and `F13_Facts` Delta tables + Direct Lake models (`06, 11, 12, 13`), static-redeploy all `23` Entra-protected `Fabric WebApps` surfaces with `v1.7.0`, verify `22/22` `depth-verify` + `23/23 HTTP 401` gates, and immediately suspend `F64` back to `F64 Paused`.
+`D85`-`D88` delivered, reviewed, cloud-deployed, and released `v1.7.0`/`v1.7.1` across all `23` surfaces (`Home` + `01`..`22`) in the private repository (`vespassassina/FabricAppDemos`), the sanitized public repository (`vespassassina/FabricAppsDemos`, `0` sanitization findings), and the hosted Microsoft Fabric workspace (`FabricAppDemos` `(workspace ID withheld)`), with refreshed `14` showcase screenshots (`docs/screenshots/*.png`), commercial-scale Delta + Direct Lake parity (`22/22` `depth-verify`), `23/23` Entra-protected `Fabric WebApps` apps updated (`23/23 HTTP 401`), Windows WAM MSAL deduplication guard (`scripts/az_auth.py`), and `F64` immediately suspended back to `F64 Paused`:
 
-## Current status | 2026-12-29 · v1.7.0 (`D85`-`D86a` · Private & Public Release; `F64` `F64 Paused`)
-
-`D85`-`D86a` delivered, reviewed, and released `v1.7.0` across all `23` surfaces (`Home` + `01`..`22`) in both the private repository (`vespassassina/FabricAppDemos`) and the sanitized public repository (`vespassassina/FabricAppsDemos`, `0` sanitization findings), with refreshed `14` headless Edge CDP showcase screenshots (`docs/screenshots/*.png`) and `F64` kept strictly `F64 Paused` (hosted `v1.6.0` `Fabric WebApps` apps remain deployed until `D86b` resumes):
-
-| Wave | Focus | Delivered in `v1.7.0` (`2026-12-29`) |
+| Wave | Focus | Delivered in `v1.7.0`-`v1.7.1` (`2026-12-29`) |
 |---|---|---|
-| `D85a` Single-Truth Commercial Data (`01`..`22`) | Unify entities, domains, timeframes and commercial units across `Explore`, `Board`, `Report`, `Detail`, `Guide` and Lakehouse generators (`06, 11, 12, 13, 17`) | Zero cross-tab contradictions (`tests/d85-v17-customer-clarity.test.mjs` `4/4`, `1,277/1,277` Node tests, `465` Python tests) |
+| `D85a` Single-Truth Commercial Data (`01`..`22`) | Unify entities, domains, timeframes and commercial units across `Explore`, `Board`, `Report`, `Detail`, `Guide` and Lakehouse generators (`06, 11, 12, 13, 17`) | Zero cross-tab contradictions (`tests/d85-v17-customer-clarity.test.mjs` `4/4`, `1,277/1,277` Node tests, `469` Python tests) |
 | `D85b` Streamlined Navigation & Technical Drawer | Co-locate `.tw-companion` inside Stage 1, flatten nested wizards (`03, 14, 15`), and move `Ontology Graph` + `Agent & MCP` into `<details data-wf-tech-drawer="true">` | Immediate business comprehension above the fold (`395/395` Edge `visual-gate.mjs` routes, `0` findings) |
 | `D85c` Live Cross-Stage Reactivity & Scoped Decisions | Propagate Stage 3 scenario/rehearsal changes into Stage 2/4 `[data-wf-live-state="true"]` banners and filter Stage 4 presets per entity with `14/15` queue write-through | Analytical summaries and decision queues respond dynamically to active levers |
-| `D85d` + `D86a` Practitioner Copy, Showcase Refresh & Release | Replace internal codes with role-native business copy, add `[data-tw-exec-summary="true"]` headers (`01, 02, 12, 13`), refresh `14` showcase PNGs, and tag `v1.7.0` | Tagged `v1.7.0` on private & sanitized public remotes; hosted `F64` update parked in `D86b` |
+| `D85d` + `D86a` Practitioner Copy, Showcase Refresh & Release | Replace internal codes with role-native business copy, add `[data-tw-exec-summary="true"]` headers (`01, 02, 12, 13`), refresh `14` showcase PNGs, and tag `v1.7.0` | Tagged `v1.7.0` on private & sanitized public remotes |
+| `D86b` + `D88` Hosted `F64` Rollout, WAM Guard & `v1.7.1` Sync | Overwrite & verify `F06_Facts`, `F11_Facts`, `F12_Facts`, `F13_Facts` (`Gallery_D86b_Refresh_V17`), reframe Direct Lake `06, 11, 12, 13`, redeploy `23/23` WebApps, suspend `F64`, add `scripts/az_auth.py` (`4/4` tests), and tag `v1.7.1` | `22/22` `depth-verify` exit `0`, `23/23 HTTP 401` Entra gates, `check-sanitized.mjs` `0` findings, `v1.7.1` pushed, `F64` `F64 Paused` |
 
 ## Previous status | 2026-12-29 · v1.6.0 (`D83`-`D84`)
 

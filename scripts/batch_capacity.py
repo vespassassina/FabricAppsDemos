@@ -10,6 +10,12 @@ from azure.core import PipelineClient
 from azure.core.pipeline.policies import BearerTokenCredentialPolicy
 from azure.core.rest import HttpRequest
 
+_scripts_dir = str(pathlib.Path(__file__).resolve().parent)
+if _scripts_dir not in sys.path:
+    sys.path.insert(0, _scripts_dir)
+from az_auth import install_wam_account_guard
+
+install_wam_account_guard()
 local = pathlib.Path('.vscode')
 saved = json.loads((local / 'gallery-workspace.json').read_text())
 cfg = json.loads((local / 'fabric-config.json').read_text(encoding='utf-8-sig'))

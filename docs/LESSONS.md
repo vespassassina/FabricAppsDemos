@@ -1,5 +1,20 @@
 # Lessons
 
+## 2026-12-29 | Windows WAM duplicate MSAL account entries
+
+Long-running Azure CLI Python scripts on Windows with WAM broker enabled can
+leave two MSAL account entries in cache for the same `(local_account_id, realm)`
+(one canonical `{oid}.{tid}` `home_account_id` and one base64 WAM broker handle),
+causing `azure.cli.core.auth.msal_credentials.UserCredential` to raise
+`Found multiple accounts with the same username` (`Azure/azure-cli#20168`).
+`scripts/az_auth.py` (`install_wam_account_guard`, covered by `tests/az_auth.py`
+and imported by `scripts/batch_capacity.py` and `scripts/lake_demo.py`) collapses
+duplicate entries in memory only when every returned entry shares the exact same
+non-empty `(local_account_id, realm)` pair, preferring `{oid}.{tid}` and never
+editing `~/.azure` files or guessing across distinct accounts. Also allow at
+least 300 seconds when running `scripts/lake_demo.py depth-verify` across all
+22 Direct Lake models.
+
 ## 2026-12-21 | Building notebook startup
 
 For a [Fabric API run with inline installation](https://learn.microsoft.com/en-us/fabric/data-engineering/notebook-limitation#running-notebooks-via-api-or-pipeline-with-inline-pip-installs),
