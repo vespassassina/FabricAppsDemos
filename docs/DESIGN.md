@@ -1,5 +1,23 @@
 # Home and shared interaction design
 
+## D83 | v1.6.0 Guided 4-Stage Operator Workbench, True-3D Stream Parity (`04/08/09`), Domain Analytical Visuals, 3-Tab Evidence Dossiers, and Session Decision Queues
+
+Approved 2026-12-28 ([D83](DECISIONS.md)). Applies across `#/<slug>/explore` for `01`..`22` in both light and dark themes with zero new CSS custom-property names and strict CSP purity (`0` inline `style` attributes and `0` `style.setProperty` calls).
+
+- **4-Stage Guided Operator Rail (`.wf-rail`, `[data-workflow-rail]`):**
+  - Sits directly above the primary stage on `#/<slug>/explore`, keeping the primary 3D canvas (`#cards, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene`) comfortably above the `90%` viewport fold across desktop and mobile viewports.
+  - Displays the active persona badge, a concise 1-sentence operator mission, the synchronized focus entity chip (`[data-wf-entity]`), `4` numbered stage tabs (`role="tablist"`, `data-wf-stage="observe|analyze|rehearse|decide"` with live queued action count on `4 · Decide & Queue`), and a presenter `All stages` toggle (`[data-wf-all]`).
+  - Default progressive mode (`data-wf-mode="guided"`): shows one focused stage at a time so presenters never face competing vertical walls of duplicate dropdowns and tables; `All stages` reveals all four stages sequentially for full-page walkthroughs or print inspection.
+- **Stage 2 Domain Analytical SVG & 3-Tab Operational Evidence Dossier (`[data-wf-analyze]`):**
+  - Renders a full-width token-pure interactive SVG (`viewBox="0 0 860 280"`, minimum SVG text `>= 11.5` user units so effective px stays `>= 10.6 px` on desktop and `>= 9.5 px` at `<= 420 px`) tailored to each experience's analytical task (`01`..`22`). Clicking marks/lanes selects the active entity across all stages.
+  - Paired with a 3-tab **Operational Evidence Dossier** (`[data-wf-dossier-tab="ledger|supporting|history"]`): Tab 1 Primary Snapshot Ledger, Tab 2 Supporting Operational Records (vouchers, contracts, schedules, calibration certs, telemetry logs, bitemporal notices), and Tab 3 Historical Comparables & Prior Incidents, plus a clean `<details class="wf-slice-drawer">` disclosure housing the raw Lakehouse slice table/chart (`mountStudio`) without visual duplication.
+- **Stage 3 Rehearse & Stress-Test (`[data-wf-rehearse]`):**
+  - Surfaces the experience's counterfactual companion desk (`.tw-companion`), governed rehearsal workflow (`14`, `15` `.rehearsal`), or live stream rehearsal controls (`04, 08, 09`) with a live guardrail delta summary and explicit `Rehearsal · session only` provenance.
+- **Stage 4 Session Decision & Action Queue (`[data-wf-decide]`, `[data-wf-queue]`):**
+  - Structured action composer (action template, target entity, owner/horizon, evidence rationale, `Queue session action` CTA) with deterministic governance refusal guards (`02` `<5` cohort privacy gate, `Unknown` sensor/inventory non-zero blocks, `13` `Unknown Archives` block) and a live session-only queued ledger (`sessionStorage` scoped per experience, `Clear queue`, `Export queue (.md)`), followed by the collapsible `Agent & MCP Rehearsal` drawer.
+- **True-3D Perspective Upgrade for `04`, `08`, and `09`:**
+  - `src/plant-live.mjs`, `src/car-fleet.mjs`, and `src/building-twin.mjs` render real 3D solid geometry via `createCadScene` (`src/cad3d.mjs`) with drag/button yaw, pitch, zoom and reset controls while preserving every existing selector (`[data-bay]`, `.pl-totals`, `tr[data-line]`, `.cf-stage-wrap`, `.bt-scene`, `.bt-tier-upper`, `.bt-tier-roof`, `[data-bt-explode]`, `[data-bt-floor]`, `[data-plan-room]`, `[data-plan-meter]`) and `{ onFrame, onStatus }` stream contracts.
+
 ## D80-D81 | v1.5.0 Board Slicers, Interactive Agent & MCP Playground, Sticky Tour HUD, 3-Slot Scenario Compare, Print/Markdown Pack, and Experiences 21 & 22
 
 Approved 2026-12-28 ([D80](DECISIONS.md), [D81](DECISIONS.md)). Extends `D79` across `Home` and `01`..`22` (`23` surfaces) in both light and dark themes with zero new CSS custom-property names and strict CSP purity (`0` inline `style` attributes and `0` `style.setProperty` calls across all new UI components).

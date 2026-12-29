@@ -22,6 +22,7 @@ test('a fresh Rayfin package contains only the shell, rehearsal, 22 photos and u
     'site/industry-data.mjs', 'site/decision-sample.mjs', 'site/history-schema.mjs', 'site/depth-view.mjs', 'site/industry.css',
     'site/workforce.mjs', 'site/studio.css', 'site/sample-data.mjs', 'site/lake-schema.mjs', 'site/insights.mjs', 'site/label-layout.mjs', 'site/globe.mjs',
     'site/cad3d.mjs', 'site/twin-stage.mjs', 'site/rca-workbench.mjs', 'site/twins-enterprise.mjs', 'site/twins-industrial.mjs', 'site/twins-operations.mjs', 'site/twins-v11.mjs', 'site/v11-data.mjs', 'site/twins-v12.mjs', 'site/v12-data.mjs', 'site/twins-v15.mjs', 'site/v15-data.mjs', 'site/system-twins.mjs',
+    'site/workflow-dossiers-a.mjs', 'site/workflow-dossiers-b.mjs', 'site/workflow-dossiers-c.mjs', 'site/workflow-dossiers-d.mjs', 'site/workflow-workbench.mjs',
     'site/plant-live.mjs', 'site/car-fleet.mjs', 'site/building-twin.mjs', ...photos,
   ];
   t.after(() => {

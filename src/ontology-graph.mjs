@@ -17,7 +17,7 @@ const TOP = 40;
 const MARGIN_X = 15;
 const MAX_LABEL = 10;
 const GLYPH_PAD = 26;
-const PRED_FONT = 20;
+const PRED_FONT = 22;
 
 const ent = (type, key, label = String(key), unknown = false) => ({ type, key: String(key), label: String(label), unknown });
 const tri = (a, predicate, b) => ({ a, predicate, b });
@@ -258,11 +258,11 @@ function placePredicateLabels(nodes, edges, headers, at, viewH) {
     ...headers.map(h => ({ ...estimateTextBox(h.x, 22, short(h.label), { fontSize, anchor: 'middle' }), fixed: true })),
     ...nodes.map(n => ({ x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, fixed: true })),
   ];
-  const placed = placeLabelsGreedy([...obstacles, ...items], { x: 0, y: 0, width: VIEW_W, height: viewH }, { gap: 4, pad: 4 }).slice(obstacles.length);
+  const placed = placeLabelsGreedy([...obstacles, ...items], { x: 0, y: 0, width: VIEW_W, height: viewH }, { gap: 8, pad: 4 }).slice(obstacles.length);
   const out = [];
   placed.forEach((box, i) => {
-    if (obstacles.some(o => boxesOverlap(box, o)) || Math.hypot(box.x - items[i].x, box.y - items[i].y) > 24) return;
-    if (out.some(o => boxesOverlap(box, o.box, 2))) return;
+    if (obstacles.some(o => boxesOverlap(box, o)) || Math.hypot(box.x - items[i].x, box.y - items[i].y) > 28) return;
+    if (out.some(o => boxesOverlap(box, o.box, 6))) return;
     const [x, y] = boxToTextPoint(box, { fontSize, anchor: 'middle' });
     out.push({ ...metas[i], x, y, box: { x: box.x, y: box.y, width: box.width, height: box.height } });
   });

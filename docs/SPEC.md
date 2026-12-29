@@ -9,6 +9,17 @@ visiting the gallery. The gallery lists destinations and forwards links;
 it is not the backend for those apps. Keep the local rehearsal edition
 self-contained. Workspace membership and capacity are not isolated by folders.
 
+## Approved v1.6 clarity, richness & guided workflows (D83)
+
+Per [D83](DECISIONS.md), `v1.6.0` eliminates vertical multi-widget clutter on `#/<slug>/explore` and gives every experience (`01`..`22`) a progressive **4-Stage Guided Operator Workbench**, true-3D perspective parity (`22/22`), a bespoke domain analytical SVG visualization, a 3-tab operational evidence dossier, and a browser-tab-scoped **Decision & Action Queue** (`sessionStorage` key `fad.wfQueue.v16.<id>` with in-memory fallback, validated up to 24 items, zero operational or network writes) while keeping F64 `Paused`.
+
+| Wave | Experiences | Contract & Decisive Check |
+|---|---|---|
+| `D83a` Shared 4-Stage Workbench & Streaming 3D Parity | Shell + `03, 04, 08, 09` | `[data-workflow-rail]` progressive stage switcher (`1. Observe & Triage`, `2. Analyze & Evidence`, `3. Rehearse & Stress-Test`, `4. Decide & Queue` + `All stages` presenter mode); `04`, `08`, `09` upgraded onto true-3D perspective `createCadScene` orbit while preserving connected/offline stream contracts and `Unknown` gates (`Line 03`, `CAR-06`, `R202`); `03` aligned with unified stage chrome |
+| `D83b` Commercial, Finance, Retail & People | `01, 02, 06, 12, 21` | Full-width analytical SVGs + 3-tab supporting dossiers (GL vouchers, req batches, cocoa contracts, carrier/returns manifests, RFID/BOPIS logs) + session decision queues; `02` enforces `<5` primary + complementary suppression across all tabs and queue drafts; `21` blocks markdown/export on `Store-Harbor` (`Unknown`) |
+| `D83c` Industrial, Supply Chain, Healthcare, AI & Bitemporal | `05, 07, 10, 11, 13, 14, 15` | Full-width analytical SVGs + 3-tab supporting dossiers (bills of lading, model cards, nurse rosters, laundry POs, signed bitemporal notices, pump BOMs, tugger logs) + session decision queues; `05` blocks auto-reroute on `S-403` (`Unknown`); `13` withholds `10:02` notice at `09:30` cut and blocks brief queue on `Unknown Archives` |
+| `D83d` Critical Infrastructure, Risk & Cloud | `16, 17, 18, 19, 20, 22` | Full-width analytical SVGs + 3-tab supporting dossiers (DGA logs, NIST certs, OTDR spans, treaty slips, CTOT/GSE cards, PDU/residency logs) + session decision queues; silent assets (`FDR-06`, `GNB-09`, `GSE-FUEL-07`, `PDU-SE04`) stay hatched `Unknown` and block blind action queueing |
+
 ## Approved v1.5 upgrade & expansion (D80-D81)
 
 Per [D80-D81](DECISIONS.md), `v1.5.0` upgrades analytical depth, interactive AI/MCP rehearsal and presenter workflows across the gallery while adding `21 Retail Omni-Channel Markdown and Allocation` ([brief](experiences/21-retail.md)) and `22 AI FinOps, GPU Quota and Carbon Twin` ([brief](experiences/22-finops.md)), raising the gallery to `23` surfaces (`Home` + `01`..`22`). F64 stays `Paused` throughout local build and verification, then executes one bounded cloud rollout before immediate suspension.

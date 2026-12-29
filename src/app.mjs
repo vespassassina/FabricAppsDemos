@@ -336,6 +336,7 @@ function guide(entry) {
 let briefing;
 let disposeConnected;
 let disposeExploreTwin;
+let disposeWorkflow;
 let industryModel;
 let disposeReplay;
 // Per-render deep-link context: the raw scenario query of the current route and its debounced URL writer.
@@ -345,6 +346,8 @@ let urlSync;
 const disposeBriefing = () => {
   urlSync?.dispose();
   urlSync = undefined;
+  disposeWorkflow?.();
+  disposeWorkflow = undefined;
   disposeReplay?.();
   disposeReplay = undefined;
   disposeExploreTwin?.();
@@ -491,6 +494,8 @@ async function attachPlayground(host, entry, { collapsible = true, facts = null,
 }
 
 async function showData(entry, panel) {
+  disposeWorkflow?.();
+  disposeWorkflow = undefined;
   disposeReplay?.();
   disposeReplay = undefined;
   disposeExploreTwin?.();
@@ -509,6 +514,7 @@ async function showData(entry, panel) {
   panel.append(message, twinSlot, content);
   let phase = 'module';
   let notice;
+  let externalReplayHost = null;
   try {
     let facts;
     if (connected) {
@@ -541,7 +547,12 @@ async function showData(entry, panel) {
         const host = document.createElement('div');
         // DESIGN §3: directly under the command deck where one exists (16, 18, 20); else below the twin.
         const deck = twinSlot.querySelector('.tw-command-deck');
-        if (deck) deck.after(host); else twinSlot.after(host);
+        if (deck) {
+          deck.after(host);
+        } else {
+          twinSlot.after(host);
+          externalReplayHost = host;
+        }
         const replay = mountOfflineReplay(host, {
           id: entry.id,
           connected: lakeOn,
@@ -559,11 +570,26 @@ async function showData(entry, panel) {
       const {mountStudio} = await import('./studio.mjs');
       if (content.isConnected) mountStudio(content,entry,facts,connected);
     }
+    let pgHost = null;
     if (panel.isConnected) {
-      const pgHost = document.createElement('div');
+      pgHost = document.createElement('div');
       pgHost.className = 'explore-playground-host';
       panel.append(pgHost);
       attachPlayground(pgHost, entry, { collapsible: true, facts });
+    }
+    if (panel.isConnected) {
+      const {mountWorkflowWorkbench} = await import('./workflow-workbench.mjs');
+      if (panel.isConnected) {
+        const wb = mountWorkflowWorkbench(panel, {
+          entry,
+          twinSlot,
+          replayHost: externalReplayHost,
+          content,
+          pgHost,
+          connectedStreamingTwin,
+        });
+        disposeWorkflow = () => wb?.dispose?.();
+      }
     }
     if (!connected) return message.remove();
     message.textContent = entry.id === '05' ? `Fabric SQL · journeys · ${facts.length} rows${notice ? `. ${notice}` : ''}` :

@@ -588,9 +588,28 @@ function buildBayCell(meta, onSelect, consumeDrag) {
   const c = (u, v, w = 0) => pt(ox, topBase, u, v, -w);
 
   // Room/bay architectural shell: acoustic back panel, depth partition, epoxy floor & overhead high-bay LED.
+  const backWall = poly('pl-wall-back', [p(3, 1, 0), p(W - 3, 1, 0), p(W - 3, 1, H - 4), p(3, 1, H - 4)]);
+  const sideWall = poly('pl-wall-side', [p(3, 0, 0), p(3, 1, 0), p(3, 1, H - 4), p(3, 0, H - 4)]);
+  const toggleFlag = (node, cls, active) => {
+    if (node.classList?.toggle) {
+      node.classList.toggle(cls, active);
+      return;
+    }
+    const cur = String(node.getAttribute?.('class') ?? '').split(/\s+/).filter(Boolean);
+    const next = active ? [...new Set([...cur, cls])] : cur.filter(t => t !== cls);
+    node.setAttribute?.('class', next.join(' '));
+  };
+  if (active3d) {
+    const rig = active3d.rig;
+    rig.track(() => {
+      const yaw = rig.state.yaw;
+      toggleFlag(backWall, 'is-backside', Math.cos(yaw) < -0.15);
+      toggleFlag(sideWall, 'is-backside', Math.sin(yaw) < -0.35);
+    });
+  }
   const shell = deco('pl-shell',
-    poly('pl-wall-back', [p(3, 1, 0), p(W - 3, 1, 0), p(W - 3, 1, H - 4), p(3, 1, H - 4)]),
-    poly('pl-wall-side', [p(3, 0, 0), p(3, 1, 0), p(3, 1, H - 4), p(3, 0, H - 4)]),
+    backWall,
+    sideWall,
     poly('pl-floor pl-bay-floor', [p(3, 0, 0), p(W - 3, 0, 0), p(W - 3, 1, 0), p(3, 1, 0)]),
     poly('pl-ceiling', [c(3, 0, 0), c(W - 3, 0, 0), c(W - 3, 1, 0), c(3, 1, 0)]),
     line('pl-walkway', p(10, 0.16, 0), p(W - 10, 0.16, 0)),
@@ -698,12 +717,11 @@ function buildBayCell(meta, onSelect, consumeDrag) {
         plaque.setAttribute('transform', restTransform);
         return;
       }
-      const pL = rig.pt(ox, floorBase, 6, 0, -0.5);
-      const pR = rig.pt(ox, floorBase, W - 6, 0, -0.5);
-      const a = (pR[0] - pL[0]) / plaqueW;
-      const b = (pR[1] - pL[1]) / plaqueW;
-      const z = st.zoom;
-      plaque.setAttribute('transform', `matrix(${r1(a * 1000) / 1000},${r1(b * 1000) / 1000},0,${r1(z * 1000) / 1000},${r1(pL[0])},${r1(pL[1])})`);
+      const pMid = rig.pt(ox, floorBase, W * 0.5, 0, -6);
+      const z = Math.max(0.72, Math.min(1.35, st.zoom));
+      const tx = Math.max(12, Math.min(948 - plaqueW * z, pMid[0] - (plaqueW * 0.5) * z));
+      const ty = Math.max(20, Math.min(580 - 15 * z, pMid[1] - 7.5 * z));
+      plaque.setAttribute('transform', `translate(${r1(tx)},${r1(ty)}) scale(${r1(z * 1000) / 1000})`);
     });
   }
 

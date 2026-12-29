@@ -636,39 +636,40 @@ function buildDepotScene(rig, onSelectBay) {
       // Outbound transit motion arrow (shown when driving in live stream)
       dynLine('cf-transit-arrow', () => p(uStart - 16, 0.24, 8), () => p(uStart - 6, 0.24, 8)));
 
-    // 4. Skewed bay-fascia CAD plaque with vehicle ID, status badge & SoC meter bar
-    const socFillPoly = svgEl('polygon', { class: 'cf-tag-soc-fill' });
-    rig.track(() => {
-      const span = Math.max(0.02, Math.min(1, stateRef.socRatio)) * 84;
-      socFillPoly.setAttribute('points', fmtPts([
-        p(18, 0.02, -16),
-        p(18 + span, 0.02, -16),
-        p(18 + span, 0.02, -12),
-        p(18, 0.02, -12),
-      ]));
-    });
-    const tagIdText = dynText('cf-tag-id', () => p(18, 0.02, -4), `${meta.bayCode} · ${meta.replayVehicle}`);
-    const tagStateText = dynText('cf-tag-state', () => p(148, 0.02, -4), 'READY · 60%');
-    tagStateText.setAttribute('text-anchor', 'end');
-    // bay-badge: tabular-figure status readout so SoC percentages align across the eight bays
-    tagStateText.classList.add('bay-badge');
+    // 4. Upright 3D bay-fascia CAD plaque (skewed at default cutaway rest; upright screen-aligned under 360° orbit)
+    const plaqueW = W - 24;
+    const skewDeg = r1((Math.atan(SY) * 180) / Math.PI);
+    const restTransform = `translate(${r1(ox + 12)},${r1(floorY + 12 * SY - 2)}) skewY(${skewDeg})`;
+    const socFillRect = svgEl('rect', { class: 'cf-tag-soc-fill', x: '6', y: '14.5', width: '50.4', height: '3.5', rx: '1.5' });
+    const tagIdText = svgEl('text', { class: 'cf-tag-id', x: '6', y: '11.2' }, `${meta.bayCode} · ${meta.replayVehicle}`);
+    const tagStateText = svgEl('text', {
+      class: 'cf-tag-state bay-badge',
+      x: String(plaqueW - 6),
+      y: '11.2',
+      'text-anchor': 'end',
+    }, 'READY · 60%');
 
-    const plaque = svgEl('g', { class: 'cf-tag' },
-      dynPoly('cf-tag-bg', () => [
-        p(12, 0.02, 2),
-        p(W - 12, 0.02, 2),
-        p(W - 12, 0.02, -19),
-        p(12, 0.02, -19),
-      ]),
-      dynPoly('cf-tag-soc-track', () => [
-        p(18, 0.02, -16),
-        p(102, 0.02, -16),
-        p(102, 0.02, -12),
-        p(18, 0.02, -12),
-      ]),
-      socFillPoly,
+    const plaque = svgEl('g', { class: 'cf-tag', transform: restTransform },
+      svgEl('rect', { class: 'cf-tag-bg', x: '0', y: '0', width: String(plaqueW), height: '21', rx: '2.5' }),
+      svgEl('rect', { class: 'cf-tag-soc-track', x: '6', y: '14.5', width: '84', height: '3.5', rx: '1.5' }),
+      socFillRect,
       tagIdText,
       tagStateText);
+
+    rig.track(() => {
+      const span = r1(Math.max(0.02, Math.min(1, stateRef.socRatio)) * 84);
+      socFillRect.setAttribute('width', String(span));
+      const st = rig.state;
+      if (st.preset === 'cutaway' && st.yaw === 0 && st.zoom === 1 && st.panX === 0 && st.panY === 0) {
+        plaque.setAttribute('transform', restTransform);
+        return;
+      }
+      const pMid = rig.pt(ox, floorY, W * 0.5, 0.02, -8.5);
+      const z = Math.max(0.72, Math.min(1.35, st.zoom));
+      const tx = Math.max(12, Math.min(948 - plaqueW * z, pMid[0] - (plaqueW * 0.5) * z));
+      const ty = Math.max(20, Math.min(586 - 21 * z, pMid[1] - 10.5 * z));
+      plaque.setAttribute('transform', `translate(${r1(tx)},${r1(ty)}) scale(${r1(z * 1000) / 1000})`);
+    });
 
     bayG.append(stallShell, pedestal, tether, evGroup, plaque);
     bindEvent(bayG, 'click', () => {

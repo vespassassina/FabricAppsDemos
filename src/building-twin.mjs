@@ -646,21 +646,46 @@ function buildRoom(id, index) {
         plaque.setAttribute('transform', restPlaqueTransform);
         return;
       }
-      const pL = rig.pt(rx, base, 0, 0, 0), pR = rig.pt(rx, base, W, 0, 0);
-      const a = (pR[0] - pL[0]) / W, b = (pR[1] - pL[1]) / W, z = st.zoom;
-      const tx = pL[0] - a * rx, ty = pL[1] - b * rx - z * base;
-      plaque.setAttribute('transform', `matrix(${r1(a * 1000) / 1000},${r1(b * 1000) / 1000},0,${r1(z * 1000) / 1000},${r1(tx)},${r1(ty)})`);
+      const pMid = rig.pt(rx, base, W * 0.5, 0, -6);
+      const z = Math.max(0.72, Math.min(1.35, st.zoom));
+      const rawTx = pMid[0] - (rx + 90) * z;
+      const rawTy = pMid[1] - (tagY + 7.5) * z;
+      const minTx = 12 - (rx + 8) * z;
+      const maxTx = 952 - (rx + 172) * z;
+      const minTy = 30 - tagY * z;
+      const maxTy = 656 - (tagY + 15) * z;
+      const tx = Math.max(minTx, Math.min(maxTx, rawTx));
+      const ty = Math.max(minTy, Math.min(maxTy, rawTy));
+      plaque.setAttribute('transform', `translate(${r1(tx)},${r1(ty)}) scale(${r1(z * 1000) / 1000})`);
     });
   }
   const outline = poly('bt-sel', [q(2, 0, H - 2), q(W - 8, 0, H - 2), q(W - 8, 0, 2), q(2, 0, 2)]);
   const fit = fitout(id, rx, base);
 
   const back = poly('bt-back', [q(0, 1, 0), q(W, 1, 0), q(W, 1, H), q(0, 1, H)]);
+  const lwall = poly('bt-lwall', [q(0, 0, H), q(0, 1, H), q(0, 1, 0), q(0, 0, 0)]);
+  const toggleFlag = (node, cls, active) => {
+    if (node.classList?.toggle) {
+      node.classList.toggle(cls, active);
+      return;
+    }
+    const cur = String(node.getAttribute?.('class') ?? '').split(/\s+/).filter(Boolean);
+    const next = active ? [...new Set([...cur, cls])] : cur.filter(t => t !== cls);
+    node.setAttribute?.('class', next.join(' '));
+  };
+  if (active3d) {
+    const rig = active3d.rig;
+    rig.track(() => {
+      const yaw = rig.state.yaw;
+      toggleFlag(back, 'is-backside', Math.cos(yaw) < -0.15);
+      toggleFlag(lwall, 'is-backside', Math.sin(yaw) < -0.35);
+    });
+  }
   const shell = group({class: `bt-shell bt-zone-${zoneKind} is-off`},
     poly('bt-floor', [q(0, 0, 0), q(W, 0, 0), q(W, 1, 0), q(0, 1, 0)]),
     deco('bt-fgrid', solid('bt-floor-grid', floorGrid)),
     back,
-    poly('bt-lwall', [q(0, 0, H), q(0, 1, H), q(0, 1, 0), q(0, 0, 0)]),
+    lwall,
     deco('bt-skirt', solid('bt-seam', seg(q(0, 0, 5), q(0, 1, 5)) + seg(q(0, 1, 5), q(W, 1, 5)))),
     ceil,
     ...fit.wall,
