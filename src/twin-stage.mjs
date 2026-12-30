@@ -6,24 +6,46 @@ import { parseScenarioQuery } from './url-state.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export function makeEl(tag, attrs = {}, text) {
+function isDomChild(value) {
+  return value !== null && typeof value === 'object' && ('nodeType' in value || 'tagName' in value);
+}
+
+export function makeEl(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') node.className = String(v);
     else node.setAttribute(k, String(v));
   }
-  if (text !== undefined) node.textContent = String(text);
+  for (const child of children) {
+    if (child === undefined || child === null || child === false) continue;
+    if (isDomChild(child)) {
+      node.appendChild(child);
+    } else if (children.length === 1) {
+      node.textContent = String(child);
+    } else {
+      node.appendChild(document.createTextNode(String(child)));
+    }
+  }
   return node;
 }
 
-export function makeSvg(tag, attrs = {}, text) {
+export function makeSvg(tag, attrs = {}, ...children) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
     node.setAttribute(k, String(v));
   }
-  if (text !== undefined) node.textContent = String(text);
+  for (const child of children) {
+    if (child === undefined || child === null || child === false) continue;
+    if (isDomChild(child)) {
+      node.appendChild(child);
+    } else if (children.length === 1) {
+      node.textContent = String(child);
+    } else {
+      node.appendChild(document.createTextNode(String(child)));
+    }
+  }
   return node;
 }
 

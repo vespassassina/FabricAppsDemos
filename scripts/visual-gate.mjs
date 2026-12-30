@@ -296,6 +296,11 @@ async function main() {
             issues.push({ code: 'overflow-x', detail: 'scrollWidth=' + docW + ' > innerWidth=' + window.innerWidth });
           }
 
+          const objLeak = (document.body?.innerText || '').match(/\\[object [A-Za-z]+\\]/);
+          if (objLeak) {
+            issues.push({ code: 'object-stringification', detail: objLeak[0] });
+          }
+
           // Primary visual above the fold
           const primary = document.querySelector('#cards, .tw-dash-surface, .tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .ip-board-kpis, .st-chart, .gd-body');
           if (primary) {

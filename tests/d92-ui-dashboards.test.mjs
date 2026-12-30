@@ -170,3 +170,24 @@ test('D92.5: Home telemetry bar, card modality badges, and CSS token purity hono
   }
   assert.doesNotMatch(d92Slice, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/, 'D92 CSS uses zero raw colour literals');
 });
+
+test('D92.6: makeEl appends variadic child nodes and all 22 mounted experiences emit zero [object ...] text', async () => {
+  const { makeEl } = await import('../src/twin-stage.mjs');
+  await withDom({}, async doc => {
+    const box = makeEl('div', { class: 'tw-desk-compare' },
+      makeEl('strong', {}, 'Heading'),
+      makeEl('p', {}, 'Detail'),
+    );
+    assert.equal(box.children.length, 2, 'makeEl appends variadic child elements');
+    assert.doesNotMatch(box.textContent, /\[object /i, 'makeEl never stringifies child elements to [object ...]');
+
+    for (const entry of catalogue) {
+      const host = doc.createElement('div');
+      doc.body.appendChild(host);
+      const dispose = mountSystemTwin(host, entry, { rows: rowsFor(entry.id) });
+      assert.doesNotMatch(host.textContent, /\[object [A-Za-z]+\]/, `${entry.id} (${entry.slug}) emits zero [object ...] text`);
+      if (typeof dispose === 'function') dispose();
+      host.remove();
+    }
+  });
+});
