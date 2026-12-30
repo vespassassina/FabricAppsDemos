@@ -1,1 +1,1 @@
-import{a,b,c,d}from"./chunk-IEWVJCBA.mjs";import"./chunk-NT6HJKRQ.mjs";import"./chunk-X7XZ33R5.mjs";export{b as MAX_ONTOLOGY_EDGES,a as MAX_ONTOLOGY_NODES,c as buildOntologyGraph,d as mountOntologyGraph};
+import{a,b,c,d}from"./chunk-C4N4S4UY.mjs";import"./chunk-4ZV2RAF6.mjs";import"./chunk-DNWHCNYM.mjs";export{b as MAX_ONTOLOGY_EDGES,a as MAX_ONTOLOGY_NODES,c as buildOntologyGraph,d as mountOntologyGraph};
