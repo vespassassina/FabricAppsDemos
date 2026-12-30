@@ -1,5 +1,25 @@
 # Verification and release evidence
 
+## D93 | `v1.10.0` four distinct visual archetypes beyond hue (`executive`, `commercial`, `institutional`, `technical`) | 2026-12-30
+
+**2026-12-30 · branch `feat/d93-v1-10-0-visual-archetypes` · local gates verified (`check.ps1` `0`, `d93-visual-archetypes.test.mjs` `14/14` `0`, `depth-view.browser.mjs` `4/4` `0`, `visual-gate.mjs` `451` routes `0` findings, live Edge `1366x768` light & `1920x1080` dark + greyscale DOM/geometry verification `0`, `14/14` showcase PNGs refreshed) · local `+01:00`**
+
+Per owner authorization ([D93](DECISIONS.md)), `v1.10.0` introduces four structural visual archetypes across `Home` and all `22` experiences (`01`..`22`) so boxes, buttons, tabs, KPIs, and tables differ by typography, geometry, framing, and control chrome rather than colour hue alone, while keeping technical experiences completely unchanged:
+- **Archetype contract & routing (`src/catalogue.mjs`, `src/app.mjs`)**:
+  - Exported frozen `ARCHETYPE_BY_ID` (`executive`: `01, 02, 06, 19`; `commercial`: `12, 21`; `institutional`: `10, 11, 13`; `technical`: `03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22`) and `archetypeFor(id)` (throws on unknown IDs).
+  - Wired `main.dataset.archetype = archetypeFor(entry.id)` across `Explore`, `Board`, `Report`, `Detail`, and `Guide` (cleared on `Home` / non-experience routes) and `data-archetype` on `Home` `<article>` cards (`4` executive, `2` commercial, `3` institutional, `13` technical).
+- **Four structural visual systems (`src/tokens.css`, `src/gallery.css`, `src/industry.css`, `src/sw.mjs`)**:
+  - `executive` (Editorial Boardroom Folio): `--serif` (`Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif`) headings and KPI figures, `2px` sharp geometry (`--card: 2px; --ctl-radius: 2px; --tight: 2px`), `3px solid var(--ink)` paper-folio top rules, unboxed vertical-hairline KPI columns (`3px solid var(--comparison)` top rule on `.is-alert`), flush underline tabs (`inset 0 -3px 0 var(--ink)`), tailored `2px` `--ink`-on-`--surface` primary buttons and `1px solid var(--border-strong)` rectangular `.chip` controls, and uppercase `2px solid var(--ink)` accounting table headers.
+  - `commercial` (Commercial & Retail Studio): `16px` bento geometry (`--card: 16px; --ctl-radius: var(--pill); --tight: 8px`), tonal `12px` KPI tiles, recessed capsule pill tab tracks (`.tw-dash-tabs`, `.wf-stage-tabs`, `.ip-pbi-tabs`) with floating `--surface`/`--action` active pills, `999px` capsule controls, and airy ledger rows.
+  - `institutional` (Civic, Clinical & Sustainment Dossier): `4px` register geometry (`--card: 4px; --ctl-radius: 4px; --tight: 2px`), `inset 4px 0 0 var(--action)` (and `--comparison` on alerts) left-spine callouts, `var(--mono)` ID/provenance badges, top-rounded folder-index tabs (`border-radius: 4px 4px 0 0` over `2px solid var(--border-strong)` across `Explore` and `Report`), `4px` register `.chip` controls, and ruled inline cell borders.
+  - `technical` (`13` experiences, including analytical dashboards `07` and `15`): zero `[data-archetype="technical"]` rules anywhere in CSS; renders identically to `v1.9.1`.
+  - Bumped `src/sw.mjs` `CACHE_NAME` to `fabric-demos-static-v1.10.0`.
+- **Local verification gates**:
+  - `powershell.exe -NoProfile -File .\scripts\check.ps1`: `CHECK_EXIT:0` across all Node `.mjs` syntax checks and all `tests/*.test.mjs` suites (including `tests/d93-visual-archetypes.test.mjs` `14/14`).
+  - `.\.vscode\gallery-tools\node_modules\node-win-arm64\bin\node.exe --test .\tests\depth-view.browser.mjs`: `4/4` real-browser depth tests passing (`exit 0`).
+  - `.\.vscode\gallery-tools\node_modules\node-win-arm64\bin\node.exe .\scripts\visual-gate.mjs --refresh-docs-screenshots`: `exit 0` across **`451` checked routes** (`runtimeErrors: []`, `networkFailures: []`, `findings: []`), refreshing `docs/screenshots/*.png`.
+  - Live headless Edge CDP runtime & greyscale QA across `1366x768` light and `1920x1080` dark: verified `Home` `#cards` top `250 px <= 260 px`, card archetype counts `{ executive: 4, commercial: 2, institutional: 3, technical: 13 }`, runtime `main[data-archetype]` transitions (`null -> executive -> commercial -> institutional -> technical -> null`), Georgia serif cover `h1`, distinct `.chip` radii (`2px` executive, `999px` commercial, `4px` institutional, `999px` technical), and `filter: grayscale(1)` structural distinguishability (`exit 0`).
+
 ## D91-D92 | `v1.9.0` fast-load asset caching & bundling (`D91`) and 11 Strada-style UI dashboards vs 11 real-world 3D spatial twins (`D92`) | 2026-12-30
 
 **2026-12-30 · branch `feat/d91-v1-8-1-asset-cache-fast-load` · local gates verified (`check.ps1` `0`, Python `469` `0`, `depth-view.browser.mjs` `4/4` `0`, `visual-gate.mjs` `451` routes `0` findings, `14/14` showcase PNGs refreshed) · local `+01:00`**

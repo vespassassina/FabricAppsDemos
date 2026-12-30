@@ -14,6 +14,21 @@ export const SPATIAL_3D_IDS = Object.freeze([
   '03', '04', '05', '08', '09', '14', '16', '17', '18', '20', '22',
 ]);
 
+// D93: one visual archetype per experience; 'technical' keeps the pre-v1.10.0 chrome.
+export const ARCHETYPE_BY_ID = Object.freeze({
+  '01': 'executive', '02': 'executive', '06': 'executive', '19': 'executive',
+  '12': 'commercial', '21': 'commercial',
+  '10': 'institutional', '11': 'institutional', '13': 'institutional',
+  '03': 'technical', '04': 'technical', '05': 'technical', '07': 'technical', '08': 'technical',
+  '09': 'technical', '14': 'technical', '15': 'technical', '16': 'technical', '17': 'technical',
+  '18': 'technical', '20': 'technical', '22': 'technical',
+});
+
+export function archetypeFor(id) {
+  if (!Object.hasOwn(ARCHETYPE_BY_ID, id)) throw new Error(`Unknown experience id: ${String(id)}`);
+  return ARCHETYPE_BY_ID[id];
+}
+
 /** @type {Experience[]} */
 export const catalogue = [
   {

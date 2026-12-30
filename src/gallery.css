@@ -5700,3 +5700,255 @@ svg.tw-dash-svg[viewBox] text {
   }
 }
 
+/* D93: v1.10.0 Distinct Visual Archetypes Beyond Hue. Layers on the base rules above through
+   [data-archetype] scopes. Tokens only; technical experiences have no rules here by design. */
+
+/* executive: Boardroom Folio (serif display, ink rules, unboxed columns, flush tabs, tailored buttons) */
+main[data-archetype="executive"] h1,
+main[data-archetype="executive"] h2,
+main[data-archetype="executive"] .cover.cover-compact h1,
+main[data-archetype="executive"] .exp-hero-main h1,
+main[data-archetype="executive"] .tw-companion h3,
+main[data-archetype="executive"] .tw-dash-title,
+main[data-archetype="executive"] .tw-kpi-val,
+article[data-archetype="executive"] h3 {
+  font-family: var(--serif);
+}
+main[data-archetype="executive"] :is(.cover-compact, .tw-dash-surface) {
+  border-block-start: 3px solid var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+main[data-archetype="executive"] .tw-controls,
+main[data-archetype="executive"] .wf-rail {
+  background: var(--surface);
+  border: 0;
+  border-block: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-archetype="executive"] .tw-companion,
+main[data-archetype="executive"] .tw-stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+}
+main[data-archetype="executive"] .tw-kpi {
+  background: var(--surface);
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding-block: var(--xs);
+}
+main[data-archetype="executive"] .tw-kpi:first-child { border-inline-start: 0; }
+main[data-archetype="executive"] .tw-kpi.is-alert {
+  background: var(--surface);
+  border-block-start: 3px solid var(--comparison);
+}
+main[data-archetype="executive"] .tw-dash-tab,
+main[data-archetype="executive"] .wf-stage-tab {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  color: var(--secondary);
+}
+main[data-archetype="executive"] .tw-dash-tab:hover,
+main[data-archetype="executive"] .wf-stage-tab:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--border-strong);
+}
+main[data-archetype="executive"] .tw-dash-tab.is-active,
+main[data-archetype="executive"] .tw-dash-tab[aria-selected="true"],
+main[data-archetype="executive"] .wf-stage-tab.is-active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+main[data-archetype="executive"] .primary,
+main[data-archetype="executive"] .rh-primary {
+  background: var(--ink);
+  color: var(--surface);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+}
+main[data-archetype="executive"] .primary:hover,
+main[data-archetype="executive"] .rh-primary:hover {
+  background: color-mix(in srgb, var(--ink) 86%, var(--action));
+  color: var(--surface);
+  border-color: var(--ink);
+  text-decoration: none;
+}
+main[data-archetype="executive"] .chip[aria-pressed="true"]:not([data-pbi-page]),
+main[data-archetype="executive"] .chip[aria-current="page"],
+main[data-archetype="executive"] .chip[aria-pressed="true"]:not([data-pbi-page]):hover,
+main[data-archetype="executive"] .chip[aria-current="page"]:hover {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+main[data-archetype="executive"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
+  border-radius: 2px;
+}
+main[data-archetype="executive"] .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"]) {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+main[data-archetype="executive"] .cad-seg-group .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"]) {
+  border-color: transparent;
+  background: transparent;
+}
+main[data-archetype="executive"] button:not(.primary):not(.rh-primary):not(.chip):not(.tw-dash-tab):not(.wf-stage-tab):not(.ip-sort-btn):not(.tw-node-row):not(.dp-row):not(.tw-kanban-card):not(.is-selected):not(.is-active):not([aria-selected="true"]):not([aria-pressed="true"]) {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+main[data-archetype="executive"] button:not(.primary):not(.rh-primary):not(.chip):not(.tw-dash-tab):not(.wf-stage-tab):not(.ip-sort-btn):not(.tw-node-row):not(.dp-row):not(.tw-kanban-card):not(.is-selected):not(.is-active):not([aria-selected="true"]):not([aria-pressed="true"]):hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  border-color: var(--ink);
+}
+main[data-archetype="executive"] .tw-dash-table-wrap { border: 0; border-radius: 0; }
+main[data-archetype="executive"] .tw-dash-table thead th {
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--caption);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-bottom: 2px solid var(--ink);
+}
+article[data-archetype="executive"] {
+  --card: 2px;
+  --ctl-radius: 2px;
+  border-block-start: 3px solid var(--ink);
+}
+article[data-archetype="executive"] .primary {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+  border-radius: 2px;
+}
+article[data-archetype="executive"] .photo span {
+  clip-path: none;
+  border-radius: 0;
+  font-family: var(--serif);
+}
+
+/* commercial: Retail Studio (bento cards, capsule controls, airy ledger) */
+main[data-archetype="commercial"] .tw-kpi {
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xs);
+  background: color-mix(in srgb, var(--action) 5%, var(--surface));
+}
+main[data-archetype="commercial"] :is(.tw-node-row, .tw-dash-surface) {
+  border-radius: 16px;
+}
+main[data-archetype="commercial"] .tw-companion > * {
+  background: var(--surface);
+  border-radius: 12px;
+}
+main[data-archetype="commercial"] .tw-dash-tabs {
+  background: var(--canvas);
+  padding: var(--xs);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--pill);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+main[data-archetype="commercial"] .wf-stage-tabs {
+  background: var(--canvas);
+  padding: var(--xs);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+}
+@media (width >= 720px) {
+  main[data-archetype="commercial"] .wf-stage-tabs { border-radius: var(--pill); }
+}
+main[data-archetype="commercial"] .tw-dash-tab,
+main[data-archetype="commercial"] .wf-stage-tab {
+  border-radius: var(--pill);
+  border-color: transparent;
+  background: transparent;
+  color: var(--secondary);
+}
+main[data-archetype="commercial"] .tw-dash-tab.is-active,
+main[data-archetype="commercial"] .tw-dash-tab[aria-selected="true"],
+main[data-archetype="commercial"] .wf-stage-tab.is-active {
+  background: var(--surface);
+  color: var(--action);
+  font-weight: 700;
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+main[data-archetype="commercial"] .tw-dash-table :is(th, td) { padding-block: var(--sm); }
+main[data-archetype="commercial"] .tw-dash-pill { border-radius: var(--pill); }
+article[data-archetype="commercial"] {
+  --card: 16px;
+  --ctl-radius: var(--pill);
+}
+article[data-archetype="commercial"] .primary { border-radius: var(--pill); }
+article[data-archetype="commercial"] .photo span {
+  clip-path: none;
+  border-radius: var(--pill);
+  padding-inline: var(--md);
+}
+
+/* institutional: Dossier (spine callouts, mono references, folder-index tabs, ruled registers) */
+main[data-archetype="institutional"] .tw-kpi {
+  box-shadow: inset 4px 0 0 var(--action);
+}
+main[data-archetype="institutional"] .tw-kpi.is-alert {
+  box-shadow: inset 4px 0 0 var(--comparison);
+}
+main[data-archetype="institutional"] .cover-compact {
+  box-shadow: inset 4px 0 0 var(--action), var(--shadow-sm);
+}
+main[data-archetype="institutional"] .exp-id-badge,
+main[data-archetype="institutional"] .tw-dash-provenance {
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+main[data-archetype="institutional"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
+  border-radius: 4px;
+}
+main[data-archetype="institutional"] .tw-dash-tabs,
+main[data-archetype="institutional"] .wf-stage-tabs {
+  gap: var(--xs);
+  padding-bottom: 0;
+  border-bottom: 2px solid var(--border-strong);
+}
+main[data-archetype="institutional"] .tw-dash-tab,
+main[data-archetype="institutional"] .wf-stage-tab {
+  border-radius: 4px 4px 0 0;
+  border-bottom: none;
+  background: var(--canvas);
+}
+main[data-archetype="institutional"] .tw-dash-tab.is-active,
+main[data-archetype="institutional"] .tw-dash-tab[aria-selected="true"],
+main[data-archetype="institutional"] .wf-stage-tab.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 3px 0 var(--action);
+}
+main[data-archetype="institutional"] .tw-dash-table :is(th, td) {
+  border-inline: 1px solid var(--border-subtle);
+}
+article[data-archetype="institutional"] {
+  --card: 4px;
+  --ctl-radius: 4px;
+}
+article[data-archetype="institutional"] .card-body { box-shadow: inset 4px 0 0 var(--action); }
+article[data-archetype="institutional"] .photo span {
+  clip-path: none;
+  border-radius: 2px;
+  font-family: var(--mono);
+}
+article[data-archetype="institutional"] .primary { border-radius: 4px; }
+

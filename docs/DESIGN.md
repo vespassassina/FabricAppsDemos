@@ -1,5 +1,79 @@
 # Home and shared interaction design
 
+## D93 | v1.10.0 Distinct Visual Archetypes Beyond Hue
+
+Approved 2026-12-30 ([D93](DECISIONS.md), `archetypeModel=four_archetypes`, `surfaceCoverage=experience_plus_home_accents`, `releaseAndDeploy=deploy_all_and_open`, `approveDelegation=true`, branch `feat/d93-v1-10-0-visual-archetypes`, target `v1.10.0`). Owner request: the experiences' boxes, buttons and tabs look too much alike; make them distinct beyond hue, make executive experiences look executive, and keep technical experiences as they are. Readers: `coder`, `tester`, `reviewer` and `qa`.
+
+Each experience maps to exactly one archetype. The archetype changes typography, geometry, elevation, KPI, tab, button and table treatment. Hue still comes from the existing industry accent; archetypes never introduce new colours.
+
+### Archetype map (`ARCHETYPE_BY_ID` and `archetypeFor(id)` in `src/catalogue.mjs`)
+
+| Archetype | IDs | Count | Register |
+|---|---|---|---|
+| `executive` | `01` Executive Briefing, `02` HR Reporting, `06` Commodity Purchasing & MTM, `19` Catastrophe Reinsurance Tower | 4 | Executive Boardroom Folio |
+| `commercial` | `12` Retail Profitability, `21` Retail Omni-Channel Markdown & Inventory | 2 | Commercial & Retail Studio |
+| `institutional` | `10` Hospital Capacity, `11` Defence Sustainment, `13` Civic Notice & Evidence Audit | 3 | Civic, Clinical & Sustainment Dossier |
+| `technical` | `03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22` | 13 | Technical, Engineering & Spatial Ops (unchanged) |
+
+- `ARCHETYPE_BY_ID` covers all `22` IDs exactly once; `archetypeFor(id)` returns one of the four strings and throws a clear error for an unknown ID (no silent default).
+- Archetype is independent of `surfaceMode`: `07` and `15` are dashboards but stay `technical`, so their current chrome is unchanged.
+
+### `executive`: Executive Boardroom Folio
+
+Editorial board-pack register (Financial Times, consulting folio, Strada close pack).
+
+- **Typography:** add one token at `:root` in `src/tokens.css`: `--serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif`. Under `[data-archetype="executive"]` apply `font-family: var(--serif)` to `h1`, `h2`, `.tw-dash-title`, `.tw-kpi-val`, `.ip-board-kpi-val` and `.industry h1`; on `Home`, to `article[data-archetype="executive"] h3`. Body, labels, captions, tables and controls keep `var(--font)`. KPI values keep `font-variant-numeric: tabular-nums`.
+- **Geometry and elevation:** `[data-archetype="executive"] { --card: 2px; --ctl-radius: 2px; --tight: 2px; }`. Paper-folio top rule `border-block-start: 3px solid var(--ink)` on `.cover-compact`, `.tw-dash-surface`, `.industry` and `.ip-board-panel`. Elevation drops to `var(--shadow-xs)` on these surfaces.
+- **Unboxed folio KPIs:** `.tw-kpis` and `.ip-board-kpis` render as editorial columns. Each `.tw-kpi` / `.ip-board-kpi` has `background: var(--surface)`, no box border, no radius, no shadow, and `border-inline-start: 1px solid var(--border-subtle)` (first column has none). `.tw-kpi.is-alert` uses a crisp `border-block-start: 3px solid var(--comparison)` and keeps its text alert label (colour is never the only signal).
+- **Flush folio tabs:** `.tw-dash-tab` and `[data-pbi-page]`: `background: transparent`, `border-color: transparent`, no radius. Active (`[aria-selected="true"]` or current page): `box-shadow: inset 0 -3px 0 var(--ink)`, `color: var(--ink)`, `font-weight: 700`. Hover changes colour or the inset rule only; never `text-decoration: underline` on `:hover` (`D55`).
+- **Tailored buttons:** `.primary` and `.rh-primary`: `border-radius: 2px`, `background: var(--ink)`, `color: var(--surface)`, `border: 1px solid var(--ink)`. `--ink` and `--surface` swap together in dark mode, so the pair keeps `>= 7:1` in both themes. Secondary buttons: `background: transparent`, `border: 1px solid var(--border-strong)`, `border-radius: 2px`.
+- **Accounting ledger tables:** `.tw-dash-table` and `.ip-scroll table`: no outer box; `thead th` uppercase, `letter-spacing: .06em`, `font: var(--caption)` weight 600 on `var(--surface)` with `border-bottom: 2px solid var(--ink)`; body rows separated by `1px solid var(--border-subtle)` hairlines only.
+
+### `commercial`: Commercial & Retail Studio
+
+Modern merchandising and e-commerce analytics studio.
+
+- **Geometry:** `[data-archetype="commercial"] { --card: 16px; --ctl-radius: var(--pill); --tight: 8px; }`. Buttons and chips become full capsules.
+- **Bento KPI cards:** `.tw-kpi` and `.ip-board-kpi`: `border-radius: 12px`, `box-shadow: var(--shadow-xs)`, `background: color-mix(in srgb, var(--action) 5%, var(--surface))`, `border: 1px solid var(--border-subtle)`.
+- **Segmented capsule tabs:** `.tw-dash-tabs` is a recessed track: `background: var(--canvas)`, `padding: var(--xs)`, `border-radius: var(--pill)`, `border: 1px solid var(--border-subtle)`, `inline-size: fit-content` (wraps on narrow widths). `.tw-dash-tab` is transparent with `border-radius: var(--pill)`. Active `[aria-selected="true"]`: `background: var(--surface)`, `color: var(--action)`, `font-weight: 600`, `box-shadow: var(--shadow-xs)`. The `--action` on `--surface` pair must pass `>= 4.5:1` in every industry accent and theme in `visual-gate.mjs`; if any accent fails, the implementer reports it to the developer instead of substituting a colour.
+- **Spacious retail ledger:** `.tw-dash-table` and `.ip-scroll table` cells use `padding-block: var(--sm)` (one step airier than base); `.tw-dash-pill` and status badges use `border-radius: var(--pill)`.
+
+### `institutional`: Civic, Clinical & Sustainment Dossier
+
+Authoritative register (gov.uk notice, NHS ward board, defence logistics register).
+
+- **Geometry:** `[data-archetype="institutional"] { --card: 4px; --ctl-radius: 4px; --tight: 2px; }`.
+- **Spine callouts:** `box-shadow: inset 4px 0 0 var(--action)` on `.tw-kpi`, `.ip-board-kpi`, `.ip-finding` and `.cover-compact`; `.is-alert` variants use `var(--comparison)`. Any existing elevation shadow on these elements is combined in the same `box-shadow` list, not dropped.
+- **Reference styling:** `.exp-id-badge` and `.tw-dash-provenance` use `font-family: var(--mono)`.
+- **Folder-index tabs:** `.tw-dash-tabs { gap: var(--xs); padding-bottom: 0; border-bottom: 2px solid var(--border-strong); }`. `.tw-dash-tab { border-radius: 4px 4px 0 0; border-bottom: none; }`. Active: `background: var(--surface)`, `border-color: var(--border-strong)`, `box-shadow: inset 0 3px 0 var(--action)`, connected to the panel below.
+- **Register grids:** `.tw-dash-table` and `.ip-scroll table` cells add `border-inline: 1px solid var(--border-subtle)` alongside row hairlines.
+
+### `technical`: Technical, Engineering & Spatial Ops
+
+Kept as-is per explicit owner instruction. No rule may target `[data-archetype="technical"]` except the attribute itself; current CAD, telemetry, 3D and workbench boxes, radii, buttons and tabs render byte-identically to `v1.9.x`.
+
+### Surface coverage (`experience_plus_home_accents`)
+
+- `src/app.mjs` sets `main.dataset.archetype = archetypeFor(entry.id)` on every experience route and deletes `main.dataset.archetype` on `home()` and `not-found`. Warm in-app routing (`D91`) must update the attribute on each navigation, never leave a stale value.
+- Inherited by every experience surface: `Explore` Stages 1-4 (`.cover-compact`, `.wf-rail`, `.tw-root`, `.tw-dash-surface`, `.tw-companion`, `.studio`, `.rehearsal`), `Board`, `Report`, `Detail` (`.industry`, `.ip-board`) and `Guide` (`.cover`, `.reader`).
+- `Home` cards (`article[data-id][data-archetype]`) carry subtle cues only. Card heights, the 3-column grid and the `#cards` top `<= 260 px` fold budget at `1366x768` do not change.
+  - `executive`: serif `h3`, `2px` card radius, `border-block-start: 3px solid var(--ink)`, square `Open` button.
+  - `commercial`: `16px` card radius, capsule `Open` button.
+  - `institutional`: `4px` card radius, `box-shadow: inset 4px 0 0 var(--action)` on `.card-body`, monospace ID tag.
+  - `technical`: unchanged blueprint and photo CAD card chrome.
+- `src/sw.mjs`: `CACHE_NAME = 'fabric-demos-static-v1.10.0'` so repeat visitors receive the new bundles.
+
+### Hard invariants (for `coder`, `tester`, `reviewer`, `qa`)
+
+- `src/tokens.css` adds only `--serif` at `:root`. Every token in `preservedTokens` and `newTokens` (`tests/d55-visual-craft.test.mjs`) stays declared; `--ink` shadows keep positive y-offsets; zero undeclared `var(--*)` references (`tests/d92-ui-dashboards.test.mjs`). This narrowly supersedes the `D92` "zero new `--*` custom properties" rule for `--serif` only. Archetype blocks may reassign existing tokens (`--card`, `--ctl-radius`, `--tight`) in scoped selectors; they declare no other new names.
+- Zero raw hex, `rgb()`, `rgba()`, `hsl()` or `hsla()` outside `src/tokens.css`; zero inline `style` attributes; zero `style.setProperty`; zero `text-decoration: underline` on `:hover` for `button`, `.chip`, `summary`, `select`, `.btn` (`D55`).
+- Base `.cover`, `.tw-root`, `.bt`, `.pl`, `.cf-root`, `.studio`, `.rh-panel`, `.industry` and `.reader` rules keep `var(--border-subtle)` and `var(--shadow-sm)` (`D55`). Archetype rules layer on top through `[data-archetype="..."]` selectors; no base rule is deleted or weakened.
+- Every interactive control keeps a `>= 44x44 px` hit area (`min-height` never below `2.25rem` / `var(--target)`, `D60`) and a visible `:focus-visible` ring, including flush executive tabs and capsule commercial tabs.
+- WCAG AA `>= 4.5:1` text contrast in light and dark modes across all `451` `visual-gate.mjs` routes; Stage 1 `companionSideBySide === true` at `>= 1280 px`; Stage 1 primary visible controls `<= 32`; `Home` `#cards` top `<= 260 px` at `1366x768`.
+- New tests assert: the archetype map is complete and disjoint; `main[data-archetype]` is set on experience routes and absent on `Home`; `Home` cards carry the correct `data-archetype`; `technical` has no archetype-specific rules; `CACHE_NAME` is `v1.10.0`.
+- QA compares one route per archetype (`01`, `12`, `10`, `04`) at `1366x768` light and `1920x1080` dark, plus `Home`, and confirms the four registers are distinguishable in greyscale (shape, rule and type, not hue alone).
+- Writing: plain English, ISO 8601 dates, no em dashes, and `check-sanitized.mjs` clean (no raw UUIDs, capacity names or hosted app hostnames).
+
 ## D92 | v1.9.0 Strada-Style Executive & Practitioner UI Dashboards vs Real-World 3D Spatial Twins
 
 Approved 2026-12-30 ([D92](DECISIONS.md), `borderlineOverrides=recommended_11_dashboards_11_twins`, `stradaDashboardStyle=strada_multi_section_workbench`, `deployAndReview=true`). Replaces artificial 3D block metaphors on the 11 analytical, financial, clinical, governance, and commercial experiences (`01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21`) with multi-section executive and practitioner reporting dashboards inspired by Strada executive close workbooks, while retaining true 3D spatial twins on the 11 physical experiences (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`) where spatial geometry shows where real-world equipment, corridors, rooms, or pods originate telemetry. Readers: `coder`, `tester`, `reviewer` and `qa`.

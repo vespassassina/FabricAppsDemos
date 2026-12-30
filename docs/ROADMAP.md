@@ -1,6 +1,14 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.9.0 (`D91`-`D92` · Fast-Load Asset Caching, Bundling & 11 Strada UI Dashboards + 11 3D Spatial Twins)
+## Current status | 2026-12-30 · v1.10.0 delivered (`D93` · Distinct Visual Archetypes Beyond Hue)
+
+`D93` is closed by the independent reviewer on `feat/d93-v1-10-0-visual-archetypes`; sanitized public sync, tag and live deploy remain separate approved steps. It gives each of the `22` experiences one of four visual archetypes so boxes, buttons, tabs, KPIs and tables differ in shape, type and structure rather than hue alone, while technical experiences keep their current look:
+
+| Wave | Focus | Target in `v1.10.0` |
+|---|---|---|
+| `D93` 4 visual archetypes | `executive` Boardroom Folio (`01, 02, 06, 19`), `commercial` Retail Studio (`12, 21`), `institutional` Dossier (`10, 11, 13`), `technical` unchanged (`03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22`); applied across `Explore`, `Board`, `Report`, `Detail`, `Guide` with subtle `Home` card accents; `--serif` token; Service Worker cache `v1.10.0` | `tests/d93-visual-archetypes.test.mjs`, `check.ps1` exit `0`, Python tests, `depth-view.browser.mjs`, `451`-route `visual-gate.mjs` `0` findings, `qa` per-archetype comparison, `reviewer` `CLOSE`, sanitized public sync, `v1.10.0` tag and live deploy |
+
+## Previous status | 2026-12-30 · v1.9.0 (`D91`-`D92` · Fast-Load Asset Caching, Bundling & 11 Strada UI Dashboards + 11 3D Spatial Twins)
 
 `D91` and `D92` deliver `v1.9.0` across `Home` and all `22` experiences (`01`..`22`): fast-load Service Worker static caching (`src/sw.mjs`), esbuild production JS/CSS bundling (`scripts/package.mjs`), `ETag`/`304` + `Cache-Control` headers, and warm in-app routing (`D91`), paired with Strada-style multi-section executive and practitioner UI reporting dashboards on all `11` analytical experiences (`01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21`) while preserving interactive true-3D spatial twins on all `11` physical experiences (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`) where spatial geometry explains physical telemetry origin (`D92`):
 

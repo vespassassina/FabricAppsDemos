@@ -10,6 +10,7 @@
   --section: 600 1.25rem/1.75rem var(--font);
   --title: 700 1.75rem/2.25rem var(--font);
   --figure: 700 2.25rem/2.75rem var(--font);
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
   --sans: var(--font);
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --micro: 600 0.6875rem/1.25 var(--sans);
@@ -77,6 +78,10 @@
 [data-theme="dark"] [data-id="20"] { --canvas: #070F1E; --surface: #0F1B31; --ink: #EAF2FF; --action: #5CE1F4; --comparison: #FFC247; }
 [data-theme="dark"] [data-id="21"] { --canvas: #1D1412; --surface: #2B1F1C; --ink: #FFF2EC; --action: #FFAA8A; --comparison: #6CE5EB; }
 [data-theme="dark"] [data-id="22"] { --canvas: #091918; --surface: #112826; --ink: #E8FBF7; --action: #5DF0CE; --comparison: #95BEFF; }
+/* D93: archetype geometry. Technical experiences keep the root values. */
+[data-archetype="executive"] { --card: 2px; --ctl-radius: 2px; --tight: 2px; }
+[data-archetype="commercial"] { --card: 16px; --ctl-radius: var(--pill); --tight: 8px; }
+[data-archetype="institutional"] { --card: 4px; --ctl-radius: 4px; --tight: 2px; }
 :root.reduced { --quick: 0ms; }
 @media (prefers-reduced-motion: reduce) {
   :root { --quick: 0ms; }

@@ -1,4 +1,4 @@
-import { catalogue, DASHBOARD_IDS } from './catalogue.mjs';
+import { catalogue, DASHBOARD_IDS, archetypeFor } from './catalogue.mjs';
 import {
   TOUR_STORAGE_KEY,
   buildMcpJsonConfig,
@@ -133,7 +133,7 @@ function card(entry, index = 0) {
   const tags = choices.filter(choice => labels(entry, choice.key).includes(choice.value));
   const primary = choice => choice.key === 'industry' || choice.key === 'persona';
   const [reportLabel] = pageNames[entry.id];
-  return `<article data-id="${entry.id}" aria-labelledby="title-${entry.id}">
+  return `<article data-id="${entry.id}" data-archetype="${archetypeFor(entry.id)}" aria-labelledby="title-${entry.id}">
     ${panorama(entry, homeVisualMode, index < 3)}
     <div class="card-body">
       <h3 id="title-${entry.id}">${entry.title}</h3>
@@ -658,6 +658,7 @@ function renderTourBar() {
 
 function experience(entry, rawView) {
   main.dataset.id = entry.id;
+  main.dataset.archetype = archetypeFor(entry.id);
   if (activeTour && !standalone) {
     const tour = guidedTours.find(t => t.id === activeTour.id);
     const matchedIdx = tour?.stops.findIndex(s => s.id === entry.id) ?? -1;
@@ -885,6 +886,7 @@ function render() {
   routeView = view;
   disposeBriefing();
   delete main.dataset.id;
+  delete main.dataset.archetype;
   const position = visit.position ?? (view === 'home' ? visit.home : undefined);
   document.title = `${entry ? `${entry.title} · ${{ guide: 'Guide', report: 'Report', detail: 'Detail', board: 'Board', ask: 'Ask', connections: 'Connections' }[view] ?? 'Explore'}` :
     view === 'home' ? 'Home' : 'Page unavailable'} | Fabric App Demos`;
