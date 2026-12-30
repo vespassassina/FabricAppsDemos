@@ -158,42 +158,6 @@ function card(entry, index = 0) {
   </article>`;
 }
 
-function renderMatrixView(matches) {
-  if (!matches.length) return '<div class="empty"><h3>No matching experiences</h3><button data-clear>Clear filters</button></div>';
-  const rows = matches.map(entry => {
-    const [reportLabel, detailLabel] = pageNames[entry.id];
-    const engine = entry.id === '05'
-      ? 'Fabric SQL Database'
-      : ['04', '08', '09', '16', '18', '20', '22'].includes(entry.id)
-        ? 'Direct Lake + Eventhouse KQL'
-        : entry.rehearsal
-          ? 'Direct Lake + Governed Rehearsal'
-          : 'Direct Lake Semantic Model';
-    const aiStack = entry.ontology ? 'V2 Ontology + Data Agent MCP' : 'Data Agent MCP + PBIR Pack';
-    const base = bases?.[entry.id] ?? '';
-    const disabled = bases && !bases[entry.id];
-    const links = disabled ? '<small>Not deployed</small>' : `
-      <a class="chip" href="${base}#/${entry.slug}/explore"${bases ? outside : ''}>Explore</a>
-      <a class="chip" href="${base}#/${entry.slug}/board"${bases ? outside : ''}>Board</a>
-      <a class="chip" href="${base}#/${entry.slug}/report"${bases ? outside : ''}>${reportLabel}</a>
-      <a class="chip" href="${base}#/${entry.slug}/detail"${bases ? outside : ''}>${detailLabel}</a>`;
-    return `<tr data-matrix-id="${entry.id}">
-      <th scope="row"><span class="exp-id-badge">${entry.id}</span></th>
-      <td><strong>${entry.title}</strong><br><small>${entry.question}</small></td>
-      <td>${entry.industry}<br><small>${entry.persona}</small></td>
-      <td>${engine}</td>
-      <td>${aiStack}</td>
-      <td class="matrix-actions">${links}</td>
-    </tr>`;
-  }).join('');
-  return `<div class="matrix-scroll" role="region" tabindex="0" aria-label="Experience architecture matrix">
-    <table class="arch-matrix">
-      <thead><tr><th scope="col">ID</th><th scope="col">Experience</th><th scope="col">Industry &amp; Persona</th><th scope="col">Data Engine</th><th scope="col">AI &amp; Ontology</th><th scope="col">Surfaces</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  </div>`;
-}
-
 function results() {
   const options = { search };
   for (const choice of selected) (options[choice.key] ??= []).push(choice.value);
@@ -205,12 +169,9 @@ function results() {
   $('#count').textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
   const filterSummary = main.querySelector('[data-home-filter-summary]');
   if (filterSummary) filterSummary.textContent = `Filter (${matches.length})`;
-  $('#cards').classList.toggle('full', !active && homeVisualMode !== 'matrix');
-  $('#cards').classList.toggle('is-matrix', homeVisualMode === 'matrix');
-  $('#cards').innerHTML = homeVisualMode === 'matrix'
-    ? renderMatrixView(matches)
-    : matches.length ? matches.map(card).join('') :
-      '<div class="empty"><h3>No matching experiences</h3><button data-clear>Clear filters</button></div>';
+  $('#cards').classList.toggle('full', !active);
+  $('#cards').innerHTML = matches.length ? matches.map(card).join('') :
+    '<div class="empty"><h3>No matching experiences</h3><button data-clear>Clear filters</button></div>';
   for (const input of main.querySelectorAll('input[data-choice]')) {
     input.checked = selected.has(choices[input.dataset.choice]);
   }
@@ -236,11 +197,6 @@ function home() {
       <p class="os-sub">22 interactive operational scenarios across finance, supply chain, risk &amp; infrastructure</p>
     </div>
     <div class="hero-tools">
-      <div class="surface-switch" role="group" aria-label="Preview style">
-        <button type="button" class="chip" data-visual-mode="blueprint" aria-pressed="${homeVisualMode === 'blueprint'}">3D Blueprints</button>
-        <button type="button" class="chip" data-visual-mode="photo" aria-pressed="${homeVisualMode === 'photo'}">Photography</button>
-        <button type="button" class="chip" data-visual-mode="matrix" aria-pressed="${homeVisualMode === 'matrix'}">Matrix</button>
-      </div>
       <div class="search-wrap">
         <input id="search" type="search" placeholder="Search experiences" aria-label="Search experiences" maxlength="${searchLimit}">
         <kbd class="search-kbd" aria-hidden="true">/</kbd>
@@ -1080,18 +1036,6 @@ document.addEventListener('focusin', event => {
 document.addEventListener('click', event => {
   const target = event.target;
   if (!target.closest('.filters details')) closeFacet();
-  if (target.matches('[data-visual-mode]')) {
-    const rawMode = target.dataset.visualMode;
-    const nextMode = rawMode === 'photo' || rawMode === 'matrix' ? rawMode : 'blueprint';
-    if (nextMode !== homeVisualMode) {
-      homeVisualMode = nextMode;
-      for (const btn of main.querySelectorAll('[data-visual-mode]')) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.visualMode === homeVisualMode));
-      }
-      results();
-    }
-    return;
-  }
   const tourStartBtn = target.closest?.('[data-tour-start]');
   if (tourStartBtn && !standalone) {
     const tour = guidedTours.find(t => t.id === tourStartBtn.dataset.tourStart);

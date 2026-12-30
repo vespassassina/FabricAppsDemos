@@ -942,7 +942,7 @@ async function main() {
       await inspectCurrent(`${vw}x${vh}-${vtheme}-d76`, vw, vh);
     }
 
-    // Pass 9: D79 v1.4.0 Home Matrix, Guided Demo Tours, Executive Board, Pin Baseline, CSV & Query Inspector
+    // Pass 9: D79/D95 Home Photography-only cards, Guided Demo Tours, Executive Board, Pin Baseline, CSV & Query Inspector
     const d79Viewports = [[1440, 900, 'dark'], [1366, 768, 'light'], [390, 844, 'light']];
     for (const [vw, vh, vtheme] of d79Viewports) {
       await setViewport(vw, vh, vtheme, false);
@@ -950,13 +950,9 @@ async function main() {
       const homeD79 = await evalPage(`
         (async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));
-          const matrixBtn = document.querySelector('[data-visual-mode="matrix"]');
-          const snapBtn = document.querySelector('[data-visual-mode="blueprint"]');
-          if (!matrixBtn || !snapBtn) return { ok: false, reason: 'missing matrix toggle' };
-          matrixBtn.click(); await wait(40);
-          const rows = document.querySelectorAll('.arch-matrix tbody tr').length;
-          const matrixStyled = document.querySelectorAll('#cards [style]').length;
-          snapBtn.click(); await wait(40);
+          const noViewSwitcher = !document.querySelector('.surface-switch') && !document.querySelector('[data-visual-mode]');
+          const photoCards = document.querySelectorAll('#cards article[data-id] .photo img').length;
+          const cardsStyled = document.querySelectorAll('#cards [style]').length;
           const tourBtn = document.querySelector('[data-tour-start]');
           if (!tourBtn) return { ok: false, reason: 'missing tour button' };
           tourBtn.click(); await wait(120);
@@ -964,7 +960,7 @@ async function main() {
           const barOk = Boolean(bar) && !bar.hidden && bar.querySelectorAll('[style]').length === 0;
           document.querySelector('[data-tour-exit]')?.click(); await wait(40);
           const closedOk = !document.querySelector('[data-tour-bar]') || document.querySelector('[data-tour-bar]').hidden;
-          return { ok: rows === ${catalogue.length} && matrixStyled === 0 && barOk && closedOk, rows, matrixStyled, barOk, closedOk };
+          return { ok: noViewSwitcher && photoCards === ${catalogue.length} && cardsStyled === 0 && barOk && closedOk, noViewSwitcher, photoCards, cardsStyled, barOk, closedOk };
         })()
       `);
       if (!homeD79.ok) findings.push({ route: `#/ @ D79-home-${vw}-${vtheme}`, code: 'd79-home-failed', detail: JSON.stringify(homeD79) });

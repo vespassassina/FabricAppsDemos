@@ -1,5 +1,13 @@
 # Proposed delivery plan
 
+## D95 | `v1.10.2` Photography-only Home gallery (remove `3D Blueprints / Photography / Matrix` switcher) | 2026-12-30
+
+Per owner authorization ([D95](DECISIONS.md) `releaseAndDeploy=push_and_deploy_all`, `f64AfterDeploy=keep_active`, `approveReviewDelegation=true`, branch `feat/d95-v1-10-2-photography-only`), `D95` removes the Home `Preview style` selector (`3D Blueprints`, `Photography`, `Matrix`) so the gallery Home page always presents the `Photography` cards cleanly alongside Search and `Filter (22)`. Formal tasks stay open until the independent reviewer closes them.
+
+| Task | Scope | Acceptance check | State |
+|---|---|---|---|
+| `D95` Photography-only Home gallery (`v1.10.2`) | Remove `.surface-switch`, `[data-visual-mode]` buttons/click handler, and `renderMatrixView` from `src/app.mjs` while keeping `Photography` covers (`./photos/<id>.webp`) and `art()` thumbnail helper; bump `src/sw.mjs` fallback `CACHE_NAME` to `v1.10.2`; update `scripts/visual-gate.mjs` Pass 9 and refresh `docs/screenshots/00-home-gallery.png`; add `tests/d95-photography-only.test.mjs`; pass `check.ps1` + `visual-gate.mjs`, complete independent `reviewer` closure, sync sanitized public repo, tag `v1.10.2`, push GitHub Pages + all `23` Fabric WebApps, and leave the `F64` capacity `Active` for review | `tests/d95-photography-only.test.mjs` (`4/4`) green, `check.ps1` exit `0`, `visual-gate.mjs` `0` findings, `check-sanitized.mjs` `0` findings, `reviewer` `CLOSE` | [x] Closed |
+
 ## D94 | `v1.10.1` content-hash cache-busting and direct `*.webapp.fabricapps.net` static shell access | 2026-12-30
 
 Per owner authorization ([D94](DECISIONS.md) `directAccessPosture=public_static_entra_data`, `f64StateAfterDeploy=keep_active_for_review`, branch `fix/d94-v1-10-1-cache-bust-direct-access`), `D94` adds deterministic content-hash cache-busting (`?v=<12hex>`, `data-asset-version`, versioned dynamic module imports, `CACHE_NAME = 'fabric-demos-static-<12hex>'`, `updateViaCache: 'none'`, and open-tab `SW_ACTIVE` refresh) and switches `staticHosting.assetAccess` to `public` across `rayfin/rayfin.yml` and all `23` Fabric WebApps while keeping every Fabric data, SQL, MCP, and Functions endpoint Entra-authenticated. Formal tasks stay open until the independent reviewer closes them.

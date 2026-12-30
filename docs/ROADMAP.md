@@ -1,6 +1,14 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.10.1 (`D94` · Content-Hash Cache-Busting & Direct Hosted WebApp Access)
+## Current status | 2026-12-30 · v1.10.2 (`D95` · Photography-Only Home Gallery)
+
+`D95` streamlines the `Home` gallery header by removing the `3D Blueprints / Photography / Matrix` view switcher and standardizing `Home` exclusively on the `Photography` card grid alongside Search and `Filter (22)`:
+
+| Wave | Focus | Target in `v1.10.2` |
+|---|---|---|
+| `D95` Photography-only Home gallery | Remove `.surface-switch`, `[data-visual-mode]` buttons, and `renderMatrixView` from `src/app.mjs`; keep `Photography` (`./photos/<id>.webp`) covers, Search, `Filter (22)`, Guided Demo Tours, and `D93` card archetype accents; update `scripts/visual-gate.mjs` and `00-home-gallery.png` | `tests/d95-photography-only.test.mjs` (`4/4`), `check.ps1` exit `0`, `visual-gate.mjs` `0` findings, `reviewer` `CLOSE`, sanitized public sync, `v1.10.2` tag, GitHub Pages + `23/23` Fabric WebApps live |
+
+## Previous status | 2026-12-30 · v1.10.1 (`D94` · Content-Hash Cache-Busting & Direct Hosted WebApp Access)
 
 `D94` adds automatic content-hash cache-busting across CSS, entry JS, split dynamic modules, and Service Worker caches so returning and open browser tabs immediately load new deployments without manual cache clearing, and switches `staticHosting.assetAccess` to `public` across all `23` Fabric WebApps so direct `*.webapp.fabricapps.net` links open `HTTP 200` to the gallery and in-app `Sign in to Fabric` button while keeping every Fabric data, SQL, MCP, and Functions connector Entra-authenticated:
 

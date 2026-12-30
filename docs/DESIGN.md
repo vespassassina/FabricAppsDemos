@@ -1,5 +1,12 @@
 # Home and shared interaction design
 
+## D95 | v1.10.2 Photography-Only Home Gallery
+
+Approved 2026-12-30 ([D95](DECISIONS.md), `releaseAndDeploy=push_and_deploy_all`, `f64AfterDeploy=keep_active`, `approveReviewDelegation=true`, branch `feat/d95-v1-10-2-photography-only`, target `v1.10.2`). Supersedes the Home `Preview style` switcher (`3D Blueprints`, `Photography`, `Matrix`) in `D53` and `D79`:
+
+- `Home` (`#/` in `src/app.mjs`) renders only the `Photography` card grid (`./photos/<id>.webp` with `fetchpriority="high"` on the top row and `loading="lazy" fetchpriority="low"` below the fold) with zero `.surface-switch` or `[data-visual-mode]` controls.
+- `.hero-tools` holds only the `/` quick-focus `Search experiences` field above the collapsible `Filter (22)` drawer, reducing above-the-fold control clutter while preserving all `D93` Home card archetype accents and Guided Demo Tours.
+
 ## D93 | v1.10.0 Distinct Visual Archetypes Beyond Hue
 
 Approved 2026-12-30 ([D93](DECISIONS.md), `archetypeModel=four_archetypes`, `surfaceCoverage=experience_plus_home_accents`, `releaseAndDeploy=deploy_all_and_open`, `approveDelegation=true`, branch `feat/d93-v1-10-0-visual-archetypes`, target `v1.10.0`). Owner request: the experiences' boxes, buttons and tabs look too much alike; make them distinct beyond hue, make executive experiences look executive, and keep technical experiences as they are. Readers: `coder`, `tester`, `reviewer` and `qa`.

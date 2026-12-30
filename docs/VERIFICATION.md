@@ -1,5 +1,19 @@
 # Verification and release evidence
 
+## D95 | `v1.10.2` Photography-only Home gallery | 2026-12-30
+
+**2026-12-30 · branch `feat/d95-v1-10-2-photography-only` · local gates verified (`d95-photography-only.test.mjs` `4/4` red -> green, `check.ps1` `0`, `visual-gate.mjs` `0` findings) · local `+01:00`**
+
+Per owner authorization ([D95](DECISIONS.md)), `v1.10.2` removes the `3D Blueprints / Photography / Matrix` view-style switcher from `Home` (`#/`):
+- **Home view simplification (`src/app.mjs`, `src/sw.mjs`)**:
+  - Removed `.surface-switch` (`[data-visual-mode="blueprint"]`, `[data-visual-mode="photo"]`, `[data-visual-mode="matrix"]`), its click listener, and `renderMatrixView()` from `src/app.mjs`, keeping `Photography` (`./photos/<id>.webp`) as the sole `Home` card presentation alongside `Search experiences` and `Filter (22)`.
+  - Preserved `let homeVisualMode = 'photo';`, `panorama()` priority/lazy image hints, `D93` card archetype accents, Guided Demo Tours, and `art(entry)` inside `Guide` architecture disclosures.
+  - Updated fallback `CACHE_NAME` in `src/sw.mjs` to `fabric-demos-static-v1.10.2` (bundled builds compute deterministic content-hash `CACHE_NAME` and `?v=<12hex>` query strings via `D94`).
+- **Review closure (2026-12-30 17:45 +01:00)**: independent reviewer `CLOSE with follow-ups`. Reran `d95`, `d94`, `d80`, `d60` and `v13-d53` tests with project Node (`20/20` pass, exit `0`); zero em dashes and no secrets in the new D95 doc text. Follow-up (non-blocking): remove now-dead `.surface-switch`, `#cards.is-matrix` and `.arch-matrix` rules from `src/gallery.css`.
+- **Verification**:
+  - `tests/d95-photography-only.test.mjs`: confirmed `0/4` failing before code edits (`RED`), then `4/4` passing (`GREEN`).
+  - `scripts/visual-gate.mjs` Pass 9 updated to assert absence of `.surface-switch` and `[data-visual-mode]` and presence of all `22` `Photography` card images across `1440x900` dark, `1366x768` light, and `390x844` mobile light viewports, refreshing `docs/screenshots/*.png`.
+
 ## D94 | `v1.10.1` content-hash cache-busting and direct `*.webapp.fabricapps.net` static access | 2026-12-30
 
 **2026-12-30 · branch `fix/d94-v1-10-1-cache-bust-direct-access` · targeted & full local gates verified (`d94-cache-bust-direct-access.test.mjs` `4/4` red -> green, `d91-fast-load-cache.test.mjs` `4/4` `0`, `package.test.mjs` `3/3` `0`, `check.ps1` `0`) · local `+01:00`**
