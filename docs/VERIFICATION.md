@@ -1,5 +1,20 @@
 # Verification and release evidence
 
+## D96 & D97 | `v1.11.0` Classic McKinsey / BCG consulting exhibits & gallery hygiene | 2026-12-30
+
+**2026-12-30 · branch `feat/d96-v1-11-0-consulting-reports` · local gates in verification (`d96-d97-consulting-exhibits.test.mjs` `6/6` red -> green) · local `+01:00`**
+
+Per owner authorization ([D96](DECISIONS.md), [D97](DECISIONS.md)), `v1.11.0` upgrades report and 2D analytical surfaces across all `22` experiences to Classic McKinsey / BCG editorial consulting exhibits while preserving the `11` physical 3D spatial twins and completing the `D96` CSS/`README.md` cleanup:
+- **McKinsey `//` broken-axis waterfall bridges & `640px` SVG primitives (`src/industry-visuals.mjs`, `src/twin-stage.mjs`, `src/workflow-workbench.mjs`)**:
+  - Upgraded all `11` chart primitives in `src/industry-visuals.mjs` (`hbars`, `waterfall`, `lines`, `columns`, `strips`, `pareto`, `heat`, `timeline`, `dumbbell`, `hstack`, `tiles`) from `viewBox="0 0 420 H"` to `viewBox="0 0 640 H"` with refined `5x5` `1px` diagonal hatch (`id="ip-hatch"`), solid peer lines (`ln-oth`), signed tabular figures (`+` / `−` without `▼`/`▲`), and `stroke-dasharray="3 2"` connectors.
+  - Added deterministic `//` broken-axis scale compression across `waterfall()`, `renderDashBridgeSvg()`, and Stage 2 `waterfall` whenever `minTotal > 0`, `floatMin > 0`, and `floatSpan < 0.45 * maxTotal`, mapping the active variance range into the upper `72%` of plot height and marking the break with slanted `//` ticks (`ip-axis-break`, `tw-dash-axis-break`, `wf-svg-axis-break`).
+- **5-part consulting exhibit layout, booktabs hairline tables & Executive Board polish (`src/industry.mjs`, `src/industry.css`, `src/gallery.css`)**:
+  - Structured all `44` `Report` and `Detail` `.ip-out` containers into `span.ip-exhibit-kicker` (`EXHIBIT 1 · ...`), serif action-title `p.ip-finding[role="status"]`, unboxed SVG chart canvas, booktabs hairline table (`border-top: 1.5px solid var(--ink)`, `border-bottom: 1px solid var(--border-strong)`, zero vertical gridlines), and `footer.ip-exhibit-foot` (`Source: ...`), keeping `.ip-ask.nextElementSibling === .ip-depth` and compact closed disclosures.
+  - Formatted all `22` `Board` KPI strips (`compactBoardKpi`) to concise `<= 28`-character headline metrics, added `EXHIBIT 1 · REPORT` / `EXHIBIT 2 · DETAIL` panel kickers and `Source:` footers with responsive CSS `.ip-board-panel` SVG font-size floors (zero `style.setProperty` mutations), enforced `white-space: nowrap` on `.ip-board-slicer-lbl` and `.tw-dash-table` headers/row keys/numeric cells, and replaced translucent wireframe dashboard bars with crisp solid consulting fills.
+- **Independent reviewer closure (2026-12-30, `+01:00`): `CLOSE with follow-ups`.** Reran `node --test` on `d96-d97-consulting-exhibits`, `d93`, `d79`, `d62`, `d81` and `sw-cache` (`33/33` pass, exit `0`); no dead matrix/switcher selectors remain in `src/` or `README.md`; `src/tokens.css` untouched; no added raw colours, `!important`, inline `style` or `style.setProperty`; zero em dashes in `docs/`. Reused `check.ps1` exit `0` and `visual-gate.mjs` (`451` routes, `0` findings). Follow-ups: (1) `tests/industry-pages.browser.mjs` and `tests/depth-view.browser.mjs` did not run on host `node v27` because of the `v24` guard; rerun on Node 24 before release. (2) The `d93` cache-version test was loosened to accept `v1.10` or newer; acceptable, but consider pinning it to the current version. (3) Push, public sync and Fabric redeploy remain unapproved and not performed.
+- **`D96` gallery hygiene (`src/gallery.css`, `src/sw.mjs`, `README.md`)**:
+  - Removed dead `.surface-switch`, `#cards.is-matrix`, `.matrix-scroll`, `.arch-matrix`, and `.matrix-actions` rules from `src/gallery.css`, updated `README.md`, and bumped fallback `CACHE_NAME` in `src/sw.mjs` to `fabric-demos-static-v1.11.0`.
+
 ## D95 | `v1.10.2` Photography-only Home gallery | 2026-12-30
 
 **2026-12-30 · branch `feat/d95-v1-10-2-photography-only` · local gates verified (`d95-photography-only.test.mjs` `4/4` red -> green, `check.ps1` `0`, `visual-gate.mjs` `0` findings) · local `+01:00`**

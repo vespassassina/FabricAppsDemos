@@ -358,18 +358,18 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
       const maxVal = 12000;
       bars.forEach(([label, val, tone], i) => {
         const y = 24 + i * 40;
-        const w = Math.max(8, Math.round((val / maxVal) * 300));
+        const w = Math.max(8, Math.round((val / maxVal) * 188));
         svg.append(
-          makeSvg('text', { x: 12, y: y + 16, class: 'tw-desk-svg-label' }, label),
+          makeSvg('text', { x: 10, y: y + 16, class: 'tw-desk-svg-label' }, label),
           makeSvg('rect', {
-            x: 156,
-            y,
+            x: 202,
+            y: y + 2,
             width: w,
-            height: 22,
-            rx: 4,
+            height: 18,
+            rx: 2,
             class: `tw-desk-bar${tone === 'warn' ? ' is-critical' : ''}`,
           }),
-          makeSvg('text', { x: 164 + w, y: y + 16, class: 'tw-desk-svg-label' }, fmtEur(val)),
+          makeSvg('text', { x: 510, y: y + 16, class: 'tw-desk-svg-label', 'text-anchor': 'end' }, fmtEur(val)),
         );
       });
       chartPane.append(svg);

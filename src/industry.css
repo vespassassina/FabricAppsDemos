@@ -19,18 +19,41 @@
   justify-content: center;
 }
 .ip-out { display: grid; gap: var(--lg); align-content: start; min-width: 0; }
-.ip-finding {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--xs) var(--md);
-  padding: var(--sm) var(--md);
-  border: 1px solid color-mix(in srgb, var(--action) 36%, var(--border));
-  border-radius: var(--tight);
-  background: color-mix(in srgb, var(--action) 5%, var(--canvas));
+.ip-exhibit-head {
+  display: grid;
+  gap: var(--xs);
+  padding-bottom: var(--sm);
+  border-bottom: 1px solid var(--border-subtle);
 }
-.ip-finding strong { font: var(--section); text-wrap: balance; width: 100%; }
+.ip-exhibit-kicker {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+.ip-finding {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ip-finding strong {
+  display: block;
+  font: var(--section);
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.ip-exhibit-foot {
+  padding-top: var(--sm);
+  border-top: 1px solid var(--border-subtle);
+  font: var(--caption);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
 .ip-pbi-link {
   text-decoration: none;
   font: var(--caption);
@@ -56,9 +79,9 @@
   min-width: 0;
   min-height: 2.25rem;
   padding: var(--xs) var(--sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--tight);
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--ink);
   font: var(--label);
 }
@@ -72,16 +95,30 @@
 .ip-fig { margin: 0; min-width: 0; }
 .ip-sub { font: var(--label); color: var(--secondary); margin-top: var(--md); }
 .ip-hold { padding: var(--lg); border: 1px dashed var(--border); border-radius: var(--card); font: var(--label); }
-.ip-scroll { overflow: auto; max-height: 28rem; border: 1px solid var(--border); border-radius: var(--card); min-width: 0; }
+.ip-scroll {
+  overflow: auto;
+  max-height: 28rem;
+  border: 0;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  min-width: 0;
+}
 .ip-scroll table { border-collapse: collapse; width: 100%; font: var(--label); font-variant-numeric: tabular-nums; }
-.ip-scroll caption { text-align: left; padding: var(--sm) var(--md); font: var(--label); color: var(--secondary); }
-.ip-scroll :is(th, td) { padding: var(--sm) var(--md); text-align: left; border-top: 1px solid var(--border); font-weight: 400; vertical-align: top; }
+.ip-scroll caption { text-align: left; padding: var(--xs) 0 var(--sm); font: var(--caption); color: var(--secondary); }
+.ip-scroll :is(th, td) { padding: var(--sm) var(--md); text-align: left; border-top: 1px solid var(--border-subtle); font-weight: 400; vertical-align: middle; }
 .ip-scroll thead th {
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--surface);
+  font: var(--caption);
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--secondary);
+  border-top: 0;
+  border-bottom: 1.5px solid var(--ink);
   white-space: nowrap;
 }
 .ip-scroll tbody th { font-weight: 600; white-space: nowrap; }
@@ -96,11 +133,11 @@
   min-height: 2.25rem;
   font: inherit;
   font-weight: 600;
-  color: var(--ink);
+  color: inherit;
 }
 .ip-sort-btn::before { content: ""; position: absolute; inset: -4px; }
 @media (width < 640px) {
-  .ip-filter-clear, .ip-sort-btn { min-height: var(--target); }
+  .ip-filter-clear, .ip-sort-btn, .ip-scroll .ip-drill, .ip-board-slicer-lbl select { min-height: var(--target); }
 }
 .ip-sort-btn:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: 2px; border-radius: 3px; }
 .ip-sort-glyph { font-style: normal; font-size: .78em; color: var(--secondary); }
@@ -151,45 +188,81 @@
 .ip-scroll thead th:first-child { z-index: 3; }
 
 .ip-svg { display: block; width: 100%; max-width: none; height: auto; }
-.ip-svg text { fill: var(--ink); font: var(--caption); font-size: max(12px, var(--svg-font-floor, 12px)); }
-.ip-svg .ip-v { font: var(--label); font-size: max(13px, var(--svg-font-floor, 13px)); font-weight: 600; }
-.ip-svg .hv { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; font-weight: 600; }
+.ip-svg text { fill: var(--ink); font: var(--caption); font-variant-numeric: tabular-nums; font-size: max(12px, var(--svg-font-floor, 12px)); }
+.ip-svg .ip-s { fill: var(--secondary); font-size: max(11.5px, var(--svg-font-floor, 11.5px)); }
+.ip-svg .ip-v { font: var(--label); font-size: max(13px, var(--svg-font-floor, 13px)); font-weight: 600; fill: var(--ink); }
+.ip-board-panel .ip-svg text,
+.ip-board-panel .ip-svg .ip-s { font-size: 13px; }
+@media (720px <= width < 1180px) {
+  .ip-board-panel .ip-svg text,
+  .ip-board-panel .ip-svg .ip-s { font-size: 15.5px; }
+}
+@media (width < 720px) {
+  .ip-board-panel .ip-svg text,
+  .ip-board-panel .ip-svg .ip-s,
+  .ip-board-panel .ip-svg .ip-v { font-size: 18.5px; }
+}
+.ip-svg .hv { fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; font-weight: 600; }
 .ip-svg .bar-a { fill: var(--action); }
 .ip-svg .bar-c { fill: var(--comparison); }
-.ip-svg .bar-n { fill: color-mix(in srgb, var(--secondary) 40%, var(--surface)); }
-.ip-svg .bar-t { fill: var(--ink); }
-.ip-svg .ip-un { fill: color-mix(in srgb, var(--secondary) 14%, var(--surface)); }
-.ip-svg .ip-hl { stroke: var(--secondary); stroke-width: 2; }
-.ip-svg .ip-ax { stroke: var(--secondary); stroke-width: 1; }
-.ip-svg .ip-gd { stroke: color-mix(in srgb, var(--border) 45%, transparent); stroke-width: 1; }
-.ip-svg .ip-mk { stroke: var(--ink); stroke-width: 2; }
-.ip-svg .ip-tg { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; }
-.ip-svg .ln-sel { stroke: var(--action); stroke-width: 3; fill: none; }
-.ip-svg .ln-oth { stroke: var(--comparison); stroke-width: 2; fill: none; }
+.ip-svg .bar-n { fill: color-mix(in srgb, var(--secondary) 36%, var(--surface)); }
+.ip-svg .bar-t { fill: color-mix(in srgb, var(--ink) 84%, var(--surface)); }
+.ip-svg .ip-un { fill: color-mix(in srgb, var(--secondary) 12%, var(--surface)); }
+.ip-svg .ip-hl { stroke: color-mix(in srgb, var(--secondary) 66%, var(--surface)); stroke-width: 1; }
+.ip-svg .ip-ax { stroke: var(--border-strong); stroke-width: 1; }
+.ip-svg .ip-conn { stroke: var(--secondary); stroke-width: 1; }
+.ip-svg .ip-axis-gap { fill: var(--surface); }
+.ip-svg .ip-axis-break { stroke: var(--ink); stroke-width: 1.25; }
+.ip-svg .ip-gd { stroke: color-mix(in srgb, var(--border-subtle) 75%, transparent); stroke-width: 1; }
+.ip-svg .ip-mk { stroke: var(--ink); stroke-width: 1.75; }
+.ip-svg .ip-tg { stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 4 3; fill: none; }
+.ip-svg .ln-sel { stroke: var(--action); stroke-width: 2.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ip-svg .ln-oth { stroke: color-mix(in srgb, var(--secondary) 56%, var(--surface)); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ip-svg .ip-hollow { fill: var(--surface); stroke: var(--action); stroke-width: 2; }
-.ip-svg .ip-box { fill: none; stroke: var(--ink); stroke-width: 2; }
+.ip-svg .ip-box { fill: none; stroke: var(--ink); stroke-width: 1.75; }
 .ip-svg .hl1 { fill: color-mix(in srgb, var(--action) 10%, var(--surface)); }
-.ip-svg .hl2 { fill: color-mix(in srgb, var(--action) 28%, var(--surface)); }
-.ip-svg .hl3 { fill: color-mix(in srgb, var(--action) 48%, var(--surface)); }
-.ip-svg .hl4 { fill: color-mix(in srgb, var(--action) 68%, var(--surface)); }
-.ip-svg .tile { fill: var(--canvas); stroke: var(--border); stroke-width: 1; }
-.ip-svg .tile.ok { stroke: var(--action); stroke-width: 2; }
-.ip-svg .tile.warn { stroke: var(--comparison); stroke-width: 2; }
-.ip-svg .ip-track { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
+.ip-svg .hl2 { fill: color-mix(in srgb, var(--action) 26%, var(--surface)); }
+.ip-svg .hl3 { fill: color-mix(in srgb, var(--action) 46%, var(--surface)); }
+.ip-svg .hl4 { fill: color-mix(in srgb, var(--action) 66%, var(--surface)); }
+.ip-svg .tile { fill: var(--surface); stroke: var(--border-subtle); stroke-width: 1; }
+.ip-svg .tile.ok { stroke: color-mix(in srgb, var(--action) 55%, var(--border)); stroke-width: 1.25; }
+.ip-svg .tile.warn { stroke: color-mix(in srgb, var(--comparison) 65%, var(--border)); stroke-width: 1.5; }
+.ip-svg .ip-track { fill: var(--canvas); stroke: var(--border-subtle); stroke-width: 1; }
 
 .ip-bridge table { display: none; }
 .ip-ctl select { width: auto; min-width: 8rem; }
 .ip-yield { margin-top: var(--md); overflow-x: auto; }
-.ip-yield table { border-collapse: collapse; width: 100%; font: var(--label); font-variant-numeric: tabular-nums; }
-.ip-yield caption { text-align: left; color: var(--secondary); padding-bottom: var(--sm); }
-.ip-yield :is(th, td) { padding: var(--sm); border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; }
+.ip-yield table { border-collapse: collapse; width: 100%; font: var(--label); font-variant-numeric: tabular-nums; border-top: 1.5px solid var(--ink); }
+.ip-yield caption { text-align: left; color: var(--secondary); padding-bottom: var(--xs); font: var(--caption); }
+.ip-yield :is(th, td) { padding: var(--sm); border-bottom: 1px solid var(--border-subtle); text-align: left; font-weight: 400; }
 .ip-yield :is(thead th, tbody th) { font-weight: 600; }
 .ip-yield :is(th, td):not(:first-child) { text-align: right; }
 .ip-drill { text-align: left; }
+.ip-scroll .ip-drill {
+  min-height: 2.25rem;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--action) 42%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--action);
+  font-weight: 600;
+  justify-content: flex-start;
+}
+.ip-scroll .ip-drill:hover {
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--action);
+  color: var(--ink);
+}
 
 /* D43 expanded decision view. Baseline is a dashed outline, scenario a solid bar, so no colour is needed to tell them apart. */
-.ip-depth { border: 1px solid var(--border); border-radius: var(--card); background: var(--canvas); min-width: 0; }
-.ip-depth > summary { cursor: pointer; padding: var(--md) var(--lg); min-height: var(--target); display: flex; align-items: center; font: var(--label); color: var(--action); }
+.ip-depth { border: 1px solid var(--border-subtle); border-radius: var(--card); background: var(--canvas); min-width: 0; }
+.ip-depth:not([open]) { inline-size: fit-content; max-inline-size: 100%; background: transparent; }
+.ip-depth > summary { cursor: pointer; padding: var(--xs) var(--md); min-height: var(--target); display: flex; align-items: center; font: var(--caption); font-weight: 600; color: var(--secondary); }
+.ip-depth[open] > summary { padding: var(--sm) var(--lg); color: var(--action); }
 .ip-depth > summary:focus-visible, .dp-row:focus-visible, .dp-field select:focus-visible, .dp-toggle input:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: var(--offset); }
 .ip-depth-body { display: grid; gap: var(--md); padding: 0 var(--lg) var(--lg); min-width: 0; }
 .dp-lead { display: grid; gap: var(--xs); }
@@ -225,8 +298,8 @@
   .dp-num { grid-column: 1 / -1; }
 }
 @media (width >= 1100px) {
-  .ip-out { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
-  .ip-finding { grid-column: 1 / -1; }
+  .ip-out { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; }
+  .ip-exhibit-head, .ip-finding, .ip-exhibit-foot { grid-column: 1 / -1; }
   .ip-fig { position: sticky; top: var(--md); }
 }
 @media (width < 720px) {
@@ -343,19 +416,52 @@
 .ip-board-panel-head, .ip-board-dec-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--sm);
+}
+.ip-board-title-stack {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 .ip-board-panel-title {
   margin: 0;
   font: var(--section);
   font-weight: 700;
 }
+.ip-board-slicers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm) var(--md);
+}
+.ip-board-slicer-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xs);
+  font: var(--caption);
+  font-weight: 600;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.ip-board-slicer-lbl select {
+  min-height: 2.25rem;
+  width: auto;
+  max-width: 14rem;
+}
 .ip-board-finding {
   margin: 0;
   display: grid;
   gap: var(--xs);
+}
+.ip-board-finding strong {
+  font: var(--section);
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
+  text-wrap: balance;
 }
 .ip-board-finding small {
   font: var(--caption);
@@ -492,6 +598,9 @@ main[data-archetype="commercial"] .ip-scroll :is(th, td) { padding-block: var(--
 main[data-archetype="institutional"] .ip-board-kpi,
 main[data-archetype="institutional"] .ip-finding {
   box-shadow: inset 4px 0 0 var(--action);
+}
+main[data-archetype="institutional"] .ip-finding {
+  padding-inline-start: var(--md);
 }
 main[data-archetype="institutional"] .ip-pbi-tabs {
   gap: var(--xs);

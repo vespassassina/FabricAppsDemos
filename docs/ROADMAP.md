@@ -1,6 +1,15 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.10.2 (`D95` · Photography-Only Home Gallery)
+## Current status | 2026-12-30 · v1.11.0 (`D96` & `D97` · Classic McKinsey / BCG Consulting Exhibits & Gallery Hygiene)
+
+`D97` transforms `Report`, `Detail`, `Board`, and `Explore` 2D analytical charts across all `22` experiences into Classic McKinsey / BCG editorial consulting exhibits (`EXHIBIT` kicker, serif action title, `640px` `//` broken-axis waterfall bridges, solid charcoal-slate totals + focal highlights, booktabs hairline tables, concise `<= 28`-char Board KPI headlines, and `Source:` provenance footnotes), while `D96` removes dead `.surface-switch` / `.arch-matrix` CSS and updates `README.md`:
+
+| Wave | Focus | Target in `v1.11.0` |
+|---|---|---|
+| `D96` Gallery CSS & README hygiene | Remove dead `.surface-switch`, `#cards.is-matrix`, `.matrix-scroll`, `.arch-matrix`, and `.matrix-actions` rules from `src/gallery.css`; align `README.md` with photography-only Home gallery; bump fallback `CACHE_NAME` to `fabric-demos-static-v1.11.0` | `tests/d96-d97-consulting-exhibits.test.mjs` (`D96`), `check.ps1` exit `0`, `check-sanitized.mjs` `0` findings |
+| `D97` McKinsey / BCG editorial exhibits | `W = 640` across all `11` `industry-visuals.mjs` primitives, `5x5` `1px` diagonal hatch, `//` broken-axis waterfall zoom across `waterfall()`, `renderDashBridgeSvg()`, and Stage 2 `waterfall`, 5-part exhibit layout (`EXHIBIT` kicker, serif `.ip-finding`, booktabs hairline table, `Source:` footer), `<= 28`-char `Board` KPI values, editorial `Explore` 2D chart/table polish (11 3D twins preserved) | `tests/d96-d97-consulting-exhibits.test.mjs` (`6/6`), `check.ps1` exit `0`, `visual-gate.mjs` `451` routes `0` findings, `depth-view.browser.mjs` & `industry-pages.browser.mjs` green, `reviewer` `CLOSE`, `v1.11.0` tag, GitHub Pages + `23/23` Fabric WebApps live (`F64` `Active`) |
+
+## Previous status | 2026-12-30 · v1.10.2 (`D95` · Photography-Only Home Gallery)
 
 `D95` streamlines the `Home` gallery header by removing the `3D Blueprints / Photography / Matrix` view switcher and standardizing `Home` exclusively on the `Photography` card grid alongside Search and `Filter (22)`:
 

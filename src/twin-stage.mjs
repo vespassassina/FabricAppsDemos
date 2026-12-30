@@ -850,14 +850,14 @@ export function createDashSvg(makeSvg, uidOrOpts, maybeOpts) {
   const hatchId = `${uid}-dash-hatch`;
   const hatch = makeSvg('pattern', {
     id: hatchId,
-    width: '8',
-    height: '8',
+    width: '5',
+    height: '5',
     patternUnits: 'userSpaceOnUse',
     patternTransform: 'rotate(45)',
   });
   hatch.append(
-    makeSvg('rect', { class: 'tw-hatch-bg', width: '8', height: '8' }),
-    makeSvg('line', { class: 'tw-hatch-line', x1: '0', y1: '0', x2: '0', y2: '8' }),
+    makeSvg('rect', { class: 'tw-hatch-bg', width: '5', height: '5' }),
+    makeSvg('line', { class: 'tw-hatch-line', x1: '0', y1: '0', x2: '0', y2: '5' }),
   );
   defs.append(hatch);
   svg.append(defs);
@@ -915,24 +915,75 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
   const vals = [0, ...computed.flatMap(c => [c.v0, c.v1])];
   const minRaw = Math.min(...vals);
   const maxRaw = Math.max(...vals);
-  const span = Math.max(1e-6, maxRaw - minRaw);
-  const lo = minRaw < 0 ? minRaw - span * 0.14 : 0;
-  const hi = maxRaw + span * 0.18;
+  const totals = computed.filter(c => c.isTotal && !c.suppressed && !c.unknown).map(c => c.v1);
+  const floats = computed.filter(c => !c.isTotal && !c.suppressed && !c.unknown).flatMap(c => [c.v0, c.v1]);
+  const minTotal = totals.length ? Math.min(...totals) : 0;
+  const maxTotal = totals.length ? Math.max(...totals) : Math.max(1e-6, maxRaw);
+  const floatMin = floats.length ? Math.min(...floats) : minTotal;
+  const floatMax = floats.length ? Math.max(...floats) : maxTotal;
+  const floatSpan = Math.max(0, floatMax - floatMin);
+  const broken = totals.length > 0 && minTotal > 0 && floats.length > 0 && floatMin > 0 && floatSpan < 0.45 * maxTotal;
+
   const yTop = 58;
   const yBot = 198;
-  const yOf = v => yBot - ((v - lo) / Math.max(1e-6, hi - lo)) * (yBot - yTop);
-  const yZero = yOf(0);
+  const yBreakTop = Math.round(yTop + (yBot - yTop) * 0.72);
+  const yBreakBot = yBreakTop + 8;
 
-  svg.append(makeSvg('line', {
-    class: 'tw-dash-zero',
-    x1: '28',
-    y1: yZero.toFixed(1),
-    x2: '792',
-    y2: yZero.toFixed(1),
-  }));
+  const appendBreakTicks = (parent, x1, x2) => {
+    parent.append(
+      makeSvg('polygon', {
+        class: 'tw-dash-axis-gap',
+        points: `${x1.toFixed(1)},${(yBreakTop + 2.5).toFixed(1)} ${x2.toFixed(1)},${(yBreakTop - 2.5).toFixed(1)} ${x2.toFixed(1)},${(yBreakBot - 2.5).toFixed(1)} ${x1.toFixed(1)},${(yBreakBot + 2.5).toFixed(1)}`,
+      }),
+      makeSvg('line', {
+        class: 'tw-dash-axis-break',
+        x1: x1.toFixed(1),
+        y1: (yBreakTop + 2.5).toFixed(1),
+        x2: x2.toFixed(1),
+        y2: (yBreakTop - 2.5).toFixed(1),
+      }),
+      makeSvg('line', {
+        class: 'tw-dash-axis-break',
+        x1: x1.toFixed(1),
+        y1: (yBreakBot + 2.5).toFixed(1),
+        x2: x2.toFixed(1),
+        y2: (yBreakBot - 2.5).toFixed(1),
+      }),
+    );
+  };
+
+  let yOf;
+  let yZero;
+  if (broken) {
+    const activeMin = Math.min(floatMin, minTotal);
+    const activeMax = Math.max(floatMax, maxTotal);
+    const pad = Math.max((activeMax - activeMin) * 0.16, maxTotal * 0.004, 1e-6);
+    const focusFloor = Math.max(0, activeMin - pad);
+    const focusCeil = activeMax + pad;
+    yOf = v => (yBreakTop - 5) - ((v - focusFloor) / Math.max(1e-6, focusCeil - focusFloor)) * ((yBreakTop - 5) - yTop);
+    yZero = yBot;
+    svg.append(
+      makeSvg('line', { class: 'tw-dash-zero', x1: '28', y1: String(yTop - 4), x2: '28', y2: String(yBot) }),
+      makeSvg('line', { class: 'tw-dash-zero', x1: '28', y1: String(yBot), x2: '792', y2: String(yBot) }),
+    );
+    appendBreakTicks(svg, 22, 34);
+  } else {
+    const span = Math.max(1e-6, maxRaw - minRaw);
+    const lo = minRaw < 0 ? minRaw - span * 0.14 : 0;
+    const hi = maxRaw + span * 0.18;
+    yOf = v => yBot - ((v - lo) / Math.max(1e-6, hi - lo)) * (yBot - yTop);
+    yZero = yOf(0);
+    svg.append(makeSvg('line', {
+      class: 'tw-dash-zero',
+      x1: '28',
+      y1: yZero.toFixed(1),
+      x2: '792',
+      y2: yZero.toFixed(1),
+    }));
+  }
 
   const slotW = 748 / computed.length;
-  const barW = Math.max(24, Math.min(68, slotW * 0.58));
+  const barW = Math.max(24, Math.min(64, slotW * 0.56));
   const maxChars = computed.length >= 7 ? 11 : computed.length >= 6 ? 13 : 16;
 
   computed.forEach((c, idx) => {
@@ -940,7 +991,9 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
     const x = cx - barW / 2;
     const yA = yOf(c.v0);
     const yB = yOf(c.v1);
-    const topY = c.suppressed || c.unknown ? Math.min(yZero - 28, yA - 28) : Math.min(yA, yB);
+    const topY = c.suppressed || c.unknown
+      ? Math.min(yZero - 28, yA - 28)
+      : (broken && c.isTotal ? yB : Math.min(yA, yB));
     const h = c.suppressed || c.unknown ? 28 : Math.max(4, Math.abs(yB - yA));
 
     if (idx > 0) {
@@ -966,14 +1019,36 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
       ...(c.attrs ?? c.extraAttr ?? {}),
     };
     const g = makeSvg('g', gAttrs);
-    g.append(makeSvg('rect', {
-      class: 'tw-dash-bar',
-      x: x.toFixed(1),
-      y: topY.toFixed(1),
-      width: barW.toFixed(1),
-      height: h.toFixed(1),
-      rx: '3',
-    }));
+    if (broken && c.isTotal && !c.suppressed && !c.unknown) {
+      g.append(
+        makeSvg('rect', {
+          class: 'tw-dash-bar',
+          x: x.toFixed(1),
+          y: topY.toFixed(1),
+          width: barW.toFixed(1),
+          height: Math.max(4, yBreakTop - topY).toFixed(1),
+          rx: '1',
+        }),
+        makeSvg('rect', {
+          class: 'tw-dash-bar',
+          x: x.toFixed(1),
+          y: yBreakBot.toFixed(1),
+          width: barW.toFixed(1),
+          height: Math.max(4, yBot - yBreakBot).toFixed(1),
+          rx: '1',
+        }),
+      );
+      appendBreakTicks(g, x - 3, x + barW + 3);
+    } else {
+      g.append(makeSvg('rect', {
+        class: 'tw-dash-bar',
+        x: x.toFixed(1),
+        y: topY.toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        rx: '1',
+      }));
+    }
     if (c.suppressed || c.unknown) {
       g.append(makeSvg('rect', {
         class: 'tw-hatch-veil',

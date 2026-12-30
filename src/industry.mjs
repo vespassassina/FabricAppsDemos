@@ -540,10 +540,14 @@ export async function mountIndustry(host, entry, view, model, options = {}) {
       return;
     }
     if (mine !== latest) return;
-    out.innerHTML = `<p class="ip-finding" role="status"><strong>${esc(result.finding)}</strong>
-      <small>${esc(model.source)} · ${esc(result.period)}</small></p>
+    const exhibitKicker = `EXHIBIT 1 · ${String(spec.name ?? view).toUpperCase()}`;
+    out.innerHTML = `<div class="ip-exhibit-head">
+      <span class="ip-exhibit-kicker">${esc(exhibitKicker)}</span>
+      <p class="ip-finding" role="status"><strong>${esc(result.finding)}</strong></p>
+    </div>
       <figure class="ip-fig">${result.svg}</figure>
-      <div class="ip-scroll" role="region" tabindex="0" aria-label="Evidence table">${table(`${spec.name} · ${state.join(' · ')}`, result.head, result.rows)}</div>`;
+      <div class="ip-scroll" role="region" tabindex="0" aria-label="Evidence table">${table(`${spec.name} · ${state.join(' · ')}`, result.head, result.rows)}</div>
+      <footer class="ip-exhibit-foot">Source: ${esc(model.source)} · ${esc(result.period)}</footer>`;
     enhanceWorkbench(out, { entry, view, spec, state, model, result });
     applySvgScaleFloor(out);
   };
@@ -635,6 +639,39 @@ export async function mountBoard(host, entry, model, options = {}) {
     .replace(/Direct Lake/gi, 'Live workspace')
     .replace(/evidence rows/gi, 'tracked items')
     .replace(/Decision records/gi, 'scenarios');
+  const compactBoardKpi = (rawLabel, rawVal, rawSub) => {
+    const label = cleanBoardText(rawLabel);
+    let val = cleanBoardText(rawVal).replace(/\s+/g, ' ').trim() || 'Current view';
+    let sub = cleanBoardText(rawSub).replace(/\s+/g, ' ').trim();
+    if (val.length > 28 && val.includes('·')) {
+      const parts = val.split(/\s*·\s*/).filter(Boolean);
+      let acc = parts[0] ?? val;
+      let kept = 1;
+      while (kept < parts.length && `${acc} · ${parts[kept]}`.length <= 28) {
+        acc = `${acc} · ${parts[kept]}`;
+        kept += 1;
+      }
+      const rest = parts.slice(kept).join(' · ');
+      val = acc;
+      if (rest && !sub.includes(rest)) sub = sub ? `${rest} · ${sub}` : rest;
+    }
+    if (val.length > 28) {
+      const parenIdx = val.indexOf('(');
+      if (parenIdx > 4 && parenIdx <= 28) {
+        const extra = val.slice(parenIdx).trim();
+        val = val.slice(0, parenIdx).trim();
+        if (extra && !sub.includes(extra)) sub = sub ? `${extra} · ${sub}` : extra;
+      }
+    }
+    if (val.length > 28) {
+      const full = val;
+      const cut = val.slice(0, 27);
+      const sp = cut.lastIndexOf(' ');
+      val = `${(sp >= 12 ? cut.slice(0, sp) : cut).replace(/[,:;·-]+$/, '').trim()}…`;
+      if (!sub.includes(full)) sub = sub ? `${full} · ${sub}` : full;
+    }
+    return [label, val, sub || 'Current snapshot'];
+  };
   const detailValue = (res) => res.period || `${res.rows.length} tracked items`;
   const kpiSpecs = [
     [reportName, reportRes.period || reportRes.rows?.[0]?.[0] || 'Current view', reportRes.finding],
@@ -646,10 +683,10 @@ export async function mountBoard(host, entry, model, options = {}) {
     ],
     [
       'Governance & action',
-      dossier?.decisions?.gateSummary ? 'Session rehearsal gated' : (preset0?.owner || `${unknownCount > 0 ? 'Unknowns preserved' : 'Verified snapshot'} · ${metricSet.length || 3} scenarios`),
+      dossier?.decisions?.gateSummary ? 'Session rehearsal gated' : (preset0?.owner || `${unknownCount > 0 ? 'Unknowns preserved' : 'Verified snapshot'}`),
       preset0?.label || dossier?.mission || entry.question || 'Read-only review',
     ],
-  ].map(([label, val, sub]) => [cleanBoardText(label), cleanBoardText(val), cleanBoardText(sub)]);
+  ].map(([label, val, sub]) => compactBoardKpi(label, val, sub));
   const kpiCards = [];
   for (const [label, val, sub] of kpiSpecs) {
     const valEl = makeDomEl('strong', { class: 'ip-board-kpi-val' }, val);
@@ -690,17 +727,22 @@ export async function mountBoard(host, entry, model, options = {}) {
   const buildPanel = (kind, title, initialRes, href, spec, controls, state, kpiIdx) => {
     const panel = makeDomEl('article', { class: 'ip-board-panel', 'data-board-panel': kind });
     const head = makeDomEl('div', { class: 'ip-board-panel-head' });
+    const titleStack = makeDomEl('div', { class: 'ip-board-title-stack' });
+    titleStack.append(
+      makeDomEl('span', { class: 'ip-exhibit-kicker' }, `EXHIBIT ${kind === 'report' ? '1 · REPORT' : '2 · DETAIL'}`),
+      makeDomEl('h2', { class: 'ip-board-panel-title' }, title),
+    );
     head.append(
-      makeDomEl('h2', { class: 'ip-board-panel-title' }, `${kind === 'report' ? 'Report' : 'Detail'} · ${title}`),
+      titleStack,
       makeDomEl('a', { class: 'chip', href }, `Open ${title} →`),
     );
     const slicerBar = makeDomEl('div', { class: 'ip-board-slicers', role: 'group', 'aria-label': `${title} slicers` });
     const findingStrong = makeDomEl('strong', {}, initialRes.finding);
-    const findingSmall = makeDomEl('small', {}, `${model.source} · ${initialRes.period}`);
     const finding = makeDomEl('p', { class: 'ip-board-finding' });
-    finding.append(findingStrong, findingSmall);
+    finding.append(findingStrong);
     const fig = makeDomEl('figure', { class: 'ip-fig' });
     fig.innerHTML = initialRes.svg;
+    const foot = makeDomEl('footer', { class: 'ip-exhibit-foot' }, `Source: ${model.source} · ${initialRes.period}`);
 
     let runSeq = 0;
     controls.forEach((ctl, idx) => {
@@ -720,17 +762,18 @@ export async function mountBoard(host, entry, model, options = {}) {
           const nextRes = await spec.run(model, state);
           if (seq !== runSeq) return;
           findingStrong.textContent = nextRes.finding;
-          findingSmall.textContent = `${model.source} · ${nextRes.period}`;
           fig.innerHTML = nextRes.svg;
-          applySvgScaleFloor(fig);
+          foot.textContent = `Source: ${model.source} · ${nextRes.period}`;
           if (kpiIdx === 0) {
             latestReportRes = nextRes;
-            kpiCards[0].valEl.textContent = cleanBoardText(nextRes.period || 'Current view');
-            kpiCards[0].subEl.textContent = cleanBoardText(nextRes.finding);
+            const [, nextVal, nextSub] = compactBoardKpi(reportName, nextRes.period || 'Current view', nextRes.finding);
+            kpiCards[0].valEl.textContent = nextVal;
+            kpiCards[0].subEl.textContent = nextSub;
           } else if (kpiIdx === 1) {
             latestDetailRes = nextRes;
-            kpiCards[1].valEl.textContent = cleanBoardText(detailValue(nextRes));
-            kpiCards[1].subEl.textContent = cleanBoardText(nextRes.finding);
+            const [, nextVal, nextSub] = compactBoardKpi(detailName, detailValue(nextRes), nextRes.finding);
+            kpiCards[1].valEl.textContent = nextVal;
+            kpiCards[1].subEl.textContent = nextSub;
           }
         } catch {
           // Preserve prior valid visual if an async refresh fails.
@@ -740,7 +783,7 @@ export async function mountBoard(host, entry, model, options = {}) {
       slicerBar.append(wrap);
     });
 
-    panel.append(head, ...(controls.length ? [slicerBar] : []), finding, fig);
+    panel.append(head, ...(controls.length ? [slicerBar] : []), finding, fig, foot);
     return panel;
   };
   grid.append(

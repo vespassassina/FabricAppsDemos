@@ -146,13 +146,35 @@ class El {
   get previousElementSibling() { return this._sibling(-1); }
   _sibling(step) {
     const siblings = this.parentNode?.children ?? [];
-    return siblings[siblings.indexOf(this) + step] ?? null;
+    for (let i = siblings.indexOf(this) + step; i >= 0 && i < siblings.length; i += step) {
+      if (siblings[i].tagName !== '#text') return siblings[i];
+    }
+    return null;
   }
 
   remove() {
     if (!this.parentNode) return;
     this.parentNode.children = this.parentNode.children.filter(c => c !== this);
     this.parentNode = null;
+  }
+  insertBefore(child, refNode) {
+    if (!child) return child;
+    if (!refNode) return this.appendChild(child);
+    child.remove();
+    child.parentNode = this;
+    const at = this.children.indexOf(refNode);
+    if (at === -1) this.children.push(child);
+    else this.children.splice(at, 0, child);
+    return child;
+  }
+  after(...nodes) {
+    if (!this.parentNode) return;
+    const siblings = this.parentNode.children;
+    const refNode = siblings[siblings.indexOf(this) + 1] ?? null;
+    for (const node of nodes) {
+      const el = typeof node === 'string' ? Object.assign(new El('#text', this.doc), { _text: node }) : node;
+      if (el) this.parentNode.insertBefore(el, refNode);
+    }
   }
   appendChild(child) {
     if (!child) return child;

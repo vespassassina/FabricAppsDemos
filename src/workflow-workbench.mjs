@@ -202,13 +202,13 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
   const defs = svg('defs', {},
     svg('pattern', {
       id: hatchId,
-      width: '8',
-      height: '8',
+      width: '5',
+      height: '5',
       patternUnits: 'userSpaceOnUse',
-      patternTransform: 'rotate(35)',
+      patternTransform: 'rotate(45)',
     },
-      svg('rect', { width: '8', height: '8', class: 'wf-hatch-bg' }),
-      svg('line', { x1: '0', y1: '0', x2: '0', y2: '8', class: 'wf-hatch-line' }),
+      svg('rect', { width: '5', height: '5', class: 'wf-hatch-bg' }),
+      svg('line', { x1: '0', y1: '0', x2: '0', y2: '5', class: 'wf-hatch-line' }),
     ),
   );
   root.append(defs);
@@ -236,21 +236,62 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
     ]);
     const maxVal = Math.max(1, ...vals);
     const minCum = Math.min(0, ...items.map(it => Math.min(it.cumulative ?? 0, (it.cumulative ?? 0) - (it.delta ?? 0))));
-    const span = Math.max(1, maxVal - minCum);
+    const totals = items.filter(it => it.kind === 'start' || it.kind === 'total').map(it => Number(it.cumulative) || 0);
+    const floats = items.filter(it => it.kind !== 'start' && it.kind !== 'total')
+      .flatMap(it => [Number(it.cumulative) || 0, (Number(it.cumulative) || 0) - (Number(it.delta) || 0)]);
+    const minTotal = totals.length ? Math.min(...totals) : 0;
+    const maxTotal = totals.length ? Math.max(...totals) : maxVal;
+    const floatMin = floats.length ? Math.min(...floats) : minTotal;
+    const floatMax = floats.length ? Math.max(...floats) : maxTotal;
+    const floatSpan = Math.max(0, floatMax - floatMin);
+    const broken = totals.length > 0 && minTotal > 0 && floats.length > 0 && floatMin > 0 && floatSpan < 0.45 * maxTotal;
+
     const x0 = 56;
     const x1 = 616;
     const yTop = 34;
     const yBot = 204;
-    const yAt = v => r1(yBot - ((v - minCum) / span) * (yBot - yTop));
-    const zeroY = yAt(0);
-    const colW = (x1 - x0) / Math.max(1, items.length);
-    const barW = Math.min(58, Math.max(28, colW - 22));
+    const yBreakTop = Math.round(yTop + (yBot - yTop) * 0.72);
+    const yBreakBot = yBreakTop + 8;
 
-    root.append(
-      svg('line', { x1: x0, y1: zeroY, x2: x1, y2: zeroY, class: 'wf-svg-axis' }),
-      svg('text', { x: x0 - 8, y: yTop + 6, 'text-anchor': 'end', class: 'wf-svg-tick' }, `${Math.round(maxVal)}`),
-      svg('text', { x: x0 - 8, y: zeroY + 4, 'text-anchor': 'end', class: 'wf-svg-tick' }, '0'),
-    );
+    const appendWfBreak = (parent, bx1, bx2) => {
+      parent.append(
+        svg('polygon', {
+          class: 'wf-svg-axis-gap',
+          points: `${r1(bx1)},${r1(yBreakTop + 2.5)} ${r1(bx2)},${r1(yBreakTop - 2.5)} ${r1(bx2)},${r1(yBreakBot - 2.5)} ${r1(bx1)},${r1(yBreakBot + 2.5)}`,
+        }),
+        svg('line', { x1: r1(bx1), y1: r1(yBreakTop + 2.5), x2: r1(bx2), y2: r1(yBreakTop - 2.5), class: 'wf-svg-axis-break' }),
+        svg('line', { x1: r1(bx1), y1: r1(yBreakBot + 2.5), x2: r1(bx2), y2: r1(yBreakBot - 2.5), class: 'wf-svg-axis-break' }),
+      );
+    };
+
+    let yAt;
+    if (broken) {
+      const activeMin = Math.min(floatMin, minTotal);
+      const activeMax = Math.max(floatMax, maxTotal);
+      const pad = Math.max((activeMax - activeMin) * 0.16, maxTotal * 0.004, 1e-6);
+      const focusFloor = Math.max(0, activeMin - pad);
+      const focusCeil = activeMax + pad;
+      yAt = v => r1((yBreakTop - 5) - ((v - focusFloor) / Math.max(1e-6, focusCeil - focusFloor)) * ((yBreakTop - 5) - yTop));
+      root.append(
+        svg('line', { x1: x0, y1: yTop - 4, x2: x0, y2: yBot, class: 'wf-svg-axis' }),
+        svg('line', { x1: x0, y1: yBot, x2: x1, y2: yBot, class: 'wf-svg-axis' }),
+        svg('text', { x: x0 - 8, y: yTop + 6, 'text-anchor': 'end', class: 'wf-svg-tick' }, `${Math.round(focusCeil)}`),
+        svg('text', { x: x0 - 8, y: yBot + 4, 'text-anchor': 'end', class: 'wf-svg-tick' }, '0'),
+      );
+      appendWfBreak(root, x0 - 5, x0 + 5);
+    } else {
+      const span = Math.max(1, maxVal - minCum);
+      yAt = v => r1(yBot - ((v - minCum) / span) * (yBot - yTop));
+      const zeroY = yAt(0);
+      root.append(
+        svg('line', { x1: x0, y1: zeroY, x2: x1, y2: zeroY, class: 'wf-svg-axis' }),
+        svg('text', { x: x0 - 8, y: yTop + 6, 'text-anchor': 'end', class: 'wf-svg-tick' }, `${Math.round(maxVal)}`),
+        svg('text', { x: x0 - 8, y: zeroY + 4, 'text-anchor': 'end', class: 'wf-svg-tick' }, '0'),
+      );
+    }
+
+    const colW = (x1 - x0) / Math.max(1, items.length);
+    const barW = Math.min(54, Math.max(28, colW - 22));
 
     items.forEach((it, idx) => {
       const cx = r1(x0 + idx * colW + colW * 0.5);
@@ -259,19 +300,29 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
       const prevCum = isTotal ? 0 : (it.cumulative - it.delta);
       const yA = yAt(prevCum);
       const yB = yAt(it.cumulative);
-      const top = Math.min(yA, yB);
-      const h = Math.max(6, Math.abs(yB - yA));
+      const top = broken && isTotal ? yB : Math.min(yA, yB);
+      const h = Math.max(5, Math.abs(yB - yA));
       const picked = state.entityId === it.entityId;
 
-      if (idx > 0 && !isTotal) {
+      if (idx > 0) {
         const prevX = r1(x0 + (idx - 1) * colW + colW * 0.5 + barW * 0.5);
-        root.append(svg('line', { x1: prevX, y1: yA, x2: bx, y2: yA, class: 'wf-svg-connector' }));
+        const connY = isTotal ? yB : yA;
+        root.append(svg('line', { x1: prevX, y1: connY, x2: bx, y2: connY, class: 'wf-svg-connector' }));
       }
 
       const g = svg('g', {
         class: `wf-svg-item wf-wf-${it.kind}${picked ? ' is-selected' : ''}`,
-      },
-        svg('rect', { x: bx, y: top, width: r1(barW), height: r1(h), rx: '4', class: `wf-svg-bar is-${it.kind}` }),
+      });
+      if (broken && isTotal) {
+        g.append(
+          svg('rect', { x: bx, y: top, width: r1(barW), height: r1(Math.max(4, yBreakTop - top)), rx: '1', class: `wf-svg-bar is-${it.kind}` }),
+          svg('rect', { x: bx, y: yBreakBot, width: r1(barW), height: r1(Math.max(4, yBot - yBreakBot)), rx: '1', class: `wf-svg-bar is-${it.kind}` }),
+        );
+        appendWfBreak(g, bx - 3, bx + barW + 3);
+      } else {
+        g.append(svg('rect', { x: bx, y: top, width: r1(barW), height: r1(h), rx: '1', class: `wf-svg-bar is-${it.kind}` }));
+      }
+      g.append(
         svg('text', { x: cx, y: Math.max(18, top - 7), 'text-anchor': 'middle', class: 'wf-svg-val' }, it.display),
         svg('text', { x: cx, y: yBot + 22, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, 14)),
       );

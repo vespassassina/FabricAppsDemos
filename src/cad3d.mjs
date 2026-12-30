@@ -278,6 +278,7 @@ export function applySvgScaleFloor(root) {
   const vpW = Number(globalThis.innerWidth ?? globalThis.window?.innerWidth ?? 1366) || 1366;
   const minScreenPx = vpW < 640 ? 10.2 : 11.2;
   for (const svg of svgs) {
+    if (typeof svg.querySelector === 'function' && !svg.querySelector('text')) continue;
     const vb = String(svg.getAttribute?.('viewBox') ?? '').trim().split(/[\s,]+/);
     const vbW = Number(vb[2]);
     const rect = svg.getBoundingClientRect?.();

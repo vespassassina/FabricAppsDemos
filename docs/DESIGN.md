@@ -1,5 +1,92 @@
 # Home and shared interaction design
 
+## D96 & D97 | v1.11.0 Classic McKinsey / BCG Editorial Exhibits & Gallery Hygiene
+
+Approved 2026-12-30 (owner scope: `exhibitStyle=mckinsey_editorial_folio`, `surfaceScope=all_report_and_2d_charts`, `releaseAndDeploy=push_and_deploy_all`, `f64Action=keep_active`, branch `feat/d96-v1-11-0-consulting-reports`, target `v1.11.0`). `D97` restyles every `Report`, `Detail` and `Board` surface across all `22` experiences plus the 2D `Explore` dashboard and analytical charts as Classic McKinsey / BCG editorial exhibits. `D96` removes dead Home CSS and stale `README.md` copy left after `D95`. The `11` 3D spatial twins (`SPATIAL_3D_IDS`) are out of scope and stay unchanged. Readers: `coder`, `tester`, `reviewer` and `qa`.
+
+Exhibit register: action title, `EXHIBIT` kicker, `//` axis-break bridges, muted slate with one focal accent, hairline ruled tables and a `Source:` footnote. Builds on `D93` archetypes; never replaces them.
+
+### Diagnosed defects (screenshots `01-executive-report.png`, `01-executive-board.png`, `04-plant-report.png`, `07-ml-report.png`, `19-reinsurance-explore.png`, `21-retail-explore.png`)
+
+| # | Defect | Root cause | Files |
+|---|---|---|---|
+| 1 | Waterfall variance steps render as `1px` hairlines with `▼`/`▲` glyphs and long vertical sticks | `waterfall()` pushes `[0, step.value]` for `step.total`, so `low <= 0` and `truncated` is `false`; deltas (`-€78.8` to `-€503.5`) against `Plan = €23.7k` / `Actual = €22.8k` fall below `2.5%` of plot height | `src/industry-visuals.mjs`, `src/twin-stage.mjs`, `src/workflow-workbench.mjs` |
+| 2 | Coarse geometry and thick web-app strokes | SVG `viewBox` width `W = 420` scales labels up and strokes thicken at desktop column width | `src/industry-visuals.mjs`, `src/industry.css` |
+| 3 | SaaS chrome instead of exhibit hierarchy | Alert banner, boxy pill cluster, unframed chart and boxed table | `src/industry.mjs`, `src/industry.css` |
+| 4 | Board slicer labels wrap mid-word (`Mon/th`, `Regi/on`, `Chan/nel`); `.ip-board-kpi-val` holds 140-character prose | No `nowrap`; KPI value receives the narrative sentence | `src/industry.mjs`, `src/industry.css` |
+| 5 | Explore 2D charts use mono ALL-CAPS headers, the same invisible bridge steps, and tables wrapping mid-word (`Ringfe/nce`, `Verifie/d`) | Technical styling on `.tw-dash-svg-title` / `.tw-dash-svg-sub`; same waterfall scale logic | `src/twin-stage.mjs`, `src/workflow-workbench.mjs`, `src/gallery.css` |
+| 6 | Dead CSS and stale copy after `D95` | `.surface-switch`, `#cards.is-matrix`, `.arch-matrix` remain; `README.md` still names `Home Architecture Matrix` | `src/gallery.css`, `README.md`, `src/sw.mjs` |
+
+### D97.1 Broken-axis bridge (`//` scale break)
+
+Applies to `waterfall()` in `src/industry-visuals.mjs`, `renderDashWaterfallSvg` in `src/twin-stage.mjs` and `wf-chart-svg` with `archetype === 'waterfall'` in `src/workflow-workbench.mjs`. One shared, deterministic rule:
+
+- Total pillars are steps with `step.total` or `kind === 'start' | 'total'`. Let `minTotal` and `maxTotal` be their smallest and largest values; let `floatSpan` be the range covered by all intermediate (non-total) step floats.
+- Break condition: `minTotal > 0` and `floatSpan < 0.45 * maxTotal`. If false, render the full axis from zero (no break, no hidden truncation).
+- When broken: compute `focusFloor` and `focusCeil` from the intermediate float range plus a fixed padding, compress the stem below `focusFloor` into a fixed compact base band, and draw crisp `//` parallel break ticks across each total pillar and across the y-axis. The active range `[focusFloor, focusCeil]` gets `>= 62%` of plot height.
+- The same input always yields the same geometry; the break is visible, never a silent rescale.
+- Value labels are signed tabular numbers (`+` and `−`); drop the `▼`/`▲` triangles.
+- Step connectors: `1px` dashed, `stroke-dasharray: 3 2`.
+- Bars square-cornered (`rx="0"` or `rx="1"`). Total pillars use muted neutral ink (`bar-t`); secondary steps use restrained slate; `--action` and `--comparison` are reserved for material positive and adverse drivers.
+- Value labels never collide; if two would overlap, the smaller one moves outside the bar or is omitted from the plot and stays in the table.
+
+### D97.2 Chart geometry for all 11 primitives (`src/industry-visuals.mjs`, `src/industry.css`)
+
+- `viewBox` width changes from `420` to `640` so SVG labels authored at `11.5` to `12.5px` render at natural editorial scale on desktop and half-page columns, never inflated to about `20px`, and still meet the `visual-gate.mjs` effective floor (`>= 10.6px` desktop, `>= 9.5px` mobile).
+- Shared: hairline horizontal reference rules (`1px`, `--border-subtle`), crisp `1.5px` solid baseline (`--ink`), no outer SVG border box.
+- `lines`: focal series `2px` in `--action`; peer series `1.25px` in `--secondary` (or `color-mix` of existing tokens) with distinct dash patterns so peers read as calm context; endpoint markers `r="3.5"` (hollow or filled); direct right-margin series callouts instead of a separate legend.
+- `hbars`, `columns`, `strips`, `pareto`, `hstack`: square consulting corners; crisp target tick or benchmark callout (`Target`, `Ceiling`); a `5x5`, `1px` diagonal hatch for `Unknown`, `< 5` suppressed and below-target marks.
+- `heat`: matrix with `2px` cell gutters; quiet monochrome ink-to-action ramp (`hl1` to `hl4`); `2px` `--ink` frame on the reference cell; `Unknown` cells hatched with a `?`.
+- `dumbbell`, `timeline`, `tiles`: clean editorial markers, clear typographic hierarchy and an inline legend key.
+- Unknown and suppressed values stay hatched and are never coerced to zero.
+
+### D97.3 Five-part consulting exhibit (`src/industry.mjs`, `src/industry.css`)
+
+Replaces the alert banner, pill cluster, unframed chart and boxed table on every connected `Report` and `Detail` view. DOM order `.ip-ask` -> `.ip-depth` -> `.ip-ctls` -> `.ip-out` is unchanged.
+
+1. **Question and compact slicer bar.** `h2.ip-ask` is followed immediately by `details.ip-depth` (`.ip-ask.nextElementSibling === .ip-depth`, `tests/depth-view.browser.mjs`). Closed `.ip-depth` is a compact inline disclosure labelled `Explore scenario` with `min-height: var(--target)`; no full-width grey box until `[open]`. `.ip-ctls` is a horizontal parameter strip of compact `1px` hairline or underline slicer chips with `min-height: var(--target)`, `min-width: var(--target)` and `white-space: nowrap` labels.
+2. **Exhibit header and action title.** Inside `.ip-out`: a top `2px solid var(--ink)` exhibit rule; an uppercase tracked kicker `span.ip-exhibit-kicker` reading `EXHIBIT 1 · <VIEW NAME>`; then `p.ip-finding[role="status"]` as the action title (`strong` in `var(--serif)` at editorial lead scale, transparent background, bottom `1px solid var(--border-subtle)` hairline). Exception: `main[data-archetype="institutional"] .ip-finding` keeps `box-shadow: inset 4px 0 0 var(--action)` (`tests/d93-visual-archetypes.test.mjs`).
+3. **Exhibit body.** `Exhibit 1A` chart and `Exhibit 1B` ruled table, side by side at `>= 1100px`, stacked below. The table is an open booktabs layout: `.ip-scroll` with `border: 0`, `border-top: 2px solid var(--ink)`, `border-bottom: 1px solid var(--ink)`; `main[data-archetype="institutional"] .ip-scroll` keeps `border-inline: 1px solid var(--border-subtle)` (`D93.3`). `thead th` uppercase tracked with `border-bottom: 1px solid var(--ink)`; row hairlines `1px solid var(--border-subtle)`; numbers right-aligned with `tabular-nums`. `button.ip-drill` becomes an editorial drill link: ink text, subtle `→` or `↗` affordance and a bottom hairline instead of a boxed `.chip`, still `min-height: var(--target)`.
+4. **Source and footnote bar.** `footer.ip-exhibit-foot` with a clean top rule: `Source: <model.source> · <result.period>. Unknown and suppressed cells are shown hatched and never coerced to zero.` The `<small>` inside `.ip-finding` stays concise or in sync, so `.ip-finding.textContent` remains meaningful for `tests/industry-pages.browser.mjs`.
+5. **Compact workbench footer.** `.ip-evidence-bar` (`Filter`, row count, `Export CSV`), `.ip-inspector` and `.ip-query-inspector` read as quiet secondary appendix drawers, not competing cards.
+
+### D97.4 Executive Board (`#/<slug>/board`, `src/industry.mjs`, `src/industry.css`)
+
+- `.ip-board-slicer-lbl` and its `span` use `white-space: nowrap`; `.ip-board-slicers` wraps whole slicers with flex wrap, never mid-word.
+- `.ip-board-kpi-val` holds a concise headline figure and period of `<= 28` characters (for example `2026-11 · −€837`); the narrative moves to `.ip-board-kpi-sub`. No prose sentence in the value.
+- The `4` `.ip-board-kpis` cards stay free of `PBIR`, `Direct Lake`, `evidence rows` and `Decision records` (`tests/d89-v18-practitioner-polish.test.mjs`).
+- `p.ip-board-export-note[data-board-export-note="true"]` is preserved with its current text (`3 pages · 16 visuals` or `15 visuals`).
+- The two Board panels (`Report`, `Detail`) are framed as `EXHIBIT 1` and `EXHIBIT 2` with serif action titles, the compact slicer strip and a `Source:` footnote.
+
+### D97.5 Explore 2D charts (`src/twin-stage.mjs`, `src/workflow-workbench.mjs`, `src/gallery.css`)
+
+- Scope: Stage 1 `surfaceMode: 'dashboard'` (`tw-dash-surface`, `tw-dash-svg`: `renderDashWaterfallSvg`, `renderDashBarsSvg`, `renderDashColumnsSvg`, `renderDashTable`) and Stage 2 `wf-chart-svg` (all 5 analytical archetypes). The `11` `SPATIAL_3D_IDS` twins are untouched.
+- `.tw-dash-svg-title` and `.tw-dash-svg-sub` drop `var(--mono)` and ALL-CAPS for an editorial `var(--serif)` title and `var(--sans)` unit subtitle.
+- Waterfalls follow `D97.1`. Bars use `rx="1"`; reference gridlines are subtle `1px`; value labels never collide.
+- `.tw-dash-table` follows the `D97.3` ruled table and never wraps mid-word (`white-space: nowrap` on header and status cells, horizontal scroll inside the table container when needed).
+
+### D96 Gallery hygiene
+
+- `src/gallery.css`: delete every `.surface-switch`, `#cards.is-matrix` and `.arch-matrix` selector (dead since `D95`).
+- `README.md`: remove `Home Architecture Matrix` references; describe the Photography-only Home gallery (`D95`) and the editorial exhibits (`D97`).
+- `src/sw.mjs`: fallback `CACHE_NAME` becomes `'fabric-demos-static-v1.11.0'`.
+
+### Hard invariants
+
+- Zero new `--*` custom properties in `src/tokens.css`; `tests/d93-visual-archetypes.test.mjs` enforces the exact token set.
+- Zero raw `#hex`, `rgb()`, `rgba()`, `hsl()` or `hsla()` outside `src/tokens.css`. Zero inline `style` attributes and zero `style.setProperty`.
+- Zero CSS rules targeting `data-archetype="technical"`. All `D93.3` and `D93.5` selectors in `src/gallery.css` and `src/industry.css` stay, as does the `D55` base `.industry` (`var(--border-subtle)`, `var(--shadow-sm)`).
+- Connected Reports keep `.ip-ask` -> `.ip-depth` -> `.ip-ctls` -> `.ip-out` (`tests/depth-view.browser.mjs`).
+- Every hit target `>= 44x44 px` (`D60`). Rendered SVG text `>= 10.6px` desktop and `>= 9.5px` mobile (`visual-gate.mjs`). Stage 1 primary visible controls `<= 32` (`D89b`).
+- WCAG AA contrast `>= 4.5:1` in light and dark themes on all `451` `visual-gate.mjs` routes, including hatched marks, muted peer series and `//` break ticks against their background.
+- Writing: plain English, ISO 8601 dates, no em dashes (use colons, semicolons, parentheses, ASCII `-` or `·`), `check-sanitized.mjs` clean.
+
+### Acceptance checks
+
+- `powershell.exe -NoProfile -File .\scripts\check.ps1` green, including `d93`, `d89`, `depth-view` and `industry-pages` tests.
+- New deterministic tests: break condition true and false cases, `>= 62%` focus band, `//` ticks present only when broken, no `▼`/`▲` glyphs, signed labels; `viewBox` width `640`; `.ip-exhibit-kicker` and `footer.ip-exhibit-foot` present on every connected Report; `.ip-board-kpi-val` `<= 28` characters on all `22` Boards; dead selectors absent; `CACHE_NAME` value.
+- `visual-gate.mjs` over all `451` routes and `qa` screenshots of the six diagnosed views at desktop and mobile in both themes.
+
 ## D95 | v1.10.2 Photography-Only Home Gallery
 
 Approved 2026-12-30 ([D95](DECISIONS.md), `releaseAndDeploy=push_and_deploy_all`, `f64AfterDeploy=keep_active`, `approveReviewDelegation=true`, branch `feat/d95-v1-10-2-photography-only`, target `v1.10.2`). Supersedes the Home `Preview style` switcher (`3D Blueprints`, `Photography`, `Matrix`) in `D53` and `D79`:

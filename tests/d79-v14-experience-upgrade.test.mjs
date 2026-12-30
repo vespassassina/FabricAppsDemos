@@ -66,7 +66,7 @@ test('D79b waterfall staggers value callouts cleanly with zero style attributes 
     n => `€${n.toFixed(1)}m`,
   );
   assert.ok(!/\sstyle=/.test(html), 'waterfall emits zero inline style attributes');
-  const callouts = [...html.matchAll(/<text[^>]*y="([0-9.]+)"[^>]*>(?:€|▲|▼)[^<]*<\/text>/g)].map(m => Number(m[1]));
+  const callouts = [...html.matchAll(/<text[^>]*y="([0-9.]+)"[^>]*>(?:€|\+|−|▲|▼)[^<]*<\/text>/g)].map(m => Number(m[1]));
   assert.equal(callouts.length, 7, 'all 7 waterfall bars carry value callouts');
   // Adjacent narrow bars with nearly identical tops (Volume +1.4 vs Price -0.9) must separate vertically >= 13 units.
   assert.ok(Math.abs(callouts[1] - callouts[2]) >= 12, `adjacent narrow callouts stagger vertically >= 12, got ${callouts[1]} vs ${callouts[2]}`);
