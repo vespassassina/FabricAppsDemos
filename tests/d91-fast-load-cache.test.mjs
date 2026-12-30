@@ -282,8 +282,9 @@ test('D91.3: package.mjs --finance --lakes and --bundle emit app.bundle.css + ap
   for (const [label, dir, expectFinance] of [['--finance --lakes', finRoot, true], ['--bundle', staticRoot, false]]) {
     const html = readFileSync(join(dir, 'site', 'index.html'), 'utf8');
     const cssLinks = [...html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map(m => m[1]);
-    assert.deepEqual(cssLinks, ['./app.bundle.css'], `${label}: packaged index.html must load ./app.bundle.css`);
-    assert.match(html, /<script\s+type="module"\s+src="\.\/app\.bundle\.mjs"><\/script>/, `${label}: packaged index.html must load ./app.bundle.mjs`);
+    assert.equal(cssLinks.length, 1, `${label}: packaged index.html must load one bundled stylesheet`);
+    assert.match(cssLinks[0], /^\.\/app\.bundle\.css\?v=[0-9a-f]{12}$/, `${label}: packaged index.html must load cache-busted ./app.bundle.css?v=<hash>`);
+    assert.match(html, /<script\s+type="module"\s+src="\.\/app\.bundle\.mjs\?v=[0-9a-f]{12}"><\/script>/, `${label}: packaged index.html must load cache-busted ./app.bundle.mjs?v=<hash>`);
     assert.equal(html.includes('data-finance="on"'), expectFinance, `${label}: data-finance flag mismatch`);
 
     const bundledCss = readFileSync(join(dir, 'site', 'app.bundle.css'), 'utf8');

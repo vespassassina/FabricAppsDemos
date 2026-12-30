@@ -16,4 +16,4 @@ services:
     path: .
     folder: site
     indexDocument: index.html
-    assetAccess: protected
+    assetAccess: public

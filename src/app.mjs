@@ -375,7 +375,15 @@ function scenarioWriter(entry, view) {
   };
 }
 
-const safeImport = spec => import(spec).then(mod => ({ ok: true, mod }), err => ({ ok: false, err }));
+const assetVersion = document.documentElement.dataset.assetVersion || '';
+const NETWORK_FIRST_SPECS = new Set(['./launch.mjs', './bindings.mjs']);
+const versionedSpec = spec => (
+  assetVersion && typeof spec === 'string' && spec.startsWith('./') && !NETWORK_FIRST_SPECS.has(spec) && !spec.includes('?')
+    ? `${spec}?v=${assetVersion}`
+    : spec
+);
+const importVersioned = spec => import(versionedSpec(spec));
+const safeImport = spec => importVersioned(spec).then(mod => ({ ok: true, mod }), err => ({ ok: false, err }));
 const unwrapImport = async pending => {
   const res = await pending;
   if (!res.ok) throw res.err;
@@ -468,7 +476,7 @@ function readFailure(id, phase, error) {
 }
 
 // D45: the shared sign-in control; the SDK is reached only through the shipped briefing bundle.
-const signIn = async () => (await import('./briefing.mjs')).signIn();
+const signIn = async () => (await importVersioned('./briefing.mjs')).signIn();
 const signInButton = onSignedIn => makeSignInButton(signIn, onSignedIn);
 
 async function attachPlayground(host, entry, { collapsible = true, facts = null, binding = undefined } = {}) {
@@ -478,8 +486,8 @@ async function attachPlayground(host, entry, { collapsible = true, facts = null,
   if (!lakeOn) {
     try {
       const [{ decisionSamples }, samplesMod] = await Promise.all([
-        import('./decision-sample.mjs'),
-        !facts && entry.id !== '01' ? import('./sample-data.mjs') : Promise.resolve(null),
+        importVersioned('./decision-sample.mjs'),
+        !facts && entry.id !== '01' ? importVersioned('./sample-data.mjs') : Promise.resolve(null),
       ]);
       decisionRows = decisionSamples?.[entry.id] ?? [];
       if (!facts && samplesMod?.default?.[entry.id]) {
@@ -534,13 +542,13 @@ async function showData(entry, panel) {
     const wbModPromise = safeImport('./workflow-workbench.mjs');
     let facts;
     if (connected) {
-      const {readLake} = await import('./briefing.mjs');
+      const {readLake} = await importVersioned('./briefing.mjs');
       if (!content.isConnected) return;
       phase = 'read';
       facts = await readLake(entry.id, {logisticsSql: entry.id === '05'});
       notice = facts.notice;
     } else if (entry.id !== '01') {
-      const {default:samples} = await import('./sample-data.mjs');
+      const {default:samples} = await importVersioned('./sample-data.mjs');
       const {fields,rows} = samples[entry.id];
       facts = rows.map(row => Object.fromEntries(fields.map((f,i) => [f.name,row[i]])));
     }
@@ -627,7 +635,7 @@ async function showData(entry, panel) {
         load.disabled = true;
         load.textContent = 'Reading history…';
         try {
-          const {mountHistory} = await import('./briefing.mjs');
+          const {mountHistory} = await importVersioned('./briefing.mjs');
           if (history.isConnected) await mountHistory(history, entry.id);
         } catch {
           load.disabled = false;
@@ -714,7 +722,7 @@ function experience(entry, rawView) {
   }
   if (tools && view !== 'explore') main.append(tools);
   if (lakeOn) {
-    Promise.all([import('./briefing.mjs'), import('./bindings.mjs')]).then(([sdk, {bindings, workspace}]) => {
+    Promise.all([importVersioned('./briefing.mjs'), import('./bindings.mjs')]).then(([sdk, {bindings, workspace}]) => {
       if (!tools.isConnected) return;
       const binding = bindings[entry.id];
       const desc = describeConnections(entry, workspace, binding, { lakeOn, financeOn });
@@ -832,7 +840,7 @@ function experience(entry, rawView) {
     pgHost.className = 'explore-playground-host';
     main.append(panel, pgHost);
     attachPlayground(pgHost, entry, { collapsible: true });
-    import('./briefing.mjs').then(({ mountBriefing }) => {
+    importVersioned('./briefing.mjs').then(({ mountBriefing }) => {
       if (panel.isConnected) briefing = mountBriefing(panel);
     }).catch(() => {
       console.error('Could not open the finance briefing');
@@ -1211,11 +1219,41 @@ if (
   'serviceWorker' in navigator
   && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')
 ) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let swReloaded = false;
+  let activeReg = null;
+  const reloadForUpdatedSw = cacheName => {
+    if (!hadController || swReloaded) return;
+    if (assetVersion && typeof cacheName === 'string' && cacheName === `fabric-demos-static-${assetVersion}`) return;
+    swReloaded = true;
+    try {
+      const guardKey = `fabric-demos-sw-reload:${cacheName || assetVersion || 'next'}`;
+      if (globalThis.sessionStorage?.getItem?.(guardKey) === '1') return;
+      globalThis.sessionStorage?.setItem?.(guardKey, '1');
+    } catch {
+      // Ignore restricted storage contexts.
+    }
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener?.('message', event => {
+    if (event.data?.type === 'SW_ACTIVE') reloadForUpdatedSw(event.data.cacheName);
+  });
+  navigator.serviceWorker.addEventListener?.('controllerchange', () => {
+    if (!hadController || swReloaded) return;
+    if (navigator.serviceWorker.controller?.postMessage) {
+      navigator.serviceWorker.controller.postMessage({ type: 'GET_SW_VERSION' });
+    } else {
+      reloadForUpdatedSw('');
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') activeReg?.update?.().catch(() => {});
+  });
   const warmIdleAssets = worker => {
     if (!worker) return;
     const loadedStatic = (performance.getEntriesByType?.('resource') ?? [])
       .map(entry => entry.name)
-      .filter(href => typeof href === 'string' && href.startsWith(location.origin) && /\.(?:mjs|css|webp|svg)$/.test(href));
+      .filter(href => typeof href === 'string' && href.startsWith(location.origin) && /\.(?:mjs|css|webp|svg)(?:\?v=[a-z0-9._-]+)?$/i.test(href));
     const demoModules = bases ? [] : [
       './system-twins.mjs',
       './workflow-workbench.mjs',
@@ -1224,7 +1262,7 @@ if (
       './studio.mjs',
       './ontology-graph.mjs',
       ...(financeOn ? ['./briefing.mjs'] : []),
-    ];
+    ].map(versionedSpec);
     const coverPhotos = standalone
       ? [`./photos/${standalone}.webp`]
       : catalogue.map(item => `./photos/${item.id}.webp`);
@@ -1235,7 +1273,9 @@ if (
     ? fn => requestIdleCallback(fn, { timeout: 2500 })
     : fn => setTimeout(fn, 900);
   schedule(() => {
-    navigator.serviceWorker.register('./sw.mjs').then(reg => {
+    navigator.serviceWorker.register('./sw.mjs', { updateViaCache: 'none' }).then(reg => {
+      activeReg = reg;
+      reg.update?.().catch(() => {});
       const worker = reg.active || reg.waiting || reg.installing;
       if (reg.active) warmIdleAssets(reg.active);
       else worker?.addEventListener?.('statechange', () => {

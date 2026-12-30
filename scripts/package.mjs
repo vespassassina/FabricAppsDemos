@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -157,14 +158,6 @@ async function bundleSite() {
     logLevel: 'silent',
   });
 
-  const swFile = join(siteDir, 'sw.mjs');
-  const bundledSw = readFileSync(swFile, 'utf8').replace(
-    /const PRECACHE_URLS\s*=\s*\[[\s\S]*?\];/,
-    "const PRECACHE_URLS = ['./app.bundle.css', './favicon.svg', './app.bundle.mjs'];",
-  );
-  const minSw = await transform(bundledSw, { loader: 'js', minify: true, target: 'es2022' });
-  writeFileSync(swFile, minSw.code);
-
   const keepAssets = new Set([
     'app.bundle.css',
     'launch.mjs',
@@ -178,6 +171,42 @@ async function bundleSite() {
   }
 }
 
+async function stampCacheBust() {
+  const siteDir = join(root, 'site');
+  const { transform } = await import('esbuild');
+  const skipHash = new Set(['sw.mjs', 'launch.mjs', 'bindings.mjs']);
+  const hash = createHash('sha256');
+  const names = readdirSync(siteDir)
+    .filter(name => (name.endsWith('.css') || name.endsWith('.mjs')) && !skipHash.has(name))
+    .sort();
+  for (const name of names) {
+    hash.update(`${name}\0`);
+    hash.update(readFileSync(join(siteDir, name)));
+  }
+  const buildHash = hash.digest('hex').slice(0, 12);
+
+  const htmlFile = join(siteDir, 'index.html');
+  const html = readFileSync(htmlFile, 'utf8')
+    .replace(/<html\b/, `<html data-asset-version="${buildHash}"`)
+    .replace('href="./app.bundle.css"', `href="./app.bundle.css?v=${buildHash}"`)
+    .replace('src="./app.bundle.mjs"', `src="./app.bundle.mjs?v=${buildHash}"`);
+  writeFileSync(htmlFile, html);
+
+  const swFile = join(siteDir, 'sw.mjs');
+  const bundledSw = readFileSync(swFile, 'utf8')
+    .replace(
+      /const CACHE_NAME\s*=\s*['"][^'"]+['"];/,
+      `const CACHE_NAME = 'fabric-demos-static-${buildHash}';`,
+    )
+    .replace(
+      /const PRECACHE_URLS\s*=\s*\[[\s\S]*?\];/,
+      `const PRECACHE_URLS = ['./app.bundle.css?v=${buildHash}', './favicon.svg', './app.bundle.mjs?v=${buildHash}'];`,
+    );
+  const minSw = await transform(bundledSw, { loader: 'js', minify: true, target: 'es2022' });
+  writeFileSync(swFile, minSw.code);
+}
+
 if (bundle) await bundleSite();
 if (finance) await stageFinance();
+if (bundle) await stampCacheBust();
 console.log(root);

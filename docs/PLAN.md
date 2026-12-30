@@ -1,5 +1,13 @@
 # Proposed delivery plan
 
+## D94 | `v1.10.1` content-hash cache-busting and direct `*.webapp.fabricapps.net` static shell access | 2026-12-30
+
+Per owner authorization ([D94](DECISIONS.md) `directAccessPosture=public_static_entra_data`, `f64StateAfterDeploy=keep_active_for_review`, branch `fix/d94-v1-10-1-cache-bust-direct-access`), `D94` adds deterministic content-hash cache-busting (`?v=<12hex>`, `data-asset-version`, versioned dynamic module imports, `CACHE_NAME = 'fabric-demos-static-<12hex>'`, `updateViaCache: 'none'`, and open-tab `SW_ACTIVE` refresh) and switches `staticHosting.assetAccess` to `public` across `rayfin/rayfin.yml` and all `23` Fabric WebApps while keeping every Fabric data, SQL, MCP, and Functions endpoint Entra-authenticated. Formal tasks stay open until the independent reviewer closes them.
+
+| Task | Scope | Acceptance check | State |
+|---|---|---|---|
+| `D94` Content-hash cache-busting & direct WebApp static access (`v1.10.1`) | Add `stampCacheBust()` in `scripts/package.mjs`; support `?v=<alnum>` static caching + `SW_ACTIVE` version handshake in `src/sw.mjs`; add `importVersioned`, `{ updateViaCache: 'none' }`, `reg.update()`, and guarded open-tab refresh in `src/app.mjs`; set `assetAccess: public` in `rayfin/rayfin.yml`, `scripts/stage-connected.ps1`, and `scripts/stage-lakes.ps1`; add `tests/d94-cache-bust-direct-access.test.mjs`; review, sync sanitized public repo, tag `v1.10.1`, deploy GitHub Pages + all `23` Fabric WebApps (`rayfin up`), verify direct `HTTP 200` static access + `HTTP 401` connector auth, and leave `F64` `Active` for review | `tests/d94-cache-bust-direct-access.test.mjs` (`4/4`) & `tests/d91-fast-load-cache.test.mjs` (`4/4`) green, `check.ps1` exit `0`, `check-sanitized.mjs` `0` findings, `reviewer` `CLOSE` | [x] Closed |
+
 ## D93 | `v1.10.0` distinct visual archetypes beyond hue (executive folio, commercial studio, institutional dossier, technical unchanged) | 2026-12-30
 
 Per owner authorization ([D93](DECISIONS.md) `archetypeModel=four_archetypes`, `surfaceCoverage=experience_plus_home_accents`, `releaseAndDeploy=deploy_all_and_open`, `approveDelegation=true`, branch `feat/d93-v1-10-0-visual-archetypes`), `D93` makes experiences visually distinct through four archetypes defined in [DESIGN.md D93](DESIGN.md), keeps technical experiences as they are, then releases and deploys `v1.10.0`. Formal tasks stay open until the independent reviewer closes them.

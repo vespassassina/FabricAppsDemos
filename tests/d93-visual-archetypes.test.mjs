@@ -198,6 +198,6 @@ test('D93.5: hard invariants in the D93 sections (no !important, no em dashes)',
   }
 });
 
-test('D93.4: service worker cache is v1.10.0', () => {
-  assert.match(read('sw.mjs'), /const CACHE_NAME = 'fabric-demos-static-v1\.10\.0';/);
+test('D93.4: service worker cache is v1.10.x or newer', () => {
+  assert.match(read('sw.mjs'), /const CACHE_NAME = 'fabric-demos-static-v1\.10\.\d+';/);
 });

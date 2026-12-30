@@ -9,8 +9,8 @@ $original = [IO.File]::ReadAllText($manifest)
 $finance = (Get-Content .vscode\finance-direct.submitted -Raw).Trim()
 if ($binding.workspace -ne $workspace.id -or !$registry.Contains($workspace.id) -or
     !$original.Contains("itemId: $finance") -or !$original.Contains("workspaceId: $($workspace.id)") -or
-    $original -notmatch 'assetAccess: protected' -or $original -match 'name: demo\d+') {
-    throw 'Expected the protected finance-only deployment. Inspect the existing binding.'
+    $original -notmatch 'assetAccess: public' -or $original -match 'name: demo\d+') {
+    throw 'Expected the direct-access Entra-authenticated finance-only deployment. Inspect the existing binding.'
 }
 $entries = foreach ($number in 2..15) {
     $code = $number.ToString('00')

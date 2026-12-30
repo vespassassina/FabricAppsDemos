@@ -1,5 +1,20 @@
 # Verification and release evidence
 
+## D94 | `v1.10.1` content-hash cache-busting and direct `*.webapp.fabricapps.net` static access | 2026-12-30
+
+**2026-12-30 · branch `fix/d94-v1-10-1-cache-bust-direct-access` · targeted & full local gates verified (`d94-cache-bust-direct-access.test.mjs` `4/4` red -> green, `d91-fast-load-cache.test.mjs` `4/4` `0`, `package.test.mjs` `3/3` `0`, `check.ps1` `0`) · local `+01:00`**
+
+Per owner authorization ([D94](DECISIONS.md)), `v1.10.1` resolves returning-tab stale bundle caching and the `*.webapp.fabricapps.net` `"page not accessible directly"` (`HTTP 401 Sign in required`) static-edge block:
+- **Deterministic content-hash cache-busting (`scripts/package.mjs`, `src/app.mjs`, `src/sw.mjs`)**:
+  - `stampCacheBust()` in `scripts/package.mjs` computes a 12-hex SHA-256 digest over sorted bundled `.css` and `.mjs` files in `site/` (including `briefing.mjs` after `stageFinance()`, excluding `sw.mjs`, `launch.mjs`, `bindings.mjs`), stamps `data-asset-version="<12hex>"` on `<html>`, rewrites `./app.bundle.css?v=<12hex>` and `./app.bundle.mjs?v=<12hex>`, and stamps `CACHE_NAME = 'fabric-demos-static-<12hex>'` plus versioned `PRECACHE_URLS` into `site/sw.mjs`.
+  - Because previously deployed `v1.9.1`/`v1.10.0` Service Workers bypass any request where `url.search !== ''` while serving `index.html` `network-first`, adding `?v=<12hex>` forces even an already-installed older Service Worker and CDN HTTP cache to bypass stale cached bundles on the very first page load.
+  - `src/sw.mjs` (`v1.10.1`) caches `?v=<alnum>` static `.mjs`/`.css`/`.webp`/`.svg` URLs `cache-first` on both `fetch` and `WARM_STATIC` while keeping non-version query strings (`/frame-test.html?connected=1`), `launch.mjs`, `bindings.mjs`, `/BaaSService/`, and `/.auth/` strictly bypassed, and broadcasts `SW_ACTIVE` (`cacheName`) on activation and `GET_SW_VERSION`.
+  - `src/app.mjs` routes dynamic module imports (`briefing.mjs`, `system-twins.mjs`, `industry.mjs`, `workflow-workbench.mjs`, `rehearsal.mjs`, `studio.mjs`, `ontology-graph.mjs`, `sample-data.mjs`, `decision-sample.mjs`) through `importVersioned(spec)`, registers `./sw.mjs` with `{ updateViaCache: 'none' }`, calls `reg.update()` on registration and `visibilitychange`, and reloads already-controlled open tabs once (guarded via `sessionStorage`) when `SW_ACTIVE` reports a newer `CACHE_NAME`.
+- **Direct static URL access with Entra data authentication preserved (`rayfin/rayfin.yml`, `scripts/stage-connected.ps1`, `scripts/stage-lakes.ps1`)**:
+  - Updated `services.staticHosting.assetAccess` from `protected` (`anonymousAccess: false`, which caused `*.webapp.fabricapps.net` to reject direct browser visits with `HTTP 401 Sign in required` before `index.html` loaded) to `public` (`anonymousAccess: true`), while keeping `services.auth.enabled: true`, `services.auth.fabric.enabled: true`, and all Direct Lake, SQL Analytics, Data Agent MCP, and Functions connectors strictly Entra-authenticated behind the in-app `D45` `Sign in to Fabric` flow.
+- **Regression proof (`investigate` workflow)**:
+  - `tests/d94-cache-bust-direct-access.test.mjs`: confirmed `0/4` failing before code changes (`EXIT:1`), then `4/4` passing (`EXIT:0`) alongside `tests/d91-fast-load-cache.test.mjs` (`4/4`), `tests/d93-visual-archetypes.test.mjs` (`14/14`), and `tests/package.test.mjs` (`3/3`).
+
 ## D93 | `v1.10.0` four distinct visual archetypes beyond hue (`executive`, `commercial`, `institutional`, `technical`) | 2026-12-30
 
 **2026-12-30 · branch `feat/d93-v1-10-0-visual-archetypes` · local gates verified (`check.ps1` `0`, `d93-visual-archetypes.test.mjs` `14/14` `0`, `depth-view.browser.mjs` `4/4` `0`, `visual-gate.mjs` `451` routes `0` findings, live Edge `1366x768` light & `1920x1080` dark + greyscale DOM/geometry verification `0`, `14/14` showcase PNGs refreshed) · local `+01:00`**

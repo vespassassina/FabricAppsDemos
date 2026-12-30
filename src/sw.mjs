@@ -2,7 +2,7 @@
 // Keeps mutable HTML and deployment bindings network-first while serving
 // static JS bundles, stylesheets, icons, and WebP covers cache-first.
 
-const CACHE_NAME = 'fabric-demos-static-v1.10.0';
+const CACHE_NAME = 'fabric-demos-static-v1.10.1';
 const PRECACHE_URLS = [
   './tokens.css',
   './gallery.css',
@@ -21,16 +21,24 @@ const NETWORK_FIRST_FILES = new Set([
   'sw.mjs',
 ]);
 const STATIC_EXTENSIONS = /\.(?:mjs|css|webp|svg)$/i;
+const VERSION_QUERY = /^\?v=[a-z0-9._-]{1,32}$/i;
 const BYPASS_PATH = /\/(?:BaaSService|auth|\.auth|login|logout|api|mcp|tests)(?:\/|$)/i;
 
 function isLocalDevHost(hostname) {
   return hostname === '127.0.0.1' || hostname === 'localhost';
 }
 
+function isVersionedStatic(url) {
+  if (!VERSION_QUERY.test(url.search)) return false;
+  if (BYPASS_PATH.test(url.pathname)) return false;
+  const leaf = url.pathname.split('/').pop() ?? '';
+  return !NETWORK_FIRST_FILES.has(leaf) && STATIC_EXTENSIONS.test(leaf);
+}
+
 function shouldBypass(url, request) {
   if (request.method !== 'GET') return true;
   if (url.origin !== self.location.origin) return true;
-  if (url.search !== '') return true;
+  if (url.search !== '' && !isVersionedStatic(url)) return true;
   if (BYPASS_PATH.test(url.pathname)) return true;
   if (request.headers.has('authorization') || request.headers.has('range')) return true;
   return false;
@@ -97,12 +105,21 @@ self.addEventListener('activate', event => {
         .map(key => caches.delete(key)),
     );
     await self.clients.claim();
+    const clients = (await self.clients.matchAll?.({ type: 'window' })) ?? [];
+    for (const client of clients) {
+      client.postMessage?.({ type: 'SW_ACTIVE', cacheName: CACHE_NAME });
+    }
   })());
 });
 
 self.addEventListener('message', event => {
   const payload = event.data;
-  if (!payload || payload.type !== 'WARM_STATIC' || !Array.isArray(payload.urls)) return;
+  if (!payload || typeof payload !== 'object') return;
+  if (payload.type === 'GET_SW_VERSION') {
+    event.source?.postMessage?.({ type: 'SW_ACTIVE', cacheName: CACHE_NAME });
+    return;
+  }
+  if (payload.type !== 'WARM_STATIC' || !Array.isArray(payload.urls)) return;
   const targets = payload.urls.slice(0, 80);
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -117,7 +134,8 @@ self.addEventListener('message', event => {
         } catch {
           continue;
         }
-        if (parsed.origin !== self.location.origin || parsed.search !== '') continue;
+        if (parsed.origin !== self.location.origin) continue;
+        if (parsed.search !== '' && !isVersionedStatic(parsed)) continue;
         if (BYPASS_PATH.test(parsed.pathname)) continue;
         const leaf = parsed.pathname.split('/').pop() ?? '';
         if (NETWORK_FIRST_FILES.has(leaf) || !STATIC_EXTENSIONS.test(leaf)) continue;

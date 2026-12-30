@@ -7,11 +7,11 @@ $registry = Get-Content "$site\rayfin\.deployments.json" -Raw
 $deployment = ($registry | ConvertFrom-Json).deployments.fabricappdemos
 $manifest = [IO.File]::ReadAllText("$site\rayfin\rayfin.yml")
 if ($deployment.fabricWorkspaceId -ne $workspace -or !$deployment.fabricItemId -or
-    $deployment.itemName -ne 'fabric-app-demos-gallery' -or $manifest -notmatch 'assetAccess: protected' -or
+    $deployment.itemName -ne 'fabric-app-demos-gallery' -or $manifest -notmatch 'assetAccess: public' -or
     $manifest -notmatch 'functions:\s+enabled: false' -or
     ([regex]::Matches($manifest, 'type: fabric-semanticmodel')).Count -ne 15 -or
     ([regex]::Matches($manifest, 'type: delegated')).Count -ne 15) {
-    throw 'Expected the protected 15-model V1 deployment. Check the template and workspace.'
+    throw 'Expected the direct-access Entra-authenticated 15-model V1 deployment. Check the template and workspace.'
 }
 $functions = "$PSScriptRoot\..\rayfin\functions"
 $sources = @{}

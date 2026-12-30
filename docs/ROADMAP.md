@@ -1,6 +1,14 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.10.0 delivered (`D93` · Distinct Visual Archetypes Beyond Hue)
+## Current status | 2026-12-30 · v1.10.1 (`D94` · Content-Hash Cache-Busting & Direct Hosted WebApp Access)
+
+`D94` adds automatic content-hash cache-busting across CSS, entry JS, split dynamic modules, and Service Worker caches so returning and open browser tabs immediately load new deployments without manual cache clearing, and switches `staticHosting.assetAccess` to `public` across all `23` Fabric WebApps so direct `*.webapp.fabricapps.net` links open `HTTP 200` to the gallery and in-app `Sign in to Fabric` button while keeping every Fabric data, SQL, MCP, and Functions connector Entra-authenticated:
+
+| Wave | Focus | Target in `v1.10.1` |
+|---|---|---|
+| `D94` Cache-busting & direct hosted access | Deterministic 12-hex SHA-256 `?v=<hash>` on `app.bundle.css`, `app.bundle.mjs`, and dynamic module imports (`data-asset-version`), `CACHE_NAME = 'fabric-demos-static-<hash>'`, `updateViaCache: 'none'` + open-tab `SW_ACTIVE` refresh; `staticHosting.assetAccess: public` across `rayfin/rayfin.yml` and all `23` Fabric WebApps with Entra-authenticated data connectors preserved | `tests/d94-cache-bust-direct-access.test.mjs` (`4/4`), `check.ps1` exit `0`, `reviewer` `CLOSE`, sanitized public sync, `v1.10.1` tag, GitHub Pages + `23/23` `*.webapp.fabricapps.net` direct `HTTP 200` verified |
+
+## Previous status | 2026-12-30 · v1.10.0 delivered (`D93` · Distinct Visual Archetypes Beyond Hue)
 
 `D93` is closed by the independent reviewer on `feat/d93-v1-10-0-visual-archetypes`; sanitized public sync, tag and live deploy remain separate approved steps. It gives each of the `22` experiences one of four visual archetypes so boxes, buttons, tabs, KPIs and tables differ in shape, type and structure rather than hue alone, while technical experiences keep their current look:
 
