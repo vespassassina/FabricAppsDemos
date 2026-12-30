@@ -1,4 +1,4 @@
-import{c as $t}from"./chunk-7I6NXKMO.mjs";import{a as M}from"./chunk-OK3O2WJV.mjs";import{a as Ze,b as Re,c as it,d as ye,e as Oe,f as rt,g as Pe,h as ct,i as Ne,j as H,k as ve,l as lt,m as dt,n as pt,o as me,p as ut,q as ht,r as mt,s as Ie,t as Te,u as ft}from"./chunk-5EKYN7QF.mjs";import{a as ot,c as I,i as Fe,m as De,o as qe,p as gt,q as bt,r as Lt}from"./chunk-X7XZ33R5.mjs";var Qt={"spare-parts":`
+import{c as $t}from"./chunk-IEWVJCBA.mjs";import{a as M}from"./chunk-NT6HJKRQ.mjs";import{a as Ze,b as Re,c as it,d as ye,e as Oe,f as rt,g as Pe,h as ct,i as Ne,j as H,k as ve,l as lt,m as dt,n as pt,o as me,p as ut,q as ht,r as mt,s as Ie,t as Te,u as ft}from"./chunk-5EKYN7QF.mjs";import{a as ot,c as I,i as Fe,m as De,o as qe,p as gt,q as bt,r as Lt}from"./chunk-X7XZ33R5.mjs";var Qt={"spare-parts":`
     <path d="M28 96L64 78L192 96L156 114Z M38 66L66 52V84L38 98Z"/>
     <ellipse cx="96" cy="74" rx="18" ry="26"/><ellipse class="accent" cx="134" cy="80" rx="22" ry="32"/>
     <ellipse cx="134" cy="80" rx="9" ry="14"/><ellipse class="accent" cx="172" cy="86" rx="16" ry="24"/>
