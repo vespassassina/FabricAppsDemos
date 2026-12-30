@@ -1,8 +1,11 @@
-// Industrial & engineering 3D CAD system twins:
+// Industrial & engineering 3D CAD system twins (03, 14) and Lean Kanban UI dashboard (15):
 // 03 Root Cause Investigator · 14 Spare Parts Assistant · 15 Manufacturing Kanban
 
 import { formatMoney } from './shell.mjs';
-import { mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot, eurText } from './twin-stage.mjs';
+import {
+  mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot, eurText,
+  createDashSvg, renderDashBarsSvg, renderDashColumnsSvg, renderDashTable,
+} from './twin-stage.mjs';
 import { createRcaWorkbenchState, renderRcaWorkbench } from './rca-workbench.mjs';
 
 const moneyEur = cents => formatMoney(cents, { currency: 'EUR' });
@@ -631,7 +634,10 @@ export function mountKanbanTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '15',
-    cadTitle: 'FINISHING LINE 04 · SHIFT PACE TOWERS & 4-LANE KANBAN STAND',
+    surfaceMode: 'dashboard',
+    dashKicker: 'LEAN MANUFACTURING · SHIFT ATTAINMENT & 4-LANE KANBAN BOARD',
+    dashProvenance: ({ state }) => `Finishing Line 04 · ${state.mode === 'feed1305' ? '13:05 Live Cut (7h)' : '14:00 Shift Close (8h)'}`,
+    cadTitle: 'FINISHING LINE 04 · SHIFT ATTAINMENT & 4-LANE KANBAN BOARD',
     cadSubtitle: 'Morning Shift 06:00–14:00 · 100 pcs/h Target · Partial-Hour Feed Exclusion',
     taxonomyLabel: 'Lean Cell & Kanban Card Loop',
     sliderLabel: 'Shift hour inspection',
@@ -645,7 +651,6 @@ export function mountKanbanTwin(root, facts, options = {}) {
       ['warn', '09:00 tray shortfall (72 pcs) / Blocked'],
       ['muted', '13:00 partial hour excluded at 13:05'],
     ],
-    rigConfig: { originX: 165, datumY: 320, sy: 0.23, dx: -50, dy: -27, pivot: [275, 45, 78] },
     steps,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -703,88 +708,195 @@ export function mountKanbanTwin(root, facts, options = {}) {
         nodes: hourNodes,
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
-
-      // Back: Finishing Line 04 Conveyor Stations + 8 Hourly Pace Towers
-      painter.box(0, 1.38, 0, 356, 0.56, 22, { tone: 'neutral' });
-      painter.pipe([[8, 1.66, 26], [348, 1.66, 26]], {
-        tone: state.activeHour === 9 ? 'warn' : 'action',
-        pulse: state.activeHour !== 9,
-        thick: true,
-      });
-
-      // Andon Stack Tower on Line 04
-      painter.cylinderV(26, 1.66, 22, 10, 0.12, 54, { tone: state.activeHour === 9 ? 'warn' : 'action' });
-      painter.badge([26, 1.66, 78], 'LINE 04 ANDON', state.attainment, {
-        tone: state.activeHour === 9 ? 'warn' : 'action',
-        lift: 14,
-      });
-
-      // 8 Hourly Pace Towers along Finishing Line 04
-      state.hourNodes.forEach((hn, i) => {
-        const u = 62 + i * 36;
-        const h = Math.max(18, Math.round((hn.row.Good / 110) * 86));
-        const isCurrent = hn.row.Hour === state.activeHour;
-        painter.box(u, 1.42, 22, 26, 0.46, h, {
-          tone: hn.tone,
-          hatched: hn.excluded,
-          nodeId: hn.id,
-          selected: selectedId === hn.id || isCurrent,
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // Bespoke 2D Lean Shift Pace + 4-Lane Kanban Board with hourly-target datum and [data-kanban-tilted="K-104"]
+      const buildKanbanSvg = () => {
+        const { svg, hatchId } = createDashSvg(makeSvg, {
+          uid: `${uid}-kb`,
+          label: 'Finishing Line 04 hourly output against 100 pcs/h target and 4-lane Kanban stand',
+          height: 248,
         });
-        if (hn.row.Hour === 9 || hn.excluded || isCurrent) {
-          painter.badge([u + 13, 1.65, 22 + h], `${String(hn.row.Hour).padStart(2, '0')}:00`, hn.excluded ? 'Excl.' : `${hn.row.Good}`, {
-            tone: hn.tone,
-            nodeId: hn.id,
-            selected: selectedId === hn.id,
-            lift: 13,
+        svg.append(
+          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `HOURLY OUTPUT VS 100 PCS/H TARGET & 4-LANE KANBAN STAND (${state.attainment})`),
+          makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, 'Left: 8 shift hours (13:00 partial hour hatched at 13:05) · Right: physical Kanban WIP lanes'),
+        );
+
+        const baseY = 198;
+        const maxH = 126;
+        const targetY = Math.round(baseY - (100 / 110) * maxH);
+        svg.append(
+          makeSvg('line', { class: 'tw-dash-zero', x1: '20', y1: String(baseY), x2: '466', y2: String(baseY) }),
+          makeSvg('line', { class: 'tw-dash-ref hourly-target', x1: '20', y1: String(targetY), x2: '466', y2: String(targetY) }),
+          makeSvg('text', { class: 'tw-dash-axis', x: '464', y: String(targetY - 5), 'text-anchor': 'end' }, '100 pcs/h target'),
+        );
+
+        state.hourNodes.forEach((hn, i) => {
+          const bx = 28 + i * 54;
+          const bh = Math.max(8, Math.round((hn.row.Good / 110) * maxH));
+          const sel = selectedId === hn.id || hn.row.Hour === state.activeHour;
+          const g = makeSvg('g', {
+            class: `tw-dash-mark${sel ? ' is-selected' : ''}`,
+            'data-node-id': hn.id,
           });
-        }
-      });
+          g.append(makeSvg('rect', {
+            class: `tw-dash-bar is-${hn.tone}`,
+            x: String(bx),
+            y: String(baseY - bh),
+            width: '38',
+            height: String(bh),
+            rx: '4',
+          }));
+          if (hn.excluded) {
+            g.append(makeSvg('rect', {
+              class: 'tw-hatch-veil',
+              x: String(bx),
+              y: String(baseY - bh),
+              width: '38',
+              height: String(bh),
+              rx: '4',
+              fill: `url(#${hatchId})`,
+            }));
+          }
+          g.append(
+            makeSvg('text', { class: 'tw-dash-val', x: String(bx + 19), y: String(baseY - bh - 6), 'text-anchor': 'middle' }, hn.excluded ? 'Excl' : String(hn.row.Good)),
+            makeSvg('text', { class: 'tw-dash-cat', x: String(bx + 19), y: '218', 'text-anchor': 'middle' }, `${String(hn.row.Hour).padStart(2, '0')}h`),
+          );
+          svg.append(g);
+        });
 
-      // hourly-target: horizontal 100 pcs/h datum plane across the 4-lane stand and pace towers
-      painter.quad([[56, 1.36, 22 + 78], [356, 1.36, 22 + 78], [356, 1.9, 22 + 78], [56, 1.9, 22 + 78]], { tone: 'neutral', translucent: true });
-      painter.badge([356, 1.9, 100], 'HOURLY TARGET', '100 pcs/h pace', { tone: 'neutral', lift: 10 });
+        const lanes = [
+          { name: 'BLOCKED', card: 'K-104 Tray', sub: '09:00 −28 pcs', tone: 'warn', tilted: true, nodeId: 'hr-9' },
+          { name: 'READY', card: 'Q-17 Seal', sub: 'Staged lot', tone: 'action', tilted: false, nodeId: 'hr-10' },
+          { name: 'IN WORK', card: 'P-12 Pack', sub: 'Active cell', tone: 'action', tilted: false, nodeId: 'hr-11' },
+          { name: 'DONE', card: 'S-08 Lot', sub: 'Verified', tone: 'neutral', tilted: false, nodeId: 'hr-12' },
+        ];
+        lanes.forEach((ln, idx) => {
+          const lx = 492 + idx * 78;
+          const laneG = makeSvg('g', {
+            class: `tw-dash-mark${selectedId === ln.nodeId ? ' is-selected' : ''}`,
+            'data-node-id': ln.nodeId,
+            ...(ln.tilted ? { 'data-kanban-tilted': 'K-104' } : {}),
+          });
+          laneG.append(
+            makeSvg('rect', { class: 'tw-dash-lane', x: String(lx), y: '56', width: '70', height: '144', rx: '6' }),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '74', 'text-anchor': 'middle' }, ln.name),
+            makeSvg('rect', {
+              class: `tw-dash-bar is-${ln.tone}`,
+              x: String(lx + 6),
+              y: '92',
+              width: '58',
+              height: '58',
+              rx: '5',
+              ...(ln.tilted ? { transform: `rotate(-4 ${lx + 35} 121)` } : {}),
+            }),
+            makeSvg('text', { class: 'tw-dash-val', x: String(lx + 35), y: '118', 'text-anchor': 'middle' }, ln.card.split(' ')[0]),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '136', 'text-anchor': 'middle' }, ln.card.split(' ')[1] || ''),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '184', 'text-anchor': 'middle' }, ln.sub),
+          );
+          svg.append(laneG);
+        });
+        return svg;
+      };
 
-      // Right & Foreground: 4-Stage Physical Kanban Board Stand (Blocked, Ready, In work, Done)
-      const lanes = [
-        ['BLOCKED', 'K-104 Tray', 'warn'],
-        ['READY', 'Q-17 Seal', 'action'],
-        ['IN WORK', 'P-12 Pack', 'action'],
-        ['DONE', 'S-08 Lot', 'neutral'],
+      const hourRows = state.hourNodes.map(hn => ({
+        id: hn.id,
+        tone: hn.tone,
+        cells: [
+          `${String(hn.row.Hour).padStart(2, '0')}:00–${String(hn.row.Hour + 1).padStart(2, '0')}:00`,
+          String(hn.row.Planned),
+          String(hn.row.Good),
+          hn.excluded ? 'Excluded' : `${hn.gap >= 0 ? '+' : '−'}${Math.abs(hn.gap)}`,
+          { pill: hn.excluded ? 'Partial hour' : hn.row.Hour === 9 ? 'K-104 tray delay' : 'Counted', tone: hn.tone },
+        ],
+      }));
+
+      const varBars = state.hourNodes.map(hn => ({
+        id: hn.id,
+        label: `${String(hn.row.Hour).padStart(2, '0')}:00 slot`,
+        value: hn.excluded ? 0 : hn.gap,
+        text: hn.excluded ? 'Excluded at 13:05 cut' : `${hn.gap >= 0 ? '+' : '−'}${Math.abs(hn.gap)} pcs`,
+        tone: hn.tone,
+        suppressed: hn.excluded,
+      }));
+
+      const cutCols = [
+        { label: '13:05 Cut (7h)', value: 672, text: '672 / 700 (96.0%)', tone: 'action' },
+        { label: '14:00 Close (8h)', value: 776, text: '776 / 800 (97.0%)', tone: 'action' },
+        { label: '09:00 Loss (K-104)', value: 28, text: '−28 pcs tray wait', tone: 'warn' },
       ];
-      lanes.forEach(([colName, cardTitle, tone], idx) => {
-        const u = 384 + idx * 46;
-        // Board column frame + 3 recessed horizontal card slot rails
-        painter.box(u, 0.32, 0, 38, 0.96, 88, { tone: 'neutral' });
-        for (const slotZ of [18, 44, 68]) {
-          painter.pipe([[u + 3, 0.28, slotZ], [u + 35, 0.28, slotZ]], { tone: 'neutral' });
-        }
-        if (idx === 0) {
-          // Physically tilted amber K-104 blocker card pitched forward out of its slot
-          painter.quad([
-            [u + 4, 0.34, 34],
-            [u + 34, 0.34, 34],
-            [u + 34, 0.14, 72],
-            [u + 4, 0.14, 72],
-          ], {
-            tone: 'warn',
-            nodeId: 'hr-9',
-            attrs: { 'data-kanban-tilted': 'K-104' },
-          });
-        } else {
-          painter.box(u + 4, 0.42, 38, 30, 0.76, 32, { tone });
-        }
-        painter.badge([u + 19, 0.80, 90], colName, cardTitle, { tone, lift: 14 });
-      });
 
-      // Foreground Tray Buffer Dock showing 09:00 Late Tray Feed
-      painter.box(74, 0.12, 0, 168, 0.54, 34, { tone: state.activeHour === 9 ? 'warn' : 'neutral' });
-      painter.badge([158, 0.39, 36], 'TRAY INFEED BUFFER', '09:00 −28 pcs dip · K-104', {
-        tone: 'warn',
-        nodeId: 'hr-9',
-        lift: 13,
-      });
+      const cutRows = [
+        { cells: ['13:05 Live feed cut', '7 completed hours (06:00–13:00)', '672 / 700 pcs', '96.0%', { pill: '13:00 excluded', tone: 'action' }] },
+        { cells: ['14:00 Shift close', '8 completed hours (06:00–14:00)', '776 / 800 pcs', '97.0%', { pill: 'Final handover', tone: 'action' }] },
+        { id: 'hr-9', tone: 'warn', cells: ['Card K-104 blocker', '09:00–10:00 late tray feed', '72 / 100 pcs', '−28 pcs', { pill: 'Root cause', tone: 'warn' }] },
+      ];
+
+      return [
+        {
+          label: 'Shift Pace & WIP',
+          summary: `Finishing Line 04 stands at ${state.goodSum}/${state.planSum} good pieces (${state.attainment} attainment), with 09:00–10:00 (−28 pcs) isolated to blocked Kanban card K-104.`,
+          visual: buildKanbanSvg(),
+          table: renderDashTable(makeEl, {
+            caption: 'Morning shift hourly pace and Kanban inclusion status',
+            columns: [
+              { label: 'Hour window' },
+              { label: 'Target', numeric: true },
+              { label: 'Good pcs', numeric: true },
+              { label: 'Variance', numeric: true },
+              { label: 'Kanban status' },
+            ],
+            rows: hourRows,
+            selectedId,
+          }),
+          footnote: 'Partial in-progress hours (only 5 minutes elapsed at 13:05) are excluded from shift attainment rather than distorting the live pace denominator.',
+        },
+        {
+          label: 'Hourly Variance',
+          summary: 'Signed hourly output variance against the 100 pcs/h standard across all morning shift slots.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'SIGNED HOURLY OUTPUT VARIANCE VS 100 PCS/H PACE',
+            subtitle: 'Click 09:00 slot to inspect late tray replenishment impact on Finishing Line 04',
+            items: varBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Hourly variance ledger',
+            columns: [
+              { label: 'Slot' },
+              { label: 'Planned', numeric: true },
+              { label: 'Good', numeric: true },
+              { label: 'Delta', numeric: true },
+              { label: 'Note' },
+            ],
+            rows: hourRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Feed Cut Rules',
+          summary: 'Comparison of 13:05 live telemetry cut versus 14:00 completed shift handover.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'COUNTED SHIFT OUTPUT BY FEED CUTOFF (PCS)',
+            subtitle: 'Completed-hour gating prevents a false 84% alarm at 13:05',
+            items: cutCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Shift cutoff governance and handover summary',
+            columns: [
+              { label: 'Cutoff' },
+              { label: 'Included scope' },
+              { label: 'Good / Plan', numeric: true },
+              { label: 'Attainment', numeric: true },
+              { label: 'Posture' },
+            ],
+            rows: cutRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion(ctx) {
       renderKanbanDesk(ctx, facts, kanbanLevers);

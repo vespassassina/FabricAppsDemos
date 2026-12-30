@@ -399,10 +399,10 @@ test('D65.3 & D65.4 & D65.5 & D65.6 & D65.7: 07 ML ring, 10 ward bed bays + 5-ti
     mtm.dispose();
 
     const hr = mountSystemTwin(host, '02', recordsFor('02'));
-    const vbBefore = host.querySelector('.tw-svg')?.getAttribute('viewBox');
+    const vbBefore = (host.querySelector('.tw-dash-svg') ?? host.querySelector('.tw-svg'))?.getAttribute('viewBox');
     const hrModes = host.querySelectorAll('.tw-mode-btn');
     if (hrModes[1]) hrModes[1].click();
-    const vbAfter = host.querySelector('.tw-svg')?.getAttribute('viewBox');
+    const vbAfter = (host.querySelector('.tw-dash-svg') ?? host.querySelector('.tw-svg'))?.getAttribute('viewBox');
     assert.equal(vbAfter, vbBefore, '02 HR D30 suppression must preserve identical SVG stage viewBox/height');
     hr.dispose();
   });

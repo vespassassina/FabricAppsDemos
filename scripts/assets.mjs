@@ -1,8 +1,38 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { catalogue } from '../src/catalogue.mjs';
 
+const REVALIDATE_FILES = new Set([
+  '',
+  'index.html',
+  'launch.mjs',
+  'bindings.mjs',
+  'sw.mjs',
+  'NOTICE.txt',
+]);
+
+export function assetCacheHeaders(name, bytes) {
+  const clean = String(name ?? '').replace(/^\/+/, '');
+  const leaf = clean.split('/').pop() ?? '';
+  const revalidate = REVALIDATE_FILES.has(leaf) || clean.startsWith('tests/');
+  const digest = createHash('sha1').update(bytes).digest('hex');
+  return {
+    etag: `"${digest}"`,
+    cacheControl: revalidate ? 'no-cache' : 'public, max-age=3600, must-revalidate',
+  };
+}
+
+export function ifNoneMatchHit(headerValue, etag) {
+  if (!headerValue || !etag) return false;
+  const trimmed = String(headerValue).trim();
+  if (trimmed === '*') return true;
+  const norm = tag => tag.trim().replace(/^W\//i, '');
+  const target = norm(etag);
+  return trimmed.split(',').some(candidate => norm(candidate) === target);
+}
+
 const names = [
-  'index.html', 'favicon.svg', 'tokens.css', 'gallery.css', 'app.mjs', 'launch.mjs', 'catalogue.mjs', 'art.mjs', 'shell.mjs', 'url-state.mjs', 'offline-waves.mjs',
+  'index.html', 'favicon.svg', 'sw.mjs', 'tokens.css', 'gallery.css', 'app.mjs', 'launch.mjs', 'catalogue.mjs', 'art.mjs', 'shell.mjs', 'url-state.mjs', 'offline-waves.mjs',
   'rehearsal.mjs', 'rehearsal.css', 'sign-in-button.mjs', 'agent-playground.mjs',
   'studio.mjs', 'ontology-graph.mjs', 'scenarios.mjs', 'workforce.mjs', 'studio.css',
   'sample-data.mjs', 'lake-schema.mjs', 'insights.mjs', 'label-layout.mjs', 'globe.mjs',

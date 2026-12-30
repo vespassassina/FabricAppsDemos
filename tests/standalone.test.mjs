@@ -362,6 +362,11 @@ test('stageGallery connected mode binds all 22 models, logisticssql, assistant a
   assert.match(manifest, /^\s*functions:\n\s*enabled:\s*true/m, '7-domain telemetry UDF bound');
   assert.ok(existsSync(join(root, 'rayfin/functions/dist/src/function_app.js')), 'connected gallery stages compiled UDF');
   assert.ok(existsSync(join(root, 'site/bindings.mjs')), 'connected gallery ships bindings.mjs');
-  assert.ok(existsSync(join(root, 'site/rca-workbench.mjs')), 'connected gallery ships rca-workbench.mjs');
+  assert.ok(existsSync(join(root, 'site/system-twins.mjs')), 'connected gallery ships bundled system-twins.mjs');
+  const siteBundleText = readdirSync(join(root, 'site'))
+    .filter(f => f.endsWith('.mjs'))
+    .map(f => text(root, `site/${f}`))
+    .join('\n');
+  assert.match(siteBundleText, /fad\.rcaQueue\.v1/, 'connected gallery bundles rca-workbench');
   assert.deepEqual(quotedCodes(text(root, 'site/bindings.mjs')), CODES);
 });

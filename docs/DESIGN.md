@@ -1,5 +1,30 @@
 # Home and shared interaction design
 
+## D92 | v1.9.0 Strada-Style Executive & Practitioner UI Dashboards vs Real-World 3D Spatial Twins
+
+Approved 2026-12-30 ([D92](DECISIONS.md), `borderlineOverrides=recommended_11_dashboards_11_twins`, `stradaDashboardStyle=strada_multi_section_workbench`, `deployAndReview=true`). Replaces artificial 3D block metaphors on the 11 analytical, financial, clinical, governance, and commercial experiences (`01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21`) with multi-section executive and practitioner reporting dashboards inspired by Strada executive close workbooks, while retaining true 3D spatial twins on the 11 physical experiences (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`) where spatial geometry shows where real-world equipment, corridors, rooms, or pods originate telemetry. Readers: `coder`, `tester`, `reviewer` and `qa`.
+
+### Modality split (`11` UI dashboards + `11` 3D spatial twins)
+
+- **UI-driven executive & practitioner dashboards (`surfaceMode: 'dashboard'`, `DASHBOARD_IDS`):** `01` Executive Briefing, `02` HR Reporting, `06` Commodity Purchasing & MTM, `07` ML Model Fleet Manager, `10` Hospital Capacity, `11` Defence Sustainment, `12` Retail Profitability, `13` Civic Notice & Evidence Audit, `15` Manufacturing Kanban, `19` Catastrophe Reinsurance Tower, `21` Retail Omni-Channel Markdown & Inventory.
+- **Real-world 3D spatial twins (`SPATIAL_3D_IDS`):** `03` Root Cause Investigator, `04` Real-Time Plant, `05` Global Logistics, `08` Fleet & IoT, `09` Building Digital Twin, `14` Parts Cross-Reference, `16` Smart Grid & Substation Digital Twin, `17` Cold-Chain Biopharma Excursion Twin, `18` 5G RAN & Core Network Slice Twin, `20` Airport Gate Turnaround & De-Icing Twin, `22` Sovereign AI Compute & Carbon FinOps Twin.
+- `Home` summary telemetry (`div.os-telemetry-bar`) states `11 Executive Dashboards` and `11 3D Spatial Twins` alongside `7 Live Eventstreams`, `22 Semantic Models & SQL`, `14 Ontologies`, and `22 Copilot Agents & MCP`.
+- `Home` card modality pills (`modalityBadges`): cards in `DASHBOARD_IDS` show `Dashboard` instead of `3D view`; cards in `SPATIAL_3D_IDS` keep `3D view`.
+
+### Strada multi-section dashboard surface (`div.tw-dash-surface[data-tw-dashboard="true"]`)
+
+- Hosted inside `.tw-stage-viewport` within `mountTwinWorkbench` (`src/twin-stage.mjs`) when `spec.surfaceMode === 'dashboard'`, preserving the `D89b` side-by-side companion split (`[data-tw-split="companion"]`), `[data-tw-exec-summary="true"]`, `.tw-kpis`, `.tw-side` entity inspector, `[data-ask-iq]`, `[data-decision-brief-btn]`, and Stage 1 `<= 32` visible controls ceiling.
+- Zero 3D chrome on `DASHBOARD_IDS`: no `svg.tw-svg`, no `createCadRig` orbit drag, no `.tw-cam-bar` / `[data-cam-preset]` / `[data-shader-mode]`, no XYZ gizmo, and no `3D system twin` ARIA label.
+- `details.tw-compare-camera[data-tw-compare-camera="true"]` uses summary text `Compare scenarios` on `DASHBOARD_IDS` (keeping `[data-pin-baseline]`, `.tw-slot-group`, `[data-stress-slider]`, and a `[data-theater-toggle="true"]` full-width board toggle inside). On `SPATIAL_3D_IDS`, summary text stays `Compare & camera` with `.tw-cam-bar`.
+- Unified `01 Executive Briefing` (`src/briefing.mjs` + `src/twins-enterprise.mjs`): connected `mountBriefing` hosts the Strada Executive Dashboard in `.fb-twin-host` without any 3D blocks or inline `style` bridge bars, linking dashboard family selection directly to live Semantic Model account drilldown.
+- Dashboard anatomy inside `div.tw-dash-surface[data-tw-dashboard="true"]`:
+  1. **Executive masthead (`header.tw-dash-head`):** report title (`h3.tw-dash-title`), subtitle/period pill (`span.tw-dash-period`), and governance/provenance badge (`span.tw-dash-provenance`).
+  2. **Section tab bar (`div.tw-dash-tabs[role="tablist"]`):** 3 to 4 `button.tw-dash-tab[role="tab"][data-dash-tab]` buttons (`min-block-size: var(--target)`, `min-inline-size: var(--target)`, `aria-selected`, Left/Right/Home/End keyboard navigation), for example `Executive Bridge`, `Unit & Cohort Matrix`, and `Controls & Lineage`.
+  3. **Active section panel (`div.tw-dash-panel[role="tabpanel"]`):**
+     - **Signature 2D SVG chart (`svg.tw-dash-svg`):** crisp 2D waterfall bridge, plan-vs-actual bullet/bar comparison, trajectory vs floor, ward/kanban status grid, or 2D stacked reinsurance treaty layer chart using SVG geometry attributes and semantic CSS classes (`var(--action)`, `var(--comparison)`, `var(--ink)`, `var(--secondary)`, `var(--surface)`, `var(--border-subtle)`, diagonal hatch `<pattern>` for `Unknown` / `< 5` suppressed cohorts). Clickable `[data-node-id]` marks synchronize selection with `.tw-side`, `.tw-companion`, and Stage 3.
+     - **Practitioner variance & audit ledger (`table.tw-dash-table`):** right-aligned figures (`data-num="true"`, `font-variant-numeric: tabular-nums`), signed variance badges (`.tw-dash-pill`), explicit `Unknown` / `< 5 masked` cells (never coerced to `0`), and clickable `tr.tw-dash-row[data-node-id]` rows (`aria-selected`) synchronized with the active entity.
+- Token and CSP rules: identical to `D89` (only tokens declared in `src/tokens.css`; zero new `--*` custom properties, zero raw `#`/`rgb(`/ `hsl(` colours, zero inline `style` attributes, zero `style.setProperty` calls).
+
 ## D89 | v1.8.0 True Side-by-Side Stage 1, 22/22 Executive Headlines, Unified Stage 3 Rehearsal, Single-Bar Navigation, Domain Board KPIs, and Plain Practitioner Copy
 
 Approved 2026-12-29 ([D89](DECISIONS.md), `waveScope=all_d89a_to_d89d`, `stage3Handling=retire_from_stage3`). Refines `D85` on `Home`, `Explore` Stages 1-4, `Board` and `Guide` for `01`..`22` in light and dark themes. Readers: `coder`, `tester`, `reviewer` and `qa`.

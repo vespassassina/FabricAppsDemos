@@ -207,18 +207,29 @@ test('twins 02: 01 Executive Briefing reconciles close steps, drills families an
   modeBtns[1].click();
   assert.notEqual(kpiMap(host)['Cumulative gap'], '−€206 k');
 
-  // Clicking a 3D node button invokes onPickFamily
+  // Clicking a node row invokes onPickFamily
   const payrollBtn = findAll(host, n => n.getAttribute?.('data-node-row') === 'fam-Payroll')[0];
   payrollBtn.click();
   assert.equal(picked, 'Payroll');
 
-  // Orbit preset updates 3D projection polygons
-  const beforePts = findAll(host, n => n.tagName === 'POLYGON')[2].getAttribute('points');
-  const camBtns = findAll(host, n => n.classList?.contains('tw-cam-btn'));
-  camBtns.find(b => b.textContent === 'Orbit 3D').click();
-  const afterPts = findAll(host, n => n.tagName === 'POLYGON')[2].getAttribute('points');
-  assert.notEqual(beforePts, afterPts);
+  // D92: 01 Executive Briefing is a Strada multi-section dashboard (zero 3D orbit buttons);
+  // 3D Orbit projection is verified on physical 3D twin 03 Root Cause Investigator.
+  assert.equal(findAll(host, n => n.classList?.contains('tw-cam-btn')).length, 0);
+  const dashTabs = findAll(host, n => n.classList?.contains('tw-dash-tab'));
+  assert.ok(dashTabs.length >= 3, 'Expected Strada dashboard section tabs on 01');
+  dashTabs[1].click();
+  assert.equal(findAll(host, n => n.classList?.contains('tw-dash-tab'))[1].getAttribute('aria-selected'), 'true');
   dispose();
+
+  const host03 = new FakeNode('div');
+  body.appendChild(host03);
+  const dispose03 = mountSystemTwin(host03, '03', recordsFor('03'));
+  const beforePts = findAll(host03, n => n.tagName === 'POLYGON')[2].getAttribute('points');
+  const camBtns = findAll(host03, n => n.classList?.contains('tw-cam-btn'));
+  camBtns.find(b => b.textContent === 'Orbit 3D').click();
+  const afterPts = findAll(host03, n => n.tagName === 'POLYGON')[2].getAttribute('points');
+  assert.notEqual(beforePts, afterPts);
+  dispose03();
 });
 
 test('twins 03: 02 HR Reporting preserves FTE math and locks <5 sub-scopes in D30 privacy vault', () => {

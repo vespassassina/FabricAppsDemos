@@ -1,7 +1,7 @@
 // Shared zero-dependency 3D CAD stage, depth-sorted solid primitives, replay scrubber
 // and domain ontology workbench built on src/cad3d.mjs. Token-pure; zero raw colours.
 
-import { createCadRig, bindEvent, createSpatialActions, createStressControl } from './cad3d.mjs';
+import { applySvgScaleFloor, createCadRig, bindEvent, createSpatialActions, createStressControl } from './cad3d.mjs';
 import { parseScenarioQuery } from './url-state.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -794,6 +794,491 @@ export function withTwinOptions(options, run) {
   }
 }
 
+function truncLabel(text, max = 14) {
+  const s = String(text ?? '');
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+function normalizeDashArgs(uidOrOpts, maybeOpts) {
+  if (uidOrOpts && typeof uidOrOpts === 'object') {
+    return { uid: uidOrOpts.uid ?? 'dash', opts: uidOrOpts };
+  }
+  return { uid: String(uidOrOpts ?? 'dash'), opts: maybeOpts ?? {} };
+}
+
+export function createDashSvg(makeSvg, uidOrOpts, maybeOpts) {
+  const { uid, opts } = normalizeDashArgs(uidOrOpts, maybeOpts);
+  const {
+    title = '',
+    subtitle = '',
+    height = 236,
+    viewBox = `0 0 820 ${height}`,
+    label = '',
+    ariaLabel = label || title || 'Executive analytical chart',
+    attrs = {},
+  } = opts;
+  const svg = makeSvg('svg', {
+    class: 'tw-dash-svg',
+    viewBox,
+    role: 'img',
+    'aria-label': ariaLabel,
+    ...attrs,
+  });
+  const defs = makeSvg('defs');
+  const hatchId = `${uid}-dash-hatch`;
+  const hatch = makeSvg('pattern', {
+    id: hatchId,
+    width: '8',
+    height: '8',
+    patternUnits: 'userSpaceOnUse',
+    patternTransform: 'rotate(45)',
+  });
+  hatch.append(
+    makeSvg('rect', { class: 'tw-hatch-bg', width: '8', height: '8' }),
+    makeSvg('line', { class: 'tw-hatch-line', x1: '0', y1: '0', x2: '0', y2: '8' }),
+  );
+  defs.append(hatch);
+  svg.append(defs);
+  if (title) {
+    svg.append(makeSvg('text', { class: 'tw-dash-svg-title', x: '16', y: '19' }, truncLabel(title, 82)));
+  }
+  if (subtitle) {
+    svg.append(makeSvg('text', { class: 'tw-dash-svg-sub', x: '16', y: '35' }, truncLabel(subtitle, 96)));
+  }
+  return { svg, hatchId, hatchUrl: `url(#${hatchId})` };
+}
+
+export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
+  const { uid, opts } = normalizeDashArgs(uidOrOpts, maybeOpts);
+  const {
+    title = '',
+    subtitle = '',
+    steps = [],
+    selectedId = null,
+    ariaLabel = title,
+    stepAttr = null,
+    connectorAttr = null,
+    attrs = {},
+  } = opts;
+  const connAttrName = connectorAttr ?? stepAttr;
+  const { svg, hatchUrl } = createDashSvg(makeSvg, uid, {
+    title,
+    subtitle,
+    viewBox: '0 0 820 244',
+    ariaLabel,
+    attrs,
+  });
+  if (!steps.length) return svg;
+
+  let running = 0;
+  const computed = steps.map(s => {
+    if (s.from !== undefined && s.to !== undefined) {
+      const v0 = Number(s.from) || 0;
+      const v1 = Number(s.to) || 0;
+      if (!s.suppressed && !s.unknown) running = v1;
+      return { ...s, v0, v1, isTotal: Boolean(s.isTotal || s.kind === 'total') };
+    }
+    if (s.kind === 'total' || s.isTotal) {
+      const v = Number(s.value) || 0;
+      if (!s.suppressed && !s.unknown) running = v;
+      return { ...s, v0: 0, v1: v, isTotal: true };
+    }
+    const delta = Number(s.value) || 0;
+    const v0 = running;
+    const v1 = s.suppressed || s.unknown ? running : running + delta;
+    running = v1;
+    return { ...s, v0, v1, isTotal: false };
+  });
+
+  const vals = [0, ...computed.flatMap(c => [c.v0, c.v1])];
+  const minRaw = Math.min(...vals);
+  const maxRaw = Math.max(...vals);
+  const span = Math.max(1e-6, maxRaw - minRaw);
+  const lo = minRaw < 0 ? minRaw - span * 0.14 : 0;
+  const hi = maxRaw + span * 0.18;
+  const yTop = 58;
+  const yBot = 198;
+  const yOf = v => yBot - ((v - lo) / Math.max(1e-6, hi - lo)) * (yBot - yTop);
+  const yZero = yOf(0);
+
+  svg.append(makeSvg('line', {
+    class: 'tw-dash-zero',
+    x1: '28',
+    y1: yZero.toFixed(1),
+    x2: '792',
+    y2: yZero.toFixed(1),
+  }));
+
+  const slotW = 748 / computed.length;
+  const barW = Math.max(24, Math.min(68, slotW * 0.58));
+  const maxChars = computed.length >= 7 ? 11 : computed.length >= 6 ? 13 : 16;
+
+  computed.forEach((c, idx) => {
+    const cx = 36 + slotW * (idx + 0.5);
+    const x = cx - barW / 2;
+    const yA = yOf(c.v0);
+    const yB = yOf(c.v1);
+    const topY = c.suppressed || c.unknown ? Math.min(yZero - 28, yA - 28) : Math.min(yA, yB);
+    const h = c.suppressed || c.unknown ? 28 : Math.max(4, Math.abs(yB - yA));
+
+    if (idx > 0) {
+      const prev = computed[idx - 1];
+      const prevCx = 36 + slotW * (idx - 0.5);
+      const connY = yOf(prev.v1);
+      const lineAttrs = {
+        class: 'tw-dash-connector',
+        x1: (prevCx + barW / 2).toFixed(1),
+        y1: connY.toFixed(1),
+        x2: x.toFixed(1),
+        y2: connY.toFixed(1),
+      };
+      if (typeof connAttrName === 'string' && connAttrName) lineAttrs[connAttrName] = String(idx);
+      svg.append(makeSvg('line', lineAttrs));
+    }
+
+    const isSel = Boolean(c.id && c.id === selectedId);
+    const tone = c.suppressed || c.unknown ? 'muted' : (c.tone ?? (c.isTotal ? 'neutral' : c.v1 >= c.v0 ? 'action' : 'warn'));
+    const gAttrs = {
+      class: `tw-dash-mark is-${tone}${isSel ? ' is-selected' : ''}`,
+      ...(c.id ? { 'data-node-id': c.id } : {}),
+      ...(c.attrs ?? c.extraAttr ?? {}),
+    };
+    const g = makeSvg('g', gAttrs);
+    g.append(makeSvg('rect', {
+      class: 'tw-dash-bar',
+      x: x.toFixed(1),
+      y: topY.toFixed(1),
+      width: barW.toFixed(1),
+      height: h.toFixed(1),
+      rx: '3',
+    }));
+    if (c.suppressed || c.unknown) {
+      g.append(makeSvg('rect', {
+        class: 'tw-hatch-veil',
+        x: x.toFixed(1),
+        y: topY.toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        rx: '3',
+        fill: hatchUrl,
+      }));
+    }
+    const labelVal = c.text ?? c.display ?? String(c.value ?? c.v1 ?? '');
+    g.append(
+      makeSvg('text', {
+        class: 'tw-dash-val',
+        x: cx.toFixed(1),
+        y: Math.max(48, topY - 6).toFixed(1),
+        'text-anchor': 'middle',
+      }, truncLabel(labelVal, maxChars + 4)),
+      makeSvg('text', {
+        class: 'tw-dash-cat',
+        x: cx.toFixed(1),
+        y: '224',
+        'text-anchor': 'middle',
+      }, truncLabel(c.label, maxChars)),
+    );
+    svg.append(g);
+  });
+
+  return svg;
+}
+
+export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
+  const { uid, opts } = normalizeDashArgs(uidOrOpts, maybeOpts);
+  const {
+    title = '',
+    subtitle = '',
+    items = [],
+    minValue = null,
+    maxValue = null,
+    threshold = null,
+    thresholdLabel = '',
+    selectedId = null,
+    ariaLabel = title,
+    attrs = {},
+  } = opts;
+  const rowH = 32;
+  const topPad = 50;
+  const height = Math.max(196, topPad + items.length * rowH + 18);
+  const { svg, hatchUrl } = createDashSvg(makeSvg, uid, {
+    title,
+    subtitle,
+    viewBox: `0 0 820 ${height}`,
+    ariaLabel,
+    attrs,
+  });
+  if (!items.length) return svg;
+
+  const numericVals = items.filter(it => !it.suppressed && !it.unknown).map(it => Number(it.value) || 0);
+  const lo = minValue !== null ? minValue : Math.min(0, ...numericVals);
+  const hi = maxValue !== null ? maxValue : Math.max(1, ...numericVals, threshold ?? 0);
+  const trackX = 196;
+  const trackW = 356;
+  const xOf = v => trackX + ((Math.max(lo, Math.min(hi, v)) - lo) / Math.max(1e-6, hi - lo)) * trackW;
+  const xZero = xOf(0);
+
+  if (lo < 0) {
+    svg.append(makeSvg('line', {
+      class: 'tw-dash-zero',
+      x1: xZero.toFixed(1),
+      y1: String(topPad - 6),
+      x2: xZero.toFixed(1),
+      y2: String(height - 14),
+    }));
+  }
+  if (threshold !== null && Number.isFinite(threshold)) {
+    const tx = xOf(threshold);
+    svg.append(makeSvg('line', {
+      class: 'tw-dash-threshold',
+      x1: tx.toFixed(1),
+      y1: String(topPad - 6),
+      x2: tx.toFixed(1),
+      y2: String(height - 14),
+    }));
+    if (thresholdLabel) {
+      svg.append(makeSvg('text', {
+        class: 'tw-dash-svg-sub',
+        x: Math.min(616, Math.max(trackX + 24, tx)).toFixed(1),
+        y: String(topPad - 10),
+        'text-anchor': 'middle',
+      }, truncLabel(thresholdLabel, 24)));
+    }
+  }
+
+  items.forEach((it, idx) => {
+    const y = topPad + idx * rowH;
+    const isSel = Boolean(it.id && it.id === selectedId);
+    const tone = it.suppressed || it.unknown ? 'muted' : (it.tone ?? 'action');
+    const gAttrs = {
+      class: `tw-dash-mark is-${tone}${isSel ? ' is-selected' : ''}`,
+      ...(it.id ? { 'data-node-id': it.id } : {}),
+      ...(it.attrs ?? it.extraAttr ?? {}),
+    };
+    const g = makeSvg('g', gAttrs);
+    g.append(
+      makeSvg('text', { class: 'tw-dash-cat', x: '16', y: String(y + 15) }, truncLabel(it.label, 23)),
+      makeSvg('rect', { class: 'tw-dash-track', x: String(trackX), y: String(y + 4), width: String(trackW), height: '16', rx: '3' }),
+    );
+    if (it.suppressed || it.unknown) {
+      const supBarAttrs = {
+        class: 'tw-dash-bar',
+        x: String(trackX),
+        y: String(y + 4),
+        width: String(Math.round(trackW * 0.36)),
+        height: '16',
+        rx: '3',
+        ...(it.shortfallAttr ? { 'data-sustainment-shortfall': it.shortfallAttr } : {}),
+      };
+      g.append(
+        makeSvg('rect', supBarAttrs),
+        makeSvg('rect', { class: 'tw-hatch-veil', x: String(trackX), y: String(y + 4), width: String(Math.round(trackW * 0.36)), height: '16', rx: '3', fill: hatchUrl }),
+      );
+    } else {
+      const v = Number(it.value) || 0;
+      const xA = Math.min(xZero, xOf(v));
+      const w = Math.max(4, Math.abs(xOf(v) - xZero));
+      const barAttrs = {
+        class: 'tw-dash-bar',
+        x: xA.toFixed(1),
+        y: String(y + 4),
+        width: w.toFixed(1),
+        height: '16',
+        rx: '3',
+      };
+      if (it.shortfallAttr) barAttrs['data-sustainment-shortfall'] = it.shortfallAttr;
+      g.append(makeSvg('rect', barAttrs));
+      if (it.target !== undefined && Number.isFinite(it.target)) {
+        const tx = xOf(it.target);
+        g.append(makeSvg('line', {
+          class: 'tw-dash-target-tick',
+          x1: tx.toFixed(1),
+          y1: String(y + 1),
+          x2: tx.toFixed(1),
+          y2: String(y + 23),
+        }));
+      }
+    }
+    const labelVal = it.text ?? it.display ?? String(it.value ?? '');
+    g.append(makeSvg('text', {
+      class: 'tw-dash-val',
+      x: '804',
+      y: String(y + 15),
+      'text-anchor': 'end',
+    }, truncLabel(labelVal, 33)));
+    svg.append(g);
+  });
+
+  return svg;
+}
+
+export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
+  const { uid, opts } = normalizeDashArgs(uidOrOpts, maybeOpts);
+  const {
+    title = '',
+    subtitle = '',
+    items = [],
+    yMax = null,
+    refLine = null,
+    viewBox = '0 0 820 240',
+    selectedId = null,
+    ariaLabel = title,
+    attrs = {},
+  } = opts;
+  const { svg, hatchUrl } = createDashSvg(makeSvg, uid, {
+    title,
+    subtitle,
+    viewBox,
+    ariaLabel,
+    attrs,
+  });
+  if (!items.length) return svg;
+
+  const vals = items.filter(it => !it.suppressed && !it.unknown).flatMap(it => [0, Number(it.value) || 0, Number(it.target) || 0, Number(refLine?.value) || 0]);
+  const hi = yMax !== null && Number.isFinite(yMax) && yMax > 0 ? yMax : Math.max(1, ...vals) * 1.18;
+  const yTop = 58;
+  const yBot = 196;
+  const yOf = v => yBot - (Math.max(0, Math.min(hi, v)) / hi) * (yBot - yTop);
+
+  svg.append(makeSvg('line', { class: 'tw-dash-zero', x1: '28', y1: String(yBot), x2: '792', y2: String(yBot) }));
+  if (refLine && Number.isFinite(refLine.value)) {
+    const ry = yOf(refLine.value);
+    svg.append(makeSvg('line', {
+      class: 'tw-dash-threshold',
+      x1: '28',
+      y1: ry.toFixed(1),
+      x2: '792',
+      y2: ry.toFixed(1),
+    }));
+    if (refLine.label) {
+      svg.append(makeSvg('text', {
+        class: 'tw-dash-svg-sub',
+        x: '790',
+        y: Math.max(36, ry - 4).toFixed(1),
+        'text-anchor': 'end',
+      }, truncLabel(refLine.label, 34)));
+    }
+  }
+
+  const slotW = 748 / items.length;
+  const barW = Math.max(24, Math.min(64, slotW * 0.56));
+  const maxChars = items.length >= 7 ? 11 : 14;
+
+  items.forEach((it, idx) => {
+    const cx = 36 + slotW * (idx + 0.5);
+    const x = cx - barW / 2;
+    const isSel = Boolean(it.id && it.id === selectedId);
+    const tone = it.suppressed || it.unknown ? 'muted' : (it.tone ?? 'action');
+    const g = makeSvg('g', {
+      class: `tw-dash-mark is-${tone}${isSel ? ' is-selected' : ''}`,
+      ...(it.id ? { 'data-node-id': it.id } : {}),
+      ...(it.attrs ?? it.extraAttr ?? {}),
+    });
+    const topY = it.suppressed || it.unknown ? yBot - 36 : yOf(Number(it.value) || 0);
+    const h = Math.max(4, yBot - topY);
+    g.append(makeSvg('rect', {
+      class: 'tw-dash-bar',
+      x: x.toFixed(1),
+      y: topY.toFixed(1),
+      width: barW.toFixed(1),
+      height: h.toFixed(1),
+      rx: '3',
+    }));
+    if (it.suppressed || it.unknown) {
+      g.append(makeSvg('rect', {
+        class: 'tw-hatch-veil',
+        x: x.toFixed(1),
+        y: topY.toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        rx: '3',
+        fill: hatchUrl,
+      }));
+    }
+    if (!it.suppressed && !it.unknown && Number.isFinite(it.target) && it.target > 0) {
+      const ty = yOf(it.target);
+      g.append(makeSvg('line', {
+        class: 'tw-dash-target-tick',
+        x1: (x - 4).toFixed(1),
+        y1: ty.toFixed(1),
+        x2: (x + barW + 4).toFixed(1),
+        y2: ty.toFixed(1),
+      }));
+    }
+    const labelVal = it.text ?? it.display ?? String(it.value ?? '');
+    g.append(
+      makeSvg('text', { class: 'tw-dash-val', x: cx.toFixed(1), y: Math.max(48, topY - 6).toFixed(1), 'text-anchor': 'middle' }, truncLabel(labelVal, maxChars + 4)),
+      makeSvg('text', { class: 'tw-dash-cat', x: cx.toFixed(1), y: '220', 'text-anchor': 'middle' }, truncLabel(it.label, maxChars)),
+    );
+    svg.append(g);
+  });
+
+  return svg;
+}
+
+export function renderDashTable(makeEl, {
+  caption = '',
+  columns = [],
+  rows = [],
+  selectedId = null,
+} = {}) {
+  const wrap = makeEl('div', { class: 'tw-dash-table-wrap' });
+  const tbl = makeEl('table', { class: 'tw-dash-table' });
+  if (caption) {
+    tbl.append(makeEl('caption', { class: 'visually-hidden' }, caption));
+  }
+  const thead = makeEl('thead');
+  const headRow = makeEl('tr');
+  for (const col of columns) {
+    const isNum = Boolean(col.numeric || col.num);
+    const thAttrs = { scope: 'col', ...(isNum ? { 'data-num': 'true' } : {}) };
+    headRow.append(makeEl('th', thAttrs, col.label));
+  }
+  thead.append(headRow);
+  const tbody = makeEl('tbody');
+  for (const row of rows) {
+    const isSel = Boolean(row.id && row.id === selectedId);
+    const trAttrs = {
+      class: `tw-dash-row${row.tone ? ` is-${row.tone}` : ''}${isSel ? ' is-selected' : ''}`,
+      ...(row.id ? { 'data-node-id': row.id, 'aria-selected': String(isSel) } : {}),
+      ...(row.attrs ?? row.extraAttr ?? {}),
+    };
+    const tr = makeEl('tr', trAttrs);
+    row.cells.forEach((cell, cIdx) => {
+      const col = columns[cIdx] ?? {};
+      const isRowHead = cIdx === 0;
+      const isNum = Boolean(col.numeric || col.num);
+      const cellEl = makeEl(isRowHead ? 'th' : 'td', {
+        ...(isRowHead ? { scope: 'row' } : {}),
+        ...(isNum ? { 'data-num': 'true' } : {}),
+      });
+      if (cell && typeof cell === 'object') {
+        if ('pill' in cell && !('text' in cell)) {
+          const pillTone = cell.tone ?? 'neutral';
+          cellEl.append(makeEl('span', { class: `tw-dash-pill is-${pillTone}` }, String(cell.pill)));
+        } else if ('text' in cell) {
+          if (cell.pill) {
+            cellEl.append(makeEl('span', { class: `tw-dash-pill is-${cell.pill}` }, String(cell.text)));
+          } else if (cell.code) {
+            cellEl.append(makeEl('code', { class: 'tw-dash-code' }, String(cell.text)));
+          } else {
+            cellEl.textContent = String(cell.text);
+          }
+        } else {
+          cellEl.textContent = String(cell);
+        }
+      } else {
+        cellEl.textContent = String(cell ?? '');
+      }
+      tr.append(cellEl);
+    });
+    tbody.append(tr);
+  }
+  tbl.append(thead, tbody);
+  wrap.append(tbl);
+  return wrap;
+}
+
 // Mounts a full 3D CAD system twin workbench:
 // - Top replay/simulation bar (Play/Pause, step buttons, slider, optional counterfactual toggle)
 // - KPI proof strip
@@ -861,12 +1346,16 @@ export function mountTwinWorkbench(root, spec) {
   }
   const notifyScenario = () => ambient.onScenarioChange?.({ step: stepIndex, mode, stress }, defaultScenario, exploreSchema);
 
+  const isDashboard = spec.surfaceMode === 'dashboard';
+  let activeDashTab = 0;
+
   const uid = `tw-${id}-${Math.random().toString(36).slice(2, 7)}`;
   const section = makeEl('section', {
     class: 'tw-root',
     'data-twin-id': id,
+    ...(isDashboard ? { 'data-surface-mode': 'dashboard' } : {}),
     tabindex: '0',
-    'aria-label': `${cadTitle} 3D system twin`,
+    'aria-label': isDashboard ? `${cadTitle} executive dashboard` : `${cadTitle} 3D system twin`,
   });
 
   // Top control bar: Replay scrubber + Play/Pause + optional mode chips
@@ -1102,94 +1591,164 @@ export function mountTwinWorkbench(root, spec) {
   // Main 2-column workspace
   const workspace = makeEl('div', { class: 'tw-workspace' });
   const stageCard = makeEl('div', { class: 'tw-stage-card' });
+  const stageViewport = makeEl('div', { class: 'tw-stage-viewport' });
 
   const originX = (rigConfig.originX ?? 190) + 52;
   const datumY = (rigConfig.datumY ?? 305) - 68;
-  const rig = createCadRig({
-    originX,
-    datumY,
-    sy: rigConfig.sy ?? 0.24,
-    dx: rigConfig.dx ?? -52,
-    dy: rigConfig.dy ?? -28,
-    pivot: rigConfig.pivot ?? [250, 46, 85],
-    defaultPitch: rigConfig.defaultPitch ?? 0.5,
-  });
+  let rig = null;
+  let svg = null;
+  let camBar = null;
+  let sceneLayer = null;
+  let titleBlock = null;
+  let sheetMeta = null;
+  let triad = null;
+  let pinLayer = null;
+  let dashSurface = null;
+  let dashTheaterBtn = null;
 
-  const svg = makeSvg('svg', {
-    class: 'tw-svg',
-    viewBox: '0 0 880 460',
-    role: 'img',
-    'aria-label': `${cadTitle} interactive 3D CAD cutaway`,
-    'data-shader': 'cad',
-  });
-  const camBar = rig.createToolbar(makeEl, 'tw', { svg, theaterRoot: section, signal: spec.signal });
+  if (isDashboard) {
+    dashSurface = makeEl('div', {
+      class: 'tw-dash-surface',
+      'data-tw-dashboard': 'true',
+      ...(spec.dashAttrs ?? {}),
+    });
+    stageViewport.append(dashSurface);
 
-  // Reusable diagonal hatch pattern for suppressed / missing / unknown zones
-  const defs = makeSvg('defs');
-  const hatch = makeSvg('pattern', {
-    id: `${uid}-hatch`,
-    width: '8',
-    height: '8',
-    patternUnits: 'userSpaceOnUse',
-    patternTransform: 'rotate(45)',
-  });
-  hatch.append(
-    makeSvg('rect', { class: 'tw-hatch-bg', width: '8', height: '8' }),
-    makeSvg('line', { class: 'tw-hatch-line', x1: '0', y1: '0', x2: '0', y2: '8' }),
-  );
-  const shadowGrad = makeSvg('linearGradient', {
-    id: 'tw-ground-shadow-grad',
-    x1: '0%',
-    y1: '0%',
-    x2: '100%',
-    y2: '100%',
-  });
-  shadowGrad.append(
-    makeSvg('stop', { class: 'tw-shadow-stop0', offset: '0%' }),
-    makeSvg('stop', { class: 'tw-shadow-stop1', offset: '100%' }),
-  );
-  defs.append(hatch, shadowGrad);
+    dashTheaterBtn = makeEl('button', {
+      type: 'button',
+      class: 'chip cad-theater-btn',
+      'data-theater-toggle': 'true',
+      'aria-pressed': 'false',
+    }, 'Expand board');
+    bindEvent(dashTheaterBtn, 'click', () => {
+      const on = !section.classList.contains('tw-theater');
+      section.classList.toggle('tw-theater', on);
+      dashTheaterBtn.setAttribute('aria-pressed', String(on));
+      dashTheaterBtn.textContent = on ? 'Exit full width' : 'Expand board';
+    });
 
-  const frameBorder = makeSvg('rect', { class: 'tw-sheet-border', x: '10', y: '10', width: '860', height: '440', rx: '6' });
-  const hudCorners = makeSvg('path', {
-    class: 'tw-hud-corners',
-    d: 'M18 32 V18 H32 M848 18 H862 V32 M18 428 V442 H32 M848 442 H862 V428',
-    'aria-hidden': 'true',
-  });
-  const horizonLine = makeSvg('line', {
-    class: 'tw-horizon-datum',
-    x1: '18',
-    y1: String(Math.max(76, Math.min(220, datumY - 122))),
-    x2: '862',
-    y2: String(Math.max(76, Math.min(220, datumY - 122))),
-    'aria-hidden': 'true',
-  });
-  const sceneLayer = makeSvg('g', { class: 'tw-scene-layer' });
-  const titleBlock = makeSvg('g', { class: 'tw-titleblock', 'aria-hidden': 'true' });
-  const sheetTitle = makeSvg('text', { class: 'tw-sheet-title', x: '24', y: '30' }, cadTitle);
-  const sheetMeta = makeSvg('text', { class: 'tw-sheet-meta', x: '24', y: '45' }, cadSubtitle);
-  const triad = makeSvg('text', { class: 'tw-sheet-meta', x: '854', y: '438', 'text-anchor': 'end' }, '');
-  titleBlock.append(sheetTitle, sheetMeta, triad);
-  svg.append(defs, frameBorder, horizonLine, hudCorners, sceneLayer, titleBlock);
-  rig.mountGizmo(makeSvg, svg, { x: 838, y: 78, scale: 18 });
-
-  rig.attachStage(svg);
-  bindEvent(svg, 'click', event => {
-    if (rig.consumeDrag()) return;
-    let cur = event.target;
-    while (cur && cur !== svg) {
-      const nid = cur.getAttribute?.('data-node-id');
-      if (nid) {
-        pickNode(nid);
-        return;
+    bindEvent(dashSurface, 'click', event => {
+      let cur = event.target;
+      while (cur && cur !== dashSurface) {
+        const tabIdx = cur.getAttribute?.('data-dash-tab');
+        if (tabIdx !== null && tabIdx !== undefined) {
+          activeDashTab = Math.max(0, Number(tabIdx) || 0);
+          paintDashboard();
+          return;
+        }
+        const nid = cur.getAttribute?.('data-node-id');
+        if (nid) {
+          pickNode(nid);
+          return;
+        }
+        cur = cur.parentNode;
       }
-      cur = cur.parentNode;
-    }
-  });
+    });
 
-  const stageViewport = makeEl('div', { class: 'tw-stage-viewport' });
-  const pinLayer = makeEl('div', { class: 'tw-pin-layer' });
-  stageViewport.append(svg, pinLayer);
+    bindEvent(dashSurface, 'keydown', event => {
+      const tabAttr = event.target?.getAttribute?.('data-dash-tab');
+      if (tabAttr === null || tabAttr === undefined) return;
+      const tabs = dashSurface.querySelectorAll?.('button.tw-dash-tab[data-dash-tab]') ?? [];
+      if (!tabs.length) return;
+      let next = activeDashTab;
+      if (event.key === 'ArrowRight') next = (activeDashTab + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (activeDashTab - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else return;
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      activeDashTab = next;
+      paintDashboard();
+      const refreshed = dashSurface.querySelectorAll?.('button.tw-dash-tab[data-dash-tab]')?.[next];
+      refreshed?.focus?.();
+    });
+  } else {
+    rig = createCadRig({
+      originX,
+      datumY,
+      sy: rigConfig.sy ?? 0.24,
+      dx: rigConfig.dx ?? -52,
+      dy: rigConfig.dy ?? -28,
+      pivot: rigConfig.pivot ?? [250, 46, 85],
+      defaultPitch: rigConfig.defaultPitch ?? 0.5,
+    });
+
+    svg = makeSvg('svg', {
+      class: 'tw-svg',
+      viewBox: '0 0 880 460',
+      role: 'img',
+      'aria-label': `${cadTitle} interactive 3D CAD cutaway`,
+      'data-shader': 'cad',
+    });
+    camBar = rig.createToolbar(makeEl, 'tw', { svg, theaterRoot: section, signal: spec.signal });
+
+    // Reusable diagonal hatch pattern for suppressed / missing / unknown zones
+    const defs = makeSvg('defs');
+    const hatch = makeSvg('pattern', {
+      id: `${uid}-hatch`,
+      width: '8',
+      height: '8',
+      patternUnits: 'userSpaceOnUse',
+      patternTransform: 'rotate(45)',
+    });
+    hatch.append(
+      makeSvg('rect', { class: 'tw-hatch-bg', width: '8', height: '8' }),
+      makeSvg('line', { class: 'tw-hatch-line', x1: '0', y1: '0', x2: '0', y2: '8' }),
+    );
+    const shadowGrad = makeSvg('linearGradient', {
+      id: 'tw-ground-shadow-grad',
+      x1: '0%',
+      y1: '0%',
+      x2: '100%',
+      y2: '100%',
+    });
+    shadowGrad.append(
+      makeSvg('stop', { class: 'tw-shadow-stop0', offset: '0%' }),
+      makeSvg('stop', { class: 'tw-shadow-stop1', offset: '100%' }),
+    );
+    defs.append(hatch, shadowGrad);
+
+    const frameBorder = makeSvg('rect', { class: 'tw-sheet-border', x: '10', y: '10', width: '860', height: '440', rx: '6' });
+    const hudCorners = makeSvg('path', {
+      class: 'tw-hud-corners',
+      d: 'M18 32 V18 H32 M848 18 H862 V32 M18 428 V442 H32 M848 442 H862 V428',
+      'aria-hidden': 'true',
+    });
+    const horizonLine = makeSvg('line', {
+      class: 'tw-horizon-datum',
+      x1: '18',
+      y1: String(Math.max(76, Math.min(220, datumY - 122))),
+      x2: '862',
+      y2: String(Math.max(76, Math.min(220, datumY - 122))),
+      'aria-hidden': 'true',
+    });
+    sceneLayer = makeSvg('g', { class: 'tw-scene-layer' });
+    titleBlock = makeSvg('g', { class: 'tw-titleblock', 'aria-hidden': 'true' });
+    const sheetTitle = makeSvg('text', { class: 'tw-sheet-title', x: '24', y: '30' }, cadTitle);
+    sheetMeta = makeSvg('text', { class: 'tw-sheet-meta', x: '24', y: '45' }, cadSubtitle);
+    triad = makeSvg('text', { class: 'tw-sheet-meta', x: '854', y: '438', 'text-anchor': 'end' }, '');
+    titleBlock.append(sheetTitle, sheetMeta, triad);
+    svg.append(defs, frameBorder, horizonLine, hudCorners, sceneLayer, titleBlock);
+    rig.mountGizmo(makeSvg, svg, { x: 838, y: 78, scale: 18 });
+
+    rig.attachStage(svg);
+    bindEvent(svg, 'click', event => {
+      if (rig.consumeDrag()) return;
+      let cur = event.target;
+      while (cur && cur !== svg) {
+        const nid = cur.getAttribute?.('data-node-id');
+        if (nid) {
+          pickNode(nid);
+          return;
+        }
+        cur = cur.parentNode;
+      }
+    });
+
+    pinLayer = makeEl('div', { class: 'tw-pin-layer' });
+    stageViewport.append(svg, pinLayer);
+  }
 
   const legendRow = makeEl('div', { class: 'tw-legend' });
   for (const [tone, text] of legend) {
@@ -1226,12 +1785,12 @@ export function mountTwinWorkbench(root, spec) {
 
   const commandDeck = makeEl('div', { class: 'tw-command-deck' });
   commandDeck.append(controls);
-  // Compare & camera: secondary controls stay one click away; readouts (pinDeltaEl, scenarioSlotsEl) stay outside.
+  // Compare & camera (or Compare scenarios on UI dashboards): secondary controls stay one click away.
   const compareCamera = makeEl('details', { class: 'tw-compare-camera', 'data-tw-compare-camera': 'true' });
   const compareBody = makeEl('div', { class: 'tw-compare-camera-body' });
-  compareBody.append(pinBtn, slotGroup, stressControl.el, camBar);
+  compareBody.append(pinBtn, slotGroup, stressControl.el, isDashboard ? dashTheaterBtn : camBar);
   compareCamera.append(
-    makeEl('summary', { class: 'chip tw-compare-camera-summary' }, 'Compare & camera'),
+    makeEl('summary', { class: 'chip tw-compare-camera-summary' }, isDashboard ? 'Compare scenarios' : 'Compare & camera'),
     compareBody,
   );
   commandDeck.append(compareCamera);
@@ -1401,8 +1960,113 @@ export function mountTwinWorkbench(root, spec) {
   }
   root.replaceChildren(section);
 
+  function paintDashboard() {
+    if (!currentState || disposed || !dashSurface) return;
+    const sections = typeof spec.buildSections === 'function'
+      ? spec.buildSections({
+        state: currentState,
+        selectedId,
+        stepIndex,
+        mode,
+        stress,
+        uid,
+        makeEl,
+        makeSvg,
+        pickNode,
+      })
+      : (currentState.sections ?? []);
+
+    const safeIdx = sections.length ? Math.max(0, Math.min(sections.length - 1, activeDashTab)) : 0;
+    activeDashTab = safeIdx;
+
+    const head = makeEl('header', { class: 'tw-dash-head' });
+    const titleWrap = makeEl('div', { class: 'tw-dash-title-wrap' });
+    titleWrap.append(
+      makeEl('span', { class: 'tw-dash-kicker' }, spec.dashKicker ?? 'Executive Reporting Workbench'),
+      makeEl('h3', { class: 'tw-dash-title' }, cadTitle),
+      makeEl('p', { class: 'tw-dash-sub' }, currentState.subtitle ?? cadSubtitle),
+    );
+    const provText = typeof spec.dashProvenance === 'function'
+      ? spec.dashProvenance({ state: currentState, stepIndex, mode, stress })
+      : (spec.dashProvenance ?? 'Synthetic · Read-only Fabric Lakehouse');
+    const metaWrap = makeEl('div', { class: 'tw-dash-meta' });
+    metaWrap.append(
+      makeEl('span', { class: 'tw-dash-period' }, currentState.stepLabel ?? steps[stepIndex]?.label ?? 'Current snapshot'),
+      makeEl('span', { class: 'tw-dash-provenance' }, provText),
+    );
+    head.append(titleWrap, metaWrap);
+
+    const tablist = makeEl('div', {
+      class: 'tw-dash-tabs',
+      role: 'tablist',
+      'aria-label': `${cadTitle} sections`,
+    });
+    sections.forEach((sec, idx) => {
+      const isAct = idx === safeIdx;
+      const tabBtn = makeEl('button', {
+        type: 'button',
+        role: 'tab',
+        class: `tw-dash-tab${isAct ? ' is-active' : ''}`,
+        id: `${uid}-tab-${idx}`,
+        'aria-controls': `${uid}-panel`,
+        'aria-selected': String(isAct),
+        tabindex: isAct ? '0' : '-1',
+        'data-dash-tab': String(idx),
+      }, sec.label);
+      bindEvent(tabBtn, 'click', event => {
+        event?.stopPropagation?.();
+        activeDashTab = idx;
+        paintDashboard();
+      });
+      tablist.append(tabBtn);
+    });
+
+    const activeSec = sections[safeIdx] ?? null;
+    const panel = makeEl('div', {
+      class: 'tw-dash-panel',
+      role: 'tabpanel',
+      id: `${uid}-panel`,
+      ...(sections.length ? { 'aria-labelledby': `${uid}-tab-${safeIdx}` } : {}),
+    });
+    if (activeSec) {
+      if (activeSec.summary) {
+        panel.append(makeEl('p', { class: 'tw-dash-takeaway' }, activeSec.summary));
+      }
+      if (activeSec.visual) {
+        if (String(activeSec.visual.tagName ?? '').toUpperCase() === 'SVG') {
+          const visWrap = makeEl('div', { class: 'tw-dash-visual-wrap' });
+          visWrap.append(activeSec.visual);
+          panel.append(visWrap);
+        } else {
+          panel.append(activeSec.visual);
+        }
+      }
+      if (activeSec.table) panel.append(activeSec.table);
+      if (activeSec.footnote) {
+        panel.append(makeEl('p', { class: 'tw-dash-foot' }, activeSec.footnote));
+      }
+    }
+
+    // Bind direct click handlers on [data-node-id] descendants so non-bubbling test harnesses match real DOM.
+    const walkNodes = node => {
+      if (!node || typeof node !== 'object') return;
+      const nid = node.getAttribute?.('data-node-id');
+      if (nid) {
+        bindEvent(node, 'click', event => {
+          event?.stopPropagation?.();
+          pickNode(nid);
+        });
+      }
+      for (const ch of node.children ?? node.childNodes ?? []) walkNodes(ch);
+    };
+    walkNodes(panel);
+
+    dashSurface.replaceChildren(head, tablist, panel);
+    applySvgScaleFloor(dashSurface);
+  }
+
   function paintSvg() {
-    if (!currentState || disposed) return;
+    if (!currentState || disposed || isDashboard || !svg) return;
     if (typeof spec.renderCustomStage === 'function') {
       const handled = spec.renderCustomStage({
         makeSvg,
@@ -1446,7 +2110,7 @@ export function mountTwinWorkbench(root, spec) {
 
     slider.value = String(stepIndex);
     stepReadout.textContent = currentState.stepLabel ?? step.label;
-    sheetMeta.textContent = currentState.subtitle ?? cadSubtitle;
+    if (sheetMeta) sheetMeta.textContent = currentState.subtitle ?? cadSubtitle;
 
     const kpisToShow = [...(currentState.kpis ?? [])];
     if (stress !== 0) {
@@ -1524,7 +2188,8 @@ export function mountTwinWorkbench(root, spec) {
       spatialActions.refresh();
     }
 
-    paintSvg();
+    if (isDashboard) paintDashboard();
+    else paintSvg();
     if (typeof spec.renderCompanion === 'function') {
       spec.renderCompanion({
         host: companionHost,
@@ -1547,7 +2212,7 @@ export function mountTwinWorkbench(root, spec) {
     }
   }
 
-  rig.onChange(() => paintSvg());
+  rig?.onChange(() => paintSvg());
 
   function stopPlay() {
     if (timer !== null) {
@@ -1628,7 +2293,7 @@ export function mountTwinWorkbench(root, spec) {
   }
 
   let resizeObs = null;
-  if (typeof globalThis.ResizeObserver === 'function') {
+  if (!isDashboard && svg && typeof globalThis.ResizeObserver === 'function') {
     let lastW = 0;
     resizeObs = new globalThis.ResizeObserver(entries => {
       const w = entries?.[0]?.contentRect?.width ?? 0;
@@ -1647,7 +2312,7 @@ export function mountTwinWorkbench(root, spec) {
     for (const [type, handler] of streamHandlers) globalThis.document?.removeEventListener?.(type, handler);
     spec.onDispose?.();
     resizeObs?.disconnect?.();
-    rig.dispose();
+    rig?.dispose();
   }
   dispose.dispose = dispose;
   dispose.onFrame = onFrame;

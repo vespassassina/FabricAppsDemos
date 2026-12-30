@@ -1,4 +1,4 @@
-import { catalogue } from './catalogue.mjs';
+import { catalogue, DASHBOARD_IDS } from './catalogue.mjs';
 import {
   TOUR_STORAGE_KEY,
   buildMcpJsonConfig,
@@ -46,10 +46,11 @@ if (standalone) $('.brand').href = galleryUrl;
 const framed = (() => { try { return window.top !== window; } catch { return true; } })();
 const financeOn = document.documentElement.dataset.finance === 'on';
 const lakeOn = document.documentElement.dataset.lakes === 'on';
-// Inside Microsoft Fabric's sandboxed iframe, a connected gallery renders all 22 experiences in-frame
-// (#/<slug>/explore) so embedded postMessage auth stays on this item's origin; top-level uses child URLs.
-const bases = !standalone && !(framed && lakeOn) && launch.urls && typeof launch.urls === 'object' ?
+// Connected galleries (lakeOn) bind all 22 experiences directly, so both top-level and framed views
+// navigate in-app (#/<slug>/explore) with zero cross-origin reload; unconnected directories use child URLs.
+const standaloneUrls = !standalone && launch.urls && typeof launch.urls === 'object' ?
   Object.fromEntries(catalogue.map(entry => [entry.id, hosted(launch.urls[entry.id])])) : undefined;
+const bases = !standalone && !lakeOn && launch.urls && typeof launch.urls === 'object' ? standaloneUrls : undefined;
 const outside = framed ? ' target="_blank" rel="noopener noreferrer"' : '';
 if (framed && standalone) {
   $('.brand').target = '_blank';
@@ -108,8 +109,10 @@ function chip(choice, remove = false) {
   </button>`;
 }
 
+const DASHBOARD_SET = new Set(DASHBOARD_IDS);
+
 function modalityBadges(entry) {
-  const badges = ['3D view'];
+  const badges = [DASHBOARD_SET.has(entry.id) ? 'Dashboard' : '3D view'];
   if (['04', '08', '09', '16', '18', '20', '22'].includes(entry.id)) badges.push('Live telemetry');
   else if (entry.rehearsal) badges.push('Rehearsal');
   else if (entry.id === '05') badges.push('Corridor ledger');
@@ -118,19 +121,20 @@ function modalityBadges(entry) {
   return `<div class="card-modalities" aria-hidden="true">${badges.map(b => `<b>${b}</b>`).join('')}</div>`;
 }
 
-function panorama(entry, mode = 'photo') {
+function panorama(entry, mode = 'photo', priority = false) {
   if (mode === 'blueprint') {
     return `<div class="photo is-blueprint">${art(entry, { mode: 'thumb' })}<span>${entry.id}</span>${modalityBadges(entry)}</div>`;
   }
-  return `<div class="photo"><img src="./photos/${entry.id}.webp" alt="" loading="lazy"><span>${entry.id}</span>${modalityBadges(entry)}</div>`;
+  const loadingAttrs = priority ? 'fetchpriority="high"' : 'loading="lazy" fetchpriority="low"';
+  return `<div class="photo"><img src="./photos/${entry.id}.webp" alt="" width="1024" height="302" decoding="async" ${loadingAttrs}><span>${entry.id}</span>${modalityBadges(entry)}</div>`;
 }
 
-function card(entry) {
+function card(entry, index = 0) {
   const tags = choices.filter(choice => labels(entry, choice.key).includes(choice.value));
   const primary = choice => choice.key === 'industry' || choice.key === 'persona';
   const [reportLabel] = pageNames[entry.id];
   return `<article data-id="${entry.id}" aria-labelledby="title-${entry.id}">
-    ${panorama(entry, homeVisualMode)}
+    ${panorama(entry, homeVisualMode, index < 3)}
     <div class="card-body">
       <h3 id="title-${entry.id}">${entry.title}</h3>
       <p>${entry.question}</p>
@@ -247,7 +251,8 @@ function home() {
     <summary class="chip home-filter-summary" data-home-filter-summary>Filter (${catalogue.length})</summary>
     <div class="home-filter-body">
       <div class="os-telemetry-bar" aria-label="Workspace architecture summary">
-        <span><strong>22</strong> Interactive 3D Twins</span>
+        <span><strong>11</strong> Executive Dashboards</span>
+        <span><strong>11</strong> 3D Spatial Twins</span>
         <span><strong>7</strong> Live Eventstreams</span>
         <span><strong>22</strong> Semantic Models &amp; SQL</span>
         <span><strong>14</strong> V2 Ontologies</span>
@@ -370,6 +375,13 @@ function scenarioWriter(entry, view) {
   };
 }
 
+const safeImport = spec => import(spec).then(mod => ({ ok: true, mod }), err => ({ ok: false, err }));
+const unwrapImport = async pending => {
+  const res = await pending;
+  if (!res.ok) throw res.err;
+  return res.mod;
+};
+
 // Report and Detail pages. Fabric builds read the existing models only and never fall back to samples.
 // The local edition imports the packaged sample scenarios and says so on the page.
 async function industryPage(entry, view, areaOverride) {
@@ -380,18 +392,22 @@ async function industryPage(entry, view, areaOverride) {
   if (!area.isConnected) main.append(area);
   try {
     const fabric = lakeOn || (financeOn && entry.id === '01');
+    const bindingsModPromise = lakeOn ? safeImport('./bindings.mjs') : null;
+    const dataModPromise = fabric ? safeImport('./briefing.mjs') : safeImport('./industry-data.mjs');
+    const industryModPromise = safeImport('./industry.mjs');
     let reportUrl;
-    if (lakeOn) {
-      const { bindings, workspace } = await import('./bindings.mjs');
+    if (bindingsModPromise) {
+      const { bindings, workspace } = await unwrapImport(bindingsModPromise);
       const repId = bindings?.[entry.id]?.report;
       if (workspace && repId) reportUrl = `https://app.fabric.microsoft.com/groups/${workspace}/reports/${repId}`;
     }
-    const model = fabric ? await (await import('./briefing.mjs')).readIndustry(entry.id, view)
-      : await (await import('./industry-data.mjs')).localIndustry(entry.id);
+    const dataMod = await unwrapImport(dataModPromise);
+    const model = fabric ? await dataMod.readIndustry(entry.id, view)
+      : await dataMod.localIndustry(entry.id);
     if (!area.isConnected) return model.dispose?.();
     if (reportUrl) model.reportUrl = reportUrl;
     industryModel = model;
-    const { mountBoard, mountIndustry } = await import('./industry.mjs');
+    const { mountBoard, mountIndustry } = await unwrapImport(industryModPromise);
     if (!area.isConnected) return;
     const stepperHtml = renderStepperRail(catalogue, entry, view, { standalone });
     if (view === 'board') {
@@ -510,6 +526,12 @@ async function showData(entry, panel) {
   let notice;
   let externalReplayHost = null;
   try {
+    const twinModPromise = !connectedStreamingTwin ? safeImport('./system-twins.mjs') : null;
+    const rehearsalModPromise = entry.rehearsal ? safeImport('./rehearsal.mjs') : null;
+    const ontologyModsPromise = !entry.rehearsal && entry.ontology
+      ? Promise.all([safeImport('./studio.mjs'), safeImport('./ontology-graph.mjs')])
+      : null;
+    const wbModPromise = safeImport('./workflow-workbench.mjs');
     let facts;
     if (connected) {
       const {readLake} = await import('./briefing.mjs');
@@ -525,7 +547,7 @@ async function showData(entry, panel) {
     if (!content.isConnected) return;
     phase = 'render';
     if (!connectedStreamingTwin) {
-      const {mountSystemTwin} = await import('./system-twins.mjs');
+      const {mountSystemTwin} = await unwrapImport(twinModPromise);
       if (!content.isConnected) return;
       const replayOn = !lakeOn && isStreamingExperience(entry.id);
       const exploreLink = routeView === 'explore';
@@ -559,12 +581,13 @@ async function showData(entry, panel) {
     }
     let ogSection = null;
     if (entry.rehearsal) {
-      const {mountRehearsal} = await import('./rehearsal.mjs');
+      const {mountRehearsal} = await unwrapImport(rehearsalModPromise);
       if (content.isConnected) mountRehearsal(content,entry.id,facts,connected);
     } else if (entry.ontology && panel.isConnected) {
       // The ontology graph now lives only in the workbench technical drawer.
-      const {relationships} = await import('./studio.mjs');
-      const {mountOntologyGraph} = await import('./ontology-graph.mjs');
+      const [studioRes, ogRes] = await ontologyModsPromise;
+      const {relationships} = await unwrapImport(studioRes);
+      const {mountOntologyGraph} = await unwrapImport(ogRes);
       const ogHost = document.createElement('div');
       mountOntologyGraph(ogHost, {entry, facts, relGroups: relationships(entry.id, facts), connected});
       ogSection = ogHost.querySelector('section.og-section');
@@ -577,7 +600,7 @@ async function showData(entry, panel) {
       attachPlayground(pgHost, entry, { collapsible: true, facts });
     }
     if (panel.isConnected) {
-      const {mountWorkflowWorkbench} = await import('./workflow-workbench.mjs');
+      const {mountWorkflowWorkbench} = await unwrapImport(wbModPromise);
       if (panel.isConnected) {
         const wb = mountWorkflowWorkbench(panel, {
           entry,
@@ -658,7 +681,7 @@ function experience(entry, rawView) {
   </nav>${renderTourBar()}<p class="notice deeplink-status" role="status" aria-live="polite" data-deeplink-status hidden></p>${industry ? '' : view === 'explore' ? `
   <div class="cover cover-compact">${renderExperienceHero(entry, 'explore', { reportLabel: report, detailLabel: detail, includeSurfaces: false, stepperHtml })}</div>` : `
   <div class="cover">
-    ${panorama(entry, 'photo')}
+    ${panorama(entry, 'photo', true)}
     <div><h1>${entry.title}</h1><p>${entry.question}</p>
     <small>${entry.industry} · ${entry.persona}</small></div>
   </div>${stepperHtml}`}`;
@@ -727,6 +750,15 @@ function experience(entry, rawView) {
         pbi.rel = 'noopener noreferrer';
         pbi.textContent = `Open ${entry.id} Power BI Report ↗`;
         fields[0].append(document.createElement('br'), pbi);
+      }
+      if (standaloneUrls?.[entry.id]) {
+        const childLink = document.createElement('a');
+        childLink.dataset.openStandalone = entry.id;
+        childLink.href = `${standaloneUrls[entry.id]}#/${entry.slug}/${view}`;
+        childLink.target = '_blank';
+        childLink.rel = 'noopener noreferrer';
+        childLink.textContent = `Open ${entry.id} standalone app ↗`;
+        fields[0].append(document.createElement('br'), childLink);
       }
       fields[1].textContent = desc.analyst;
       syncDtBadge(1, desc.analyst);
@@ -1172,3 +1204,43 @@ window.onpopstate = event => {
 };
 startVisit();
 render();
+
+if (
+  'serviceWorker' in navigator
+  && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+) {
+  const warmIdleAssets = worker => {
+    if (!worker) return;
+    const loadedStatic = (performance.getEntriesByType?.('resource') ?? [])
+      .map(entry => entry.name)
+      .filter(href => typeof href === 'string' && href.startsWith(location.origin) && /\.(?:mjs|css|webp|svg)$/.test(href));
+    const demoModules = bases ? [] : [
+      './system-twins.mjs',
+      './workflow-workbench.mjs',
+      './industry.mjs',
+      './rehearsal.mjs',
+      './studio.mjs',
+      './ontology-graph.mjs',
+      ...(financeOn ? ['./briefing.mjs'] : []),
+    ];
+    const coverPhotos = standalone
+      ? [`./photos/${standalone}.webp`]
+      : catalogue.map(item => `./photos/${item.id}.webp`);
+    const urls = [...new Set(['./favicon.svg', ...loadedStatic, ...demoModules, ...coverPhotos])];
+    worker.postMessage({ type: 'WARM_STATIC', urls });
+  };
+  const schedule = typeof requestIdleCallback === 'function'
+    ? fn => requestIdleCallback(fn, { timeout: 2500 })
+    : fn => setTimeout(fn, 900);
+  schedule(() => {
+    navigator.serviceWorker.register('./sw.mjs').then(reg => {
+      const worker = reg.active || reg.waiting || reg.installing;
+      if (reg.active) warmIdleAssets(reg.active);
+      else worker?.addEventListener?.('statechange', () => {
+        if (worker.state === 'activated') warmIdleAssets(worker);
+      });
+    }).catch(() => {
+      // Ignore environments where Service Workers are disabled or intercepted.
+    });
+  });
+}

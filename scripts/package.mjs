@@ -1,12 +1,14 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { galleryAssets } from './assets.mjs';
 
 // Stage a new project, never a previous operator's workspace binding or local files.
 const assets = galleryAssets();
+const finance = process.argv.includes('--finance');
 const lakes = process.argv.includes('--lakes');
-if (lakes && !process.argv.includes('--finance')) throw Error('Use --lakes with --finance for the Fabric SDK.');
+const bundle = finance || process.argv.includes('--bundle');
+if (lakes && !finance) throw Error('Use --lakes with --finance for the Fabric SDK.');
 const config = readFileSync(new URL('../rayfin/rayfin.yml', import.meta.url));
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 mkdirSync(dist, { recursive: true });
@@ -87,5 +89,95 @@ async function stageFinance() {
     `Third-party software bundled into briefing.mjs\n${rule}${sections.join(rule)}\n`, { flag: 'wx' });
 }
 
-if (process.argv.includes('--finance')) await stageFinance();
+async function bundleSite() {
+  const base = fileURLToPath(new URL('../', import.meta.url));
+  const siteDir = join(root, 'site');
+  const { build, transform } = await import('esbuild');
+  const cssOrder = ['tokens.css', 'gallery.css', 'rehearsal.css', 'studio.css', 'industry.css'];
+  const combinedCss = cssOrder.map(file => readFileSync(join(base, 'src', file), 'utf8')).join('\n');
+  const minCss = await transform(combinedCss, {
+    loader: 'css',
+    minify: true,
+    target: ['chrome120', 'edge120', 'firefox120', 'safari17.4'],
+  });
+  writeFileSync(join(siteDir, 'app.bundle.css'), minCss.code, { flag: 'wx' });
+
+  const htmlFile = join(siteDir, 'index.html');
+  const rawHtml = readFileSync(htmlFile, 'utf8');
+  const updatedHtml = rawHtml
+    .replace(
+      /(?:\s*<link\s+rel="stylesheet"\s+href="\.\/(?:tokens|gallery|rehearsal|studio|industry)\.css">)+/,
+      '\n  <link rel="stylesheet" href="./app.bundle.css">',
+    )
+    .replace(
+      '<script type="module" src="./app.mjs"></script>',
+      '<script type="module" src="./app.bundle.mjs"></script>',
+    );
+  writeFileSync(htmlFile, updatedHtml);
+
+  const built = await build({
+    absWorkingDir: base,
+    entryPoints: [
+      { in: 'src/app.mjs', out: 'app.bundle' },
+      { in: 'src/system-twins.mjs', out: 'system-twins' },
+      { in: 'src/workflow-workbench.mjs', out: 'workflow-workbench' },
+      { in: 'src/studio.mjs', out: 'studio' },
+      { in: 'src/ontology-graph.mjs', out: 'ontology-graph' },
+      { in: 'src/rehearsal.mjs', out: 'rehearsal' },
+      { in: 'src/industry.mjs', out: 'industry' },
+      ...(lakes ? [] : [
+        { in: 'src/sample-data.mjs', out: 'sample-data' },
+        { in: 'src/workforce.mjs', out: 'workforce' },
+        { in: 'src/industry-data.mjs', out: 'industry-data' },
+        { in: 'src/decision-sample.mjs', out: 'decision-sample' },
+      ]),
+    ],
+    outdir: siteDir,
+    entryNames: '[name]',
+    chunkNames: 'chunk-[hash]',
+    outExtension: { '.js': '.mjs' },
+    bundle: true,
+    splitting: true,
+    minify: true,
+    metafile: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    external: [
+      './launch.mjs',
+      './bindings.mjs',
+      './briefing.mjs',
+      ...(lakes ? [
+        './sample-data.mjs',
+        './workforce.mjs',
+        './industry-data.mjs',
+        './decision-sample.mjs',
+      ] : []),
+    ],
+    logLevel: 'silent',
+  });
+
+  const swFile = join(siteDir, 'sw.mjs');
+  const bundledSw = readFileSync(swFile, 'utf8').replace(
+    /const PRECACHE_URLS\s*=\s*\[[\s\S]*?\];/,
+    "const PRECACHE_URLS = ['./app.bundle.css', './favicon.svg', './app.bundle.mjs'];",
+  );
+  const minSw = await transform(bundledSw, { loader: 'js', minify: true, target: 'es2022' });
+  writeFileSync(swFile, minSw.code);
+
+  const keepAssets = new Set([
+    'app.bundle.css',
+    'launch.mjs',
+    'sw.mjs',
+    ...Object.keys(built.metafile.outputs).map(p => basename(p)),
+  ]);
+  for (const name of readdirSync(siteDir)) {
+    if ((name.endsWith('.css') || name.endsWith('.mjs')) && !keepAssets.has(name)) {
+      rmSync(join(siteDir, name));
+    }
+  }
+}
+
+if (bundle) await bundleSite();
+if (finance) await stageFinance();
 console.log(root);

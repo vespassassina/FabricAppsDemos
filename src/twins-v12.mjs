@@ -1,8 +1,8 @@
-// D71 3D trimetric CAD spatial twins for 19 Catastrophe Reinsurance Tower and 20 Airport Gate Turnaround.
+// D71/D92: 19 Catastrophe Reinsurance Tower (Strada UI dashboard) and 20 Airport Gate Turnaround (3D spatial twin).
 // Built on mountTwinWorkbench: token-pure, zero raw colours, zero operational writeback.
 // Desk levers are session-only rehearsal state held in the mount closure; they never leave the page.
 
-import { mountTwinWorkbench } from './twin-stage.mjs';
+import { mountTwinWorkbench, renderDashBarsSvg, renderDashColumnsSvg, renderDashTable } from './twin-stage.mjs';
 import {
   AIRCRAFT_TYPES,
   AVIATION_SEED,
@@ -73,7 +73,10 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '19',
-    cadTitle: 'CAT XL TREATY TOWER & ISOBARIC PERIL FOOTPRINT CUTAWAY',
+    surfaceMode: 'dashboard',
+    dashKicker: 'REINSURANCE TREATY · CAT XL LAYER STACK & HOURS CLAUSE BOARD',
+    dashProvenance: ({ state }) => `CAT-XL-2026 · ${state.stepLabel} · Zero Writeback`,
+    cadTitle: 'CAT XL TREATY LAYER STACK, HOURS CLAUSE & UNKNOWN SURGE GATE',
     cadSubtitle: 'Hours Clause · Inuring Quota Share · Aggregate & Reinstatement · Unknown Surge Veil',
     taxonomyLabel: 'Treaty & Peril Ontology',
     sliderLabel: 'Treaty year 2026 (single event window)',
@@ -83,7 +86,6 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
       ['warn', 'Aggregate limit exhausted'],
       ['muted', 'Unknown (unmodelled surge or unverified geocodes)'],
     ],
-    rigConfig: { originX: 168, datumY: 320, sy: 0.23, dx: -52, dy: -28, pivot: [270, 48, 80] },
     steps: [{ label: 'WS-EIRA windstorm · Jan 2026' }],
     signal: options.signal,
     evaluate({ stress = 0 }) {
@@ -161,53 +163,172 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
         ],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
-
-      // Peril footprint plinth: four coastal wind-field zones over four flood-basin zones.
-      CRESTA_ZONES.forEach((z, i) => {
-        const col = i % 4;
-        const row = i < 4 ? 0 : 1;
-        const unverified = z.zoneId === 'CZ-03' || z.zoneId === 'CZ-04';
-        painter.box(10 + col * 64, 0.2 + row * 0.95, 0, 56, 0.8, row ? 4 : 7, {
-          tone: unverified ? 'muted' : row ? 'neutral' : 'action',
-          hatched: unverified,
-          nodeId: z.zoneId === 'CZ-03' ? 'CZ-03' : undefined,
-          selected: selectedId === z.zoneId,
-          noShadow: true,
-        });
-      });
-      painter.badge([66, 0.6, 9], 'CZ-03', 'Unknown', { tone: 'muted', nodeId: 'CZ-03', selected: selectedId === 'CZ-03', lift: 18 });
-      painter.pipe([[262, 0.9, 12], [330, 1.2, 40]], { tone: 'action', dashed: true });
-
-      // Treaty tower: retention base then four equal-height layer slabs; slab fill is the ceded share.
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
       const t = state.tower;
-      const retSel = selectedId === 'RET';
-      painter.box(330, 0.55, 0, 150, 1.3, 14, { tone: 'neutral', nodeId: 'RET', selected: retSel });
-      painter.badge([405, 1.2, 14], 'RET', `${t.occurrences.length} occ`, { tone: 'neutral', nodeId: 'RET', selected: retSel, lift: 12 });
-      t.layers.forEach((l, i) => {
-        const base = 18 + i * 26;
-        const sel = selectedId === l.id;
-        const unknown = l.status === 'Unknown';
-        painter.box(330, 0.55, base, 150, 1.3, 22, {
+      const stackBars = [
+        ...[...t.layers].reverse().map(l => ({
+          id: l.id,
+          label: `${l.id} (${l.limitEurM} xs ${l.attachmentEurM} EUR m)`,
+          value: l.status === 'Unknown' ? l.limitEurM * 0.35 : l.cededEurM,
+          text: l.status === 'Unknown' ? `Unknown · ${l.headroomNetEurM} EUR m headroom` : `${l.cededEurM.toFixed(2)} / ${l.limitEurM} EUR m (${l.status})`,
           tone: LAYER_TONE[l.status],
-          hatched: unknown,
-          nodeId: l.id,
-          selected: sel,
-        });
-        const share = l.limitEurM ? Math.min(1, l.cededEurM / l.limitEurM) : 0;
-        if (share > 0) {
-          painter.box(340, 0.7, base, 130, 1.0, Math.max(2, Math.round(22 * share)), { tone: 'action', nodeId: l.id, noShadow: true });
-        }
-        const usedShare = l.limitEurM ? Math.min(1, l.reinstatementUsedEurM / l.limitEurM) : 0;
-        painter.box(488, 0.7, base, 12, 1.0, Math.max(1, Math.round(22 * usedShare)), { tone: 'warn', nodeId: l.id, noShadow: true });
-        painter.badge([480 + (i % 2) * 28, 1.2, base + 22], l.id, l.status === 'Unknown' ? 'Unknown' : `${l.cededEurM.toFixed(0)} EUR m`, {
+          suppressed: l.status === 'Unknown',
+        })),
+        {
+          id: 'RET',
+          label: 'RET · Net Retention (50 EUR m)',
+          value: 50 * t.occurrences.length,
+          text: `${t.occurrences.length} occ × 50 EUR m retention`,
+          tone: 'neutral',
+        },
+        {
+          id: 'CZ-03',
+          label: 'CZ-03 · Storm Surge Notice',
+          value: 0,
+          text: 'Unknown (unmodelled surge)',
+          tone: 'muted',
+          suppressed: true,
+        },
+      ];
+
+      const layerRows = [
+        ...t.layers.map(l => ({
+          id: l.id,
           tone: LAYER_TONE[l.status],
-          nodeId: l.id,
-          selected: sel,
-          lift: 10 + i * 4,
-        });
+          cells: [
+            l.id,
+            `${l.limitEurM} xs ${l.attachmentEurM} EUR m`,
+            l.status === 'Unknown' ? 'Unknown' : `${l.cededEurM.toFixed(2)} EUR m`,
+            `${l.reinstatementPremEurM.toFixed(2)} EUR m`,
+            `${l.aggregateLeftEurM} EUR m`,
+            { pill: l.status, tone: LAYER_TONE[l.status] },
+          ],
+        })),
+        {
+          id: 'RET',
+          tone: 'neutral',
+          cells: ['RET (Retention)', '50 EUR m / occ', `${t.occurrences.length} occ`, '0.00 EUR m', '—', { pill: `${clauseH}h clause`, tone: 'neutral' }],
+        },
+        {
+          id: 'CZ-03',
+          tone: 'muted',
+          cells: ['CZ-03 Surge (LN-S3)', 'Unmodelled peril', 'Unknown', 'Withheld', 'Blocks net sign-off', { pill: 'Unknown', tone: 'muted' }],
+        },
+      ];
+
+      const occCols = t.occurrences.map(o => ({
+        id: 'RET',
+        label: `OCC-${o.seq} (${o.windowStartUtc.slice(5, 16)}Z)`,
+        value: o.netSubjectEurM,
+        text: `${o.netSubjectEurM.toFixed(1)} EUR m net`,
+        tone: o.provisional ? 'muted' : 'action',
+        suppressed: Boolean(o.provisional),
+      }));
+
+      const occRows = t.occurrences.map(o => ({
+        id: 'RET',
+        tone: o.provisional ? 'muted' : 'action',
+        cells: [
+          `OCC-${o.seq}`,
+          `${o.windowStartUtc.slice(0, 16)}Z`,
+          `${clauseH} h half-open`,
+          `${o.gulEurM.toFixed(1)} EUR m`,
+          `${o.netSubjectEurM.toFixed(1)} EUR m`,
+          { pill: o.provisional ? 'Provisional' : 'Settled window', tone: o.provisional ? 'muted' : 'action' },
+        ],
+      }));
+
+      const zoneBars = CRESTA_ZONES.map(z => {
+        const unv = z.zoneId === 'CZ-03' || z.zoneId === 'CZ-04';
+        return {
+          id: z.zoneId === 'CZ-03' ? 'CZ-03' : null,
+          label: `${z.zoneId} · ${z.name ?? z.peril ?? 'CRESTA'}`,
+          value: z.sumInsuredEurM ?? 80,
+          text: unv ? 'Unverified geocodes / Unknown surge' : `${z.sumInsuredEurM ?? 80} EUR m verified`,
+          tone: unv ? 'muted' : 'action',
+          suppressed: unv,
+        };
       });
+
+      const zoneRows = [
+        { id: 'CZ-03', tone: 'muted', cells: ['CZ-03 Storm surge (LN-S3)', 'Unmodelled coastal surge', 'Unknown (never 0 EUR m)', { pill: 'Blocks L4 sign-off', tone: 'muted' }] },
+        { id: 'CZ-03', tone: 'warn', cells: ['CZ-03 / CZ-04 Geocodes', `${zones.unverified.count} unverified risks`, `${zones.unverified.sumInsuredEurM} EUR m sum insured`, { pill: 'Audit hold', tone: 'warn' }] },
+        { id: 'L4', tone: LAYER_TONE[t.layers[3].status], cells: ['Layer 4 posture', `${t.layers[3].limitEurM} xs ${t.layers[3].attachmentEurM} EUR m`, `${t.layers[3].headroomNetEurM ?? 0} EUR m net headroom`, { pill: t.layers[3].status, tone: LAYER_TONE[t.layers[3].status] }] },
+      ];
+
+      return [
+        {
+          label: 'Treaty Layer Stack',
+          summary: `Under the ${clauseH} h hours clause (${t.occurrences.length} occurrence${t.occurrences.length === 1 ? '' : 's'}), total ceded recovery is ${t.totalCededEurM.toFixed(2)} EUR m less ${t.reinstatementPremEurM.toFixed(2)} EUR m reinstatement premium (${t.netBenefitEurM.toFixed(2)} EUR m net benefit).`,
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: `CAT-XL-2026 TREATY TOWER EROSION & ATTACHMENT STACK (${clauseH}H CLAUSE)`,
+            subtitle: 'Ordered top-down L4 → L1 → Retention; hatched bars denote Unknown unmodelled surge exposure',
+            items: stackBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'CAT XL treaty layer attachment, recovery, reinstatement, and aggregate remaining',
+            columns: [
+              { label: 'Layer / Node' },
+              { label: 'Structure' },
+              { label: 'Ceded recovery', numeric: true },
+              { label: 'Reinstatement prem.', numeric: true },
+              { label: 'Aggregate left', numeric: true },
+              { label: 'Status' },
+            ],
+            rows: layerRows,
+            selectedId,
+          }),
+          footnote: 'Inuring 30% quota share applies prior to excess-of-loss retention; unmodelled CZ-03 storm surge keeps Layer 4 Unknown rather than 0 EUR m.',
+        },
+        {
+          label: 'Occurrences & Clause',
+          summary: 'Switching between the 168 h and 72 h hours clause tests whether multi-wave windstorm losses aggregate into one retention or split across two.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: `NET SUBJECT LOSS BY OCCURRENCE WINDOW (${clauseH}H CLAUSE)`,
+            subtitle: 'Net of QS-30 inuring quota share · each occurrence faces a fresh 50 EUR m retention',
+            items: occCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Occurrence window aggregation under selected hours clause',
+            columns: [
+              { label: 'Occurrence' },
+              { label: 'Window start (UTC)' },
+              { label: 'Clause rule' },
+              { label: 'Gross loss', numeric: true },
+              { label: 'Net subject', numeric: true },
+              { label: 'State' },
+            ],
+            rows: occRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'CRESTA & Unknown Gate',
+          summary: 'CRESTA zone bordereau completeness and unmodelled storm-surge sign-off gate.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'CRESTA ZONE EXPOSURE & GEOCODE VERIFICATION (EUR M)',
+            subtitle: 'Hatched zones carry unverified geocodes or unmodelled coastal storm surge',
+            items: zoneBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Unmodelled peril and unverified geocode governance gate',
+            columns: [
+              { label: 'Exposure item' },
+              { label: 'Condition' },
+              { label: 'Measured impact' },
+              { label: 'Gate' },
+            ],
+            rows: zoneRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion({ host, makeEl, makeSvg, state, selectedId, pickNode, requestRender }) {
       const t = state.tower;

@@ -345,9 +345,10 @@ test('D71.7: 3D twins 19 and 20 mount with companion desks and expose the signat
     const host19 = new FakeNode('div');
     body.appendChild(host19);
     const dispose19 = mountSystemTwin(host19, '19', recordsFor('19'));
-    assert.equal(host19.findAll(n => n.tagName === 'SVG' && n.classList.contains('tw-svg')).length, 1);
+    assert.equal(host19.findAll(n => n.attributes['data-tw-dashboard'] === 'true').length, 1);
+    assert.equal(host19.findAll(n => n.tagName === 'SVG' && n.classList.contains('tw-dash-svg')).length, 1);
     assert.equal(host19.findAll(n => n.attributes['data-reins-desk'] === 'tower').length, 1);
-    assert.equal(host19.findAll(n => n.attributes['data-shader-mode']).length, 3);
+    assert.equal(host19.findAll(n => n.attributes['data-shader-mode']).length, 0);
     assert.match(text(host19), /Unknown/);
     assert.doesNotMatch(text(host19), /Exhausted/);
     const to72 = host19.findAll(n => n.attributes['data-reins-clause'] === '72')[0];

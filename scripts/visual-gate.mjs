@@ -6,7 +6,7 @@ import { get as httpGet } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catalogue } from '../src/catalogue.mjs';
+import { catalogue, DASHBOARD_IDS } from '../src/catalogue.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const EDGE_CANDIDATES = [
@@ -297,7 +297,7 @@ async function main() {
           }
 
           // Primary visual above the fold
-          const primary = document.querySelector('#cards, .tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .ip-board-kpis, .st-chart, .gd-body');
+          const primary = document.querySelector('#cards, .tw-dash-surface, .tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .ip-board-kpis, .st-chart, .gd-body');
           if (primary) {
             const pr = primary.getBoundingClientRect();
             if (pr.top > window.innerHeight * 0.9) {
@@ -391,8 +391,34 @@ async function main() {
       await inspectCurrent('1440x900-dark', 1440, 900);
     }
 
-    // Real pointer click check on an unselected 3D pin chip in #/executive/explore (D58.1 live browser verification)
+    // Real pointer click check on #/executive/explore Strada UI dashboard tab + row AND #/investigator/explore 3D pin chip
     await navigateHash('#/executive/explore', 'dark');
+    const dashTabTarget = await evalPage(`
+      (() => {
+        const btn = document.querySelector('[data-tw-dashboard="true"] [role="tab"][aria-selected="false"]');
+        if (!btn) return null;
+        const r = btn.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, idx: btn.dataset.dashTab };
+      })()
+    `);
+    if (!dashTabTarget) {
+      findings.push({ route: '#/executive/explore @ 1440x900-dark', code: 'missing-dash-tab', detail: 'No unselected Strada dashboard tab found' });
+    } else {
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: dashTabTarget.x, y: dashTabTarget.y, button: 'left', clickCount: 1 });
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: dashTabTarget.x, y: dashTabTarget.y, button: 'left', clickCount: 1 });
+      await sleep(80);
+      const tabSelectedOk = await evalPage(`
+        (() => {
+          const btn = document.querySelector('[data-tw-dashboard="true"] [role="tab"][data-dash-tab="' + ${JSON.stringify(dashTabTarget.idx)} + '"]');
+          return btn?.getAttribute('aria-selected') === 'true' && !document.querySelector('svg.tw-svg');
+        })()
+      `);
+      if (!tabSelectedOk) {
+        findings.push({ route: '#/executive/explore @ click', code: 'dash-tab-click-failed', detail: `Tab ${dashTabTarget.idx} did not select` });
+      }
+    }
+
+    await navigateHash('#/investigator/explore', 'dark');
     const pinTarget = await evalPage(`
       (() => {
         const btn = document.querySelector('button.tw-pin-chip[data-node-id][aria-pressed="false"]')
@@ -403,7 +429,7 @@ async function main() {
       })()
     `);
     if (!pinTarget) {
-      findings.push({ route: '#/executive/explore @ 1440x900-dark', code: 'missing-pin', detail: 'No button.tw-pin-chip[data-node-id] found' });
+      findings.push({ route: '#/investigator/explore @ 1440x900-dark', code: 'missing-pin', detail: 'No button.tw-pin-chip[data-node-id] found' });
     } else {
       await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pinTarget.x, y: pinTarget.y, button: 'left', clickCount: 1 });
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pinTarget.x, y: pinTarget.y, button: 'left', clickCount: 1 });
@@ -415,7 +441,7 @@ async function main() {
         })()
       `);
       if (!pressedOk) {
-        findings.push({ route: '#/executive/explore @ click', code: 'pin-click-failed', detail: `Pin ${pinTarget.nodeId} did not become aria-pressed=true` });
+        findings.push({ route: '#/investigator/explore @ click', code: 'pin-click-failed', detail: `Pin ${pinTarget.nodeId} did not become aria-pressed=true` });
       }
     }
 
@@ -994,6 +1020,7 @@ async function main() {
 
       for (const entry of catalogue) {
         const hash = `#/${entry.slug}/explore`;
+        const expectDash = DASHBOARD_IDS.includes(entry.id);
         await navigateHash(hash, vtheme);
         const expD89 = await evalPage(`
           (() => {
@@ -1009,19 +1036,25 @@ async function main() {
             const observe = document.querySelector('[data-wf-stage-panel="observe"]') || document.querySelector('#main');
             const twinHost = observe.querySelector('.tw-root, .pl, .cf-root, .bt') || observe;
             const exec = observe.querySelector('[data-tw-exec-summary="true"]');
-            const stage = observe.querySelector('.tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage');
+            const stage = observe.querySelector('.tw-dash-surface, .tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage');
             const comp = observe.querySelector('[data-tw-companion="true"]');
             const sr = stage ? stage.getBoundingClientRect() : null;
             const cr = comp ? comp.getBoundingClientRect() : null;
             const companionSideBySide = Boolean(sr && cr && cr.width > 0 && cr.left >= sr.right - 4);
             const primaryControls = [...twinHost.querySelectorAll('button:not(.tw-pin-chip), input, select, summary')].filter(isVis).length;
             const studioMounted = document.querySelectorAll('.wf-stage-rehearse .studio > *').length;
+            const hasDash = Boolean(observe.querySelector('[data-tw-dashboard="true"]'));
+            const has3d = Boolean(observe.querySelector('svg.tw-svg, .pl-stage svg, .cf-svg, .bt-stage svg'));
+            const surfaceOk = ${expectDash} ? (hasDash && !has3d) : (!hasDash && has3d);
             return {
-              ok: Boolean(exec && isVis(exec)) && companionSideBySide && primaryControls <= 32,
+              ok: Boolean(exec && isVis(exec)) && companionSideBySide && primaryControls <= 32 && surfaceOk,
               execVisible: Boolean(exec && isVis(exec)),
               companionSideBySide,
               primaryControls,
               studioMounted,
+              surfaceOk,
+              hasDash,
+              has3d,
               stageRight: sr ? Math.round(sr.right) : -1,
               compLeft: cr ? Math.round(cr.left) : -1,
             };
@@ -1121,7 +1154,9 @@ async function main() {
   }
 }
 
-main().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .then(() => { process.exit(process.exitCode || 0); })
+  .catch(err => {
+    console.error(err);
+    process.exit(1);
+  });

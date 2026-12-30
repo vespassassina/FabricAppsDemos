@@ -1,5 +1,4 @@
-// D81 3D trimetric CAD spatial twins for 21 Retail Omni-Channel Markdown & Inventory Twin
-// and 22 AI FinOps, GPU Quota & Carbon Twin.
+// D81/D92: 21 Retail Omni-Channel Markdown (Strada UI dashboard) and 22 AI FinOps, GPU Quota & Carbon (3D spatial twin).
 // Built on mountTwinWorkbench: token-pure, zero raw colours, zero operational writeback.
 
 import {
@@ -9,6 +8,10 @@ import {
   deskSegment,
   deskSvg,
   mountTwinWorkbench,
+  renderDashBarsSvg,
+  renderDashBridgeSvg,
+  renderDashColumnsSvg,
+  renderDashTable,
   signedInt,
 } from './twin-stage.mjs';
 import {
@@ -43,7 +46,10 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '21',
-    cadTitle: 'OMNI-CHANNEL MERCHANDISING FLOOR, RFID MEZZANINE & BOPIS DOCK',
+    surfaceMode: 'dashboard',
+    dashKicker: 'MERCHANDISING ECONOMICS · MARKDOWN LADDER & BOPIS ALLOCATION BOARD',
+    dashProvenance: ({ state }) => `${state.stepLabel.split(' · ')[0]} · RFID 30d Gate · Zero POS Writeback`,
+    cadTitle: 'OMNI-CHANNEL MARKDOWN LADDER, BOPIS RINGFENCE & CANNIBALISATION BOARD',
     cadSubtitle: 'BOPIS Safety Ringfence · Inter-Store Reallocation Shuttle · Sibling Cannibalisation Halo',
     taxonomyLabel: 'Merchandising & Store Ontology',
     sliderLabel: 'Seasonal trading cut',
@@ -57,7 +63,6 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
       ['warn', 'Ringfence-constrained (0 exportable) or cannibalisation drag'],
       ['muted', 'RFID cycle count overdue > 30 d (Unknown, never exportable)'],
     ],
-    rigConfig: { originX: 168, datumY: 320, sy: 0.23, dx: -52, dy: -28, pivot: [270, 48, 80] },
     steps: RETAIL_STEPS,
     signal: options.signal,
     evaluate({ step, mode, stress = 0 }) {
@@ -142,73 +147,152 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
         ],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
       const { plan } = state;
+      const holdBase = 7192;
+      const grossStrat = plan.displayedNetEur + (plan.cannibalisationHalo === 'naive' ? 0 : plan.cannibalisedEur) + plan.totalReturnDragEur + plan.transferCostEur;
+      const afterHalo = grossStrat - (plan.cannibalisationHalo === 'naive' ? 0 : plan.cannibalisedEur);
+      const bridgeSteps = [
+        { label: 'Hold Base', from: 0, to: holdBase, text: fmtEur(holdBase), isTotal: true, tone: 'neutral' },
+        { label: 'Gross Sell', from: holdBase, to: grossStrat, text: signedEur(grossStrat - holdBase), tone: 'action' },
+        { id: 'STYLE-402', label: '−Sibling Halo', from: grossStrat, to: afterHalo, text: plan.cannibalisationHalo === 'naive' ? 'Ignored' : `\u2212${fmtEur(plan.cannibalisedEur)}`, tone: plan.cannibalisedEur > 0 ? 'warn' : 'action' },
+        { label: '−Ret/Shuttle', from: afterHalo, to: plan.displayedNetEur, text: `\u2212${fmtEur(plan.totalReturnDragEur + plan.transferCostEur)}`, tone: 'warn' },
+        { label: 'Net Contrib', from: 0, to: plan.displayedNetEur, text: fmtEur(plan.displayedNetEur), isTotal: true, tone: 'action' },
+      ];
 
-      // Four store bays across the merchandising floor + RFID portal arches + BOPIS dock
-      plan.stores.forEach((store, idx) => {
-        const u = 18 + idx * 138;
-        const unknown = store.auditState === 'Unknown';
-        const zeroExp = store.usableExportable === 0;
-        const sel = selectedId === store.storeId;
-        const tone = unknown ? 'muted' : zeroExp ? 'warn' : 'action';
-        const stockH = unknown ? 26 : Math.max(10, Math.min(54, Math.round((store.projectedStock ?? store.onHand) * 0.24)));
+      const storeRows = [
+        ...plan.stores.map(s => {
+          const unk = s.auditState === 'Unknown';
+          const tone = unk ? 'muted' : s.usableExportable === 0 ? 'warn' : 'action';
+          return {
+            id: s.storeId,
+            tone,
+            cells: [
+              `${s.storeId} · ${s.name}`,
+              `${s.onHand} u`,
+              `${s.ringfenceTotal} u (${s.bopisRingfence}+${s.displayMin})`,
+              unk ? 'Unknown (47 d RFID)' : `${s.usableExportable} u`,
+              s.transferDelta === null ? 'Withheld' : `${signedInt(s.transferDelta)} u`,
+              { pill: unk ? 'Excluded (>30d)' : s.usableExportable === 0 ? 'Ringfenced' : 'Verified', tone },
+            ],
+          };
+        }),
+        {
+          id: 'STYLE-402',
+          tone: plan.cannibalisedEur > 0 ? 'warn' : 'neutral',
+          cells: [
+            'STYLE-402 · Core Knit (Sibling)',
+            'Full-price staple',
+            'Elasticity −0.35',
+            plan.cannibalisedEur > 0 ? `\u2212${fmtEur(plan.cannibalisedEur)}` : 'EUR 0',
+            '—',
+            { pill: plan.cannibalisedEur > 0 ? 'Halo drag' : 'Protected', tone: plan.cannibalisedEur > 0 ? 'warn' : 'action' },
+          ],
+        },
+      ];
 
-        // Store plinth & apparel fixture gondola
-        painter.box(u, 0.25, 0, 108, 1.35, 8, { tone: 'neutral', nodeId: store.storeId, selected: sel, noShadow: true });
-        painter.box(u + 12, 0.42, 8, 54, 0.9, stockH, {
-          tone,
-          hatched: unknown,
-          nodeId: store.storeId,
-          selected: sel,
-        });
-
-        // BOPIS parcel locker column on front corner
-        const ringH = Math.max(8, Math.round(store.ringfenceTotal * 0.9));
-        painter.box(u + 74, 0.48, 8, 22, 0.72, ringH, {
-          tone: zeroExp ? 'warn' : 'neutral',
-          nodeId: store.storeId,
-          noShadow: true,
-        });
-
-        // Overhead RFID portal arch
-        painter.pipe([[u + 8, 0.35, 8], [u + 8, 0.35, 62], [u + 98, 0.35, 62], [u + 98, 0.35, 8]], {
-          tone: unknown ? 'muted' : 'action',
-          dashed: unknown,
-        });
-
-        painter.badge(
-          [u + 48, 0.88, 8 + stockH],
-          store.storeId,
-          unknown ? 'Unknown (47 d)' : `Exp ${store.usableExportable}u`,
-          { tone, nodeId: store.storeId, selected: sel, lift: 16 + (idx % 2) * 6 },
-        );
+      const poolBars = plan.stores.map(s => {
+        const unk = s.auditState === 'Unknown';
+        return {
+          id: s.storeId,
+          label: `${s.storeId} · ${s.name}`,
+          value: unk ? 25 : s.usableExportable,
+          text: unk ? `Unknown · RFID ${s.rfidAuditAgeDays} d (> 30 d)` : `${s.usableExportable} u exportable`,
+          tone: unk ? 'muted' : s.usableExportable === 0 ? 'warn' : 'action',
+          suppressed: unk,
+        };
       });
 
-      // Inter-store reallocation shuttle arc from STR-01 (Flagship-North) to STR-02 (Hub-Central)
-      if (plan.movedUnits > 0) {
-        painter.pipe([[72, 0.9, 58], [140, 0.9, 82], [210, 0.9, 48]], {
-          tone: 'action',
-          pulse: true,
-          thick: true,
-        });
-        painter.dimension([58, 1.75, 4], [196, 1.75, 4], `Shuttle ${plan.movedUnits}u (EUR ${plan.transferCostEur})`, { offsetY: 14 });
-      }
+      const holdPlan = evaluateMarkdownPlan({ markdownPct: 0, reallocate: false, cannibalisationHalo: plan.cannibalisationHalo });
+      const md30Plan = evaluateMarkdownPlan({ markdownPct: 30, reallocate: false, cannibalisationHalo: plan.cannibalisationHalo });
+      const xferPlan = evaluateMarkdownPlan({ markdownPct: 0, reallocate: true, cannibalisationHalo: plan.cannibalisationHalo });
+      const stratCols = [
+        { label: 'Hold (0%)', value: holdPlan.displayedNetEur, text: fmtEur(holdPlan.displayedNetEur), tone: 'neutral' },
+        { id: 'STYLE-402', label: 'Clearance −30%', value: md30Plan.displayedNetEur, text: fmtEur(md30Plan.displayedNetEur), tone: 'warn' },
+        { id: 'STR-01', label: 'Reallocate 140u', value: xferPlan.displayedNetEur, text: fmtEur(xferPlan.displayedNetEur), tone: 'action' },
+        { label: 'Active Plan', value: plan.displayedNetEur, text: fmtEur(plan.displayedNetEur), tone: 'action' },
+      ];
 
-      // Sibling capsule rack (STYLE-402) in mezzanine
-      const sibSel = selectedId === 'STYLE-402';
-      painter.cylinderV(542, 1.55, 0, 26, 0.38, 34, {
-        tone: plan.cannibalisedEur > 0 ? 'warn' : 'neutral',
-        nodeId: 'STYLE-402',
-        selected: sibSel,
-      });
-      painter.badge([542, 1.55, 34], 'STYLE-402', plan.cannibalisedEur > 0 ? `-\u20AC${plan.cannibalisedEur}` : 'Protected', {
-        tone: plan.cannibalisedEur > 0 ? 'warn' : 'neutral',
-        nodeId: 'STYLE-402',
-        selected: sibSel,
-        lift: 16,
-      });
+      const stratRows = [
+        { cells: ['Hold stock (0% markdown)', '0 u moved', 'EUR 0', fmtEur(holdPlan.totalReturnDragEur), fmtEur(holdPlan.displayedNetEur)] },
+        { id: 'STYLE-402', tone: 'warn', cells: ['Chain-wide −30% clearance', '0 u moved', `\u2212${fmtEur(md30Plan.cannibalisedEur)}`, fmtEur(md30Plan.totalReturnDragEur), fmtEur(md30Plan.displayedNetEur)] },
+        { id: 'STR-01', tone: 'action', cells: ['Inter-store reallocation (140u)', '140 u (STR-01 → STR-02)', 'EUR 0', fmtEur(xferPlan.totalReturnDragEur + xferPlan.transferCostEur), fmtEur(xferPlan.displayedNetEur)] },
+      ];
+
+      return [
+        {
+          label: 'Margin Bridge',
+          summary: `Active merchandising plan delivers ${fmtEur(plan.displayedNetEur)} net contribution (${signedEur(plan.liftVsHoldEur)} vs Hold), accounting for sibling STYLE-402 cannibalisation and inter-store shuttle drag.`,
+          visual: renderDashBridgeSvg(makeSvg, {
+            uid,
+            title: `SEASONAL NET CONTRIBUTION WATERFALL · ${plan.reallocate ? 'REALLOCATE 140U' : `MARKDOWN -${plan.markdownPct}%`}`,
+            subtitle: `Hold ${fmtEur(holdBase)} → Net ${fmtEur(plan.displayedNetEur)} (${plan.cannibalisationHalo === 'naive' ? 'Naive SKU-only basis' : 'True net after sibling halo & returns'})`,
+            steps: bridgeSteps,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Store allocation pool, BOPIS ringfence, and sibling SKU halo ledger',
+            columns: [
+              { label: 'Store / Sibling SKU' },
+              { label: 'Nominal stock' },
+              { label: 'Ringfence / Rule' },
+              { label: 'Exportable / Halo', numeric: true },
+              { label: 'Transfer move', numeric: true },
+              { label: 'Posture' },
+            ],
+            rows: storeRows,
+            selectedId,
+          }),
+          footnote: 'Reallocating 140 verified units from Flagship-North to Hub-Central preserves full-price sibling margin and avoids promo return surge.',
+        },
+        {
+          label: 'Ringfence & RFID Gate',
+          summary: 'Exportable inventory deducts BOPIS reservations and display minimums first; Store-Harbor (STR-04) is excluded with a 47-day overdue RFID cycle count.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'EXPORTABLE UNITS AFTER BOPIS RINGFENCE & 30-DAY RFID GATE',
+            subtitle: 'Hatched row marks STR-04 (RFID count 47 d > 30 d ceiling: Unknown, never exportable)',
+            items: poolBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Store-by-store RFID audit age and BOPIS reservation protection',
+            columns: [
+              { label: 'Store / SKU' },
+              { label: 'On hand' },
+              { label: 'Ringfence' },
+              { label: 'Exportable', numeric: true },
+              { label: 'Transfer', numeric: true },
+              { label: 'Audit gate' },
+            ],
+            rows: storeRows.slice(0, 4),
+            selectedId,
+          }),
+        },
+        {
+          label: 'Strategy Comparison',
+          summary: 'Head-to-head economics contrasting Hold, −30% Chain-Wide Clearance, and 140-unit Inter-Store Reallocation.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'NET SEASONAL CONTRIBUTION BY MERCHANDISING STRATEGY (EUR)',
+            subtitle: 'Reallocate 140u outperforms −30% clearance by +EUR 2,184 on true omnichannel net basis',
+            items: stratCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Merchandising strategy comparison table',
+            columns: [
+              { label: 'Strategy' },
+              { label: 'Shuttle volume' },
+              { label: 'STYLE-402 halo', numeric: true },
+              { label: 'Return + shuttle cost', numeric: true },
+              { label: 'Net contribution', numeric: true },
+            ],
+            rows: stratRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion({ host, makeEl, makeSvg, state, requestRender }) {
       const { plan } = state;

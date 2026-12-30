@@ -447,7 +447,8 @@ describe('D89c — Unified Stage 3 rehearsal, single-bar navigation and Home fol
   const PANES = ['observe', 'analyze', 'decide'];
   const LIVE = '[data-wf-live-state="true"]';
   const TELEMETRY = [
-    '<strong>22</strong> Interactive 3D Twins',
+    '<strong>11</strong> Executive Dashboards',
+    '<strong>11</strong> 3D Spatial Twins',
     '<strong>7</strong> Live Eventstreams',
     '<strong>22</strong> Semantic Models &amp; SQL',
     '<strong>14</strong> V2 Ontologies',
@@ -689,17 +690,23 @@ describe('D89c — Unified Stage 3 rehearsal, single-bar navigation and Home fol
     assert.match(narrow, /\.tw-workspace\s*\{[^{}]*order:\s*-1/, '.tw-workspace lost order: -1 below 640px');
   });
 
+  const DASHBOARD_SET = new Set(['01', '02', '06', '07', '10', '11', '12', '13', '15', '19', '21']);
   for (const id of ALL_IDS) {
-    it(`${id} wraps the camera toolbar in a closed Compare & camera disclosure (B3)`, async () => {
+    it(`${id} wraps scenario comparison (and 3D camera where spatial) in a closed disclosure (B3/D92)`, async () => {
       await withMounted(id, (host) => {
         const disclosure = host.querySelector('details[data-tw-compare-camera="true"]');
         assert.ok(disclosure, `${id} misses details[data-tw-compare-camera="true"]`);
-        assert.equal(isOpen(disclosure), false, `${id} Compare & camera must be closed by default`);
-        assert.match(disclosure.querySelector('summary')?.textContent ?? '', /Compare & camera/, `${id} summary text`);
-        assert.ok(disclosure.querySelector(CAMERA_BAR), `${id} camera toolbar is not inside Compare & camera`);
+        assert.equal(isOpen(disclosure), false, `${id} disclosure must be closed by default`);
+        if (DASHBOARD_SET.has(id)) {
+          assert.match(disclosure.querySelector('summary')?.textContent ?? '', /Compare scenarios/, `${id} summary text`);
+          assert.equal(disclosure.querySelector(CAMERA_BAR), null, `${id} UI dashboard must omit 3D camera toolbar`);
+        } else {
+          assert.match(disclosure.querySelector('summary')?.textContent ?? '', /Compare & camera/, `${id} summary text`);
+          assert.ok(disclosure.querySelector(CAMERA_BAR), `${id} camera toolbar is not inside Compare & camera`);
+        }
         if (host.querySelector('.tw-root')) {
-          assert.ok(disclosure.querySelector('[data-pin-baseline]'), `${id} pin-baseline is not inside Compare & camera`);
-          assert.ok(disclosure.querySelector('.tw-slot-group'), `${id} slot group is not inside Compare & camera`);
+          assert.ok(disclosure.querySelector('[data-pin-baseline]'), `${id} pin-baseline is not inside disclosure`);
+          assert.ok(disclosure.querySelector('.tw-slot-group'), `${id} slot group is not inside disclosure`);
         }
       });
     });

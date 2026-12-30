@@ -1,8 +1,11 @@
-// Enterprise, finance, workforce and commercial 3D CAD system twins:
+// Enterprise, finance, workforce and commercial Strada UI dashboards:
 // 01 Executive Briefing · 02 HR Reporting · 06 Commodity Purchasing & MTM · 12 Retail Profitability
 
 import { formatCompactMoney, formatMoney } from './shell.mjs';
-import { mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot, signedInt, eurText, signedEurText } from './twin-stage.mjs';
+import {
+  mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot,
+  signedInt, eurText, signedEurText, renderDashBridgeSvg, renderDashBarsSvg, renderDashColumnsSvg, renderDashTable,
+} from './twin-stage.mjs';
 
 const num = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 const moneyEur = cents => formatMoney(cents, { currency: 'EUR' });
@@ -192,6 +195,9 @@ export function mountExecutiveTwin(root, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '01',
+    surfaceMode: 'dashboard',
+    dashKicker: 'EXECUTIVE BRIEFING · IAS 1 CONSOLIDATION WORKBENCH',
+    dashProvenance: () => `Direct Lake · Run ${close.runId} · Read-only`,
     cadTitle: `GROUP CONSOLIDATION & VARIANCE BRIDGE · ${close.month}`,
     cadSubtitle: `Run ${close.runId} · 4 Regions · 16 Units · 6 Account Families (EUR)`,
     taxonomyLabel: 'IAS 1 Consolidation Hierarchy',
@@ -202,11 +208,10 @@ export function mountExecutiveTwin(root, options = {}) {
       { id: 'recover50', label: '50% adverse recovery (scenario)' },
     ],
     legend: [
-      ['action', 'Favourable / on-plan tower'],
+      ['action', 'Favourable / on-plan step'],
       ['warn', 'Adverse variance step'],
-      ['neutral', 'Regional HQ / unposted stage'],
+      ['neutral', 'Unposted close stage'],
     ],
-    rigConfig: { originX: 165, datumY: 320, sy: 0.22, dx: -48, dy: -26, pivot: [275, 42, 82] },
     steps: replaySteps,
     signal: options.signal,
     onSelectNode(node) {
@@ -284,7 +289,7 @@ export function mountExecutiveTwin(root, options = {}) {
           { label: isOriginal ? 'Original plan' : 'Approved plan', value: formatCompactMoney(planTotal), tooltip: moneyEur(planTotal), sub: `${close.month} ${isOriginal ? 'archived' : 'approved'} baseline` },
           { label: postedCount === stepsData.length ? 'Consolidated actual' : 'Walk subtotal', value: formatCompactMoney(currentActual), tooltip: moneyEur(currentActual), sub: `${postedCount}/${stepsData.length} families posted` },
           { label: 'Cumulative gap', value: formatCompactMoney(runningGap, { signed: true }), tooltip: signedEur(runningGap), sub: mode === 'recover50' ? '50% recovery scenario' : isOriginal ? 'vs Original plan' : 'Exact cent sum', alert: runningGap < 0 },
-          { label: 'Adverse families', value: `${versionSteps.filter(s => s.gapCents < 0).length} / ${versionSteps.length}`, sub: 'Click 3D pillar to drill' },
+          { label: 'Adverse families', value: `${versionSteps.filter(s => s.gapCents < 0).length} / ${versionSteps.length}`, sub: 'Click variance step or row to drill' },
         ],
         nodes: familyNodes,
       };
@@ -402,71 +407,192 @@ export function mountExecutiveTwin(root, options = {}) {
       grid.append(rightCol);
       desk.append(grid);
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.3, 610, 2.3, 10, 68, 0.75);
-
-      // Left: 4 Regional HQ Consolidation Towers (North, South, East, West -> U01..U16)
-      const regions = [
-        ['North HQ', 0, 1.25, 78],
-        ['South HQ', 52, 1.25, 66],
-        ['East HQ', 0, 0.25, 72],
-        ['West HQ', 52, 0.25, 60],
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // datum-line: plan baseline and cumulative walk across all six account families
+      const bridgeSteps = [
+        { id: null, label: state.budgetVersion === 'original' ? 'Orig Plan' : 'Plan', from: 0, to: state.planTotal, text: formatCompactMoney(state.planTotal), isTotal: true, tone: 'action' },
+        ...state.familyNodes.map(n => ({
+          id: n.id,
+          label: n.family,
+          from: state.planTotal + n.startGap,
+          to: state.planTotal + (n.active ? n.endGap : n.startGap),
+          text: n.active ? formatCompactMoney(n.effGap, { signed: true }) : 'Pending',
+          tone: n.tone,
+        })),
+        {
+          id: null,
+          label: 'Actual',
+          from: 0,
+          to: state.currentActual,
+          text: formatCompactMoney(state.currentActual),
+          isTotal: true,
+          tone: state.runningGap < 0 ? 'warn' : 'action',
+        },
       ];
-      for (const [rName, u, v, h] of regions) {
-        painter.box(u, v, 0, 36, 0.48, h, { tone: 'neutral' });
-        painter.box(u + 6, v + 0.08, h, 24, 0.32, 8, { tone: 'action' });
-        painter.pipe([[u + 36, v + 0.24, 14], [118, 0.85, 14]], { tone: 'action', pulse: state.postedCount > 0 });
-        painter.badge([u + 18, v + 0.24, h + 8], rName, '4 units', { tone: 'neutral', lift: 12 });
-      }
 
-      // Plan Monolith
-      const baseH = 92;
-      painter.box(118, 0.45, 0, 44, 0.82, baseH, { tone: 'action' });
-      painter.badge([140, 0.86, baseH], state.budgetVersion === 'original' ? 'ORIG PLAN' : 'PLAN', moneyEur(state.planTotal), { tone: 'action', lift: 16 });
-
-      // 6 Account-Family 3D Variance Bridge Pillars
-      const maxSpan = Math.max(1, ...state.familyNodes.map(n => Math.max(Math.abs(n.startGap), Math.abs(n.endGap), Math.abs(n.rawGap))));
-      const scaleH = cents => (cents / maxSpan) * 44;
-
-      // datum-line: zero-variance plane at plan height across all six variance towers
-      painter.pipe([[170, 0.86, baseH], [506, 0.86, baseH]], { tone: 'neutral', dashed: true });
-      painter.badge([506, 0.86, baseH], 'ZERO DATUM', 'Plan = 0 variance', { tone: 'neutral', lift: 10 });
-
-      state.familyNodes.forEach((node, i) => {
-        const u = 182 + i * 54;
-        const y0 = baseH + scaleH(Math.min(node.startGap, node.endGap));
-        const rawSpan = Math.abs(scaleH(node.effGap));
-        const h = node.active ? Math.max(10, rawSpan) : 8;
-        const wBottom = Math.max(8, node.active ? y0 : baseH - 4);
-        // Support pedestal truss + floating variance block
-        painter.box(u + 13, 0.76, 0, 10, 0.2, wBottom, { tone: 'muted' });
-        painter.box(u, 0.48, wBottom, 36, 0.76, h, {
-          tone: node.tone,
-          nodeId: node.id,
-          selected: selectedId === node.id,
-        });
-        const prevU = i === 0 ? 162 : 182 + (i - 1) * 54 + 36;
-        const bridgeZ = baseH + scaleH(node.startGap);
-        painter.pipe([[prevU, 0.86, Math.max(12, bridgeZ)], [u, 0.86, Math.max(12, bridgeZ)]], {
-          tone: node.active ? (node.effGap < 0 ? 'warn' : 'action') : 'neutral',
-          dashed: !node.active,
-        });
-        painter.badge(
-          [u + 18, 0.86, wBottom + h],
-          node.family,
-          node.active ? signedEur(node.effGap) : 'Unposted',
-          { tone: node.tone, nodeId: node.id, selected: selectedId === node.id, lift: 15 },
-        );
+      const famRows = state.familyNodes.map(n => {
+        const pct = n.planCents !== 0 ? `${n.effGap >= 0 ? '+' : ''}${((n.effGap / Math.abs(n.planCents)) * 100).toFixed(1)}%` : '0.0%';
+        return {
+          id: n.id,
+          tone: n.tone,
+          cells: [
+            n.family,
+            moneyEur(n.planCents),
+            moneyEur(n.actualCents),
+            n.active ? signedEur(n.effGap) : 'Unposted',
+            n.active ? pct : '—',
+            { pill: !n.active ? 'Pending' : n.effGap < 0 ? 'Adverse' : 'Favourable', tone: n.tone },
+          ],
+        };
       });
 
-      // Consolidated Actual Monolith on right
-      const actualH = Math.max(28, baseH + scaleH(state.runningGap));
-      painter.box(514, 0.42, 0, 48, 0.88, actualH, { tone: state.runningGap < 0 ? 'warn' : 'action' });
-      painter.pipe([[506, 0.86, actualH], [514, 0.86, actualH]], { tone: state.runningGap < 0 ? 'warn' : 'action', pulse: true });
-      painter.badge([538, 0.86, actualH], 'ACTUAL', moneyEur(state.currentActual), {
-        tone: state.runningGap < 0 ? 'warn' : 'action',
-        lift: 18,
-      });
+      const regBars = state.regions.map(r => ({
+        label: r.region,
+        value: r.gapCents,
+        text: `${signedEur(r.gapCents)} · Actual ${formatCompactMoney(r.actualCents)}`,
+        tone: r.gapCents < 0 ? 'warn' : 'action',
+      }));
+
+      const unitRows = state.regions.flatMap(r => r.units.map(u => ({
+        tone: u.gapCents < 0 ? 'warn' : 'action',
+        cells: [
+          u.unit,
+          formatCompactMoney(u.planCents),
+          formatCompactMoney(u.actualCents),
+          signedEur(u.gapCents),
+          { pill: u.oneOffCents ? 'Acct 6490 one-off' : u.gapCents < 0 ? 'Below plan' : 'On track', tone: u.gapCents < 0 ? 'warn' : 'action' },
+        ],
+      })));
+
+      const magCols = state.familyNodes.map(n => ({
+        id: n.id,
+        label: n.family,
+        value: Math.abs(n.actualCents),
+        text: formatCompactMoney(Math.abs(n.actualCents)),
+        tone: n.tone,
+      }));
+
+      const auditRows = state.familyNodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          `AccountFamily.${n.family}`,
+          signedEur(n.rawGap),
+          n.active ? signedEur(n.endGap) : 'Pending',
+          close.runId,
+        ],
+      }));
+
+      const closeBars = state.familyNodes.map((n, idx) => ({
+        id: n.id,
+        label: `Stage ${idx + 1} · ${n.family}`,
+        value: n.active ? 100 : 0,
+        text: n.active ? `Posted (${signedEur(n.rawGap)})` : 'Awaiting close step',
+        tone: n.active ? 'action' : 'neutral',
+      }));
+
+      const govRows = [
+        { cells: ['Close snapshot run', close.runId, close.month, { pill: 'Signed & immutable', tone: 'action' }] },
+        { cells: ['Baseline version', state.budgetVersion === 'original' ? 'Original budget' : 'Approved budget', moneyEur(state.planTotal), { pill: 'Cent-exact', tone: 'action' }] },
+        { cells: ['Consolidation scope', '4 Regions × 4 Channels', '16 Business units (96 cells)', { pill: 'Reconciled', tone: 'action' }] },
+        { cells: ['Non-additive pin guard', 'Side-by-side region compare', 'Never sums pinned + active', { pill: 'Enforced', tone: 'neutral' }] },
+      ];
+
+      return [
+        {
+          label: 'Executive Overview',
+          summary: `${close.month} Group consolidation walks from ${moneyEur(state.planTotal)} baseline to ${moneyEur(state.currentActual)} actual (${signedEur(state.runningGap)} net variance across ${state.postedCount}/${state.familyNodes.length} posted account families).`,
+          visual: renderDashBridgeSvg(makeSvg, {
+            uid,
+            title: `IAS 1 PLAN-TO-ACTUAL VARIANCE BRIDGE · ${close.month}`,
+            subtitle: `Baseline ${formatCompactMoney(state.planTotal)} → Actual ${formatCompactMoney(state.currentActual)} (${formatCompactMoney(state.runningGap, { signed: true })} net gap · datum-line aligned)`,
+            steps: bridgeSteps,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: `Account-family consolidation ledger for ${close.month}`,
+            columns: [
+              { label: 'Account family' },
+              { label: state.budgetVersion === 'original' ? 'Original plan' : 'Approved plan', numeric: true },
+              { label: 'Signed actual', numeric: true },
+              { label: 'Variance', numeric: true },
+              { label: 'Var %', numeric: true },
+              { label: 'Posture' },
+            ],
+            rows: famRows,
+            selectedId,
+          }),
+          footnote: `Integer-cent reconciliation across 16 regional channel units · Run ${close.runId}. Click any bridge bar or ledger row to inspect family rules and sync the period chart below.`,
+        },
+        {
+          label: 'Regional Matrix',
+          summary: 'Regional variance concentration across North, South, East, and West headquarters, isolating one-off partner charges from recurring margin performance.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'REGIONAL VARIANCE CONTRIBUTION VS BASELINE (EUR)',
+            subtitle: 'Signed variance across 4 regional headquarters · East Partner carries account 6490 one-off charge',
+            items: regBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: '16-unit regional × channel consolidation breakdown',
+            columns: [
+              { label: 'Region · Channel unit' },
+              { label: 'Plan', numeric: true },
+              { label: 'Actual', numeric: true },
+              { label: 'Variance', numeric: true },
+              { label: 'Audit flag' },
+            ],
+            rows: unitRows,
+            selectedId,
+          }),
+          footnote: 'Account 6490 one-off service charge in East · Partner is disclosed separately and excluded from recurring net fee yield.',
+        },
+        {
+          label: 'Account Drill',
+          summary: 'Absolute posted volume and cumulative walk balance by IAS 1 account family. Select any family to inspect its underlying reconciliation rule.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'POSTED ACTUAL MAGNITUDE BY ACCOUNT FAMILY',
+            subtitle: 'Absolute actual volume across revenue and operating cost families',
+            items: magCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Cumulative walk ledger by IAS 1 account family',
+            columns: [
+              { label: 'IAS 1 family' },
+              { label: 'Booked gap', numeric: true },
+              { label: 'Cumulative walk', numeric: true },
+              { label: 'Snapshot run' },
+            ],
+            rows: auditRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Governance & Close',
+          summary: 'Close stage completion, snapshot lineage, and read-only Direct Lake posture for board sign-off.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'CLOSE STAGE POSTING COMPLETION (%)',
+            subtitle: `${state.postedCount} of ${state.familyNodes.length} IAS 1 account families posted in current walk stage`,
+            items: closeBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Board governance and close controls',
+            columns: [
+              { label: 'Control check' },
+              { label: 'Active setting' },
+              { label: 'Verified scope' },
+              { label: 'Status' },
+            ],
+            rows: govRows,
+            selectedId,
+          }),
+        },
+      ];
     },
   });
 }
@@ -481,21 +607,23 @@ export function mountHrTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '02',
-    cadTitle: 'ORGANIZATIONAL CAMPUS & PRIVACY-SAFE WORKFORCE FLOW',
+    surfaceMode: 'dashboard',
+    dashKicker: 'WORKFORCE REPORTING · ISO 30414 PRIVACY-SAFE BOARD',
+    dashProvenance: ({ state }) => `ISO 30414 · n >= 5 enforced · ${state.stepLabel.split(' · ')[0]}`,
+    cadTitle: 'ISO 30414 WORKFORCE CENSUS & PRIVACY-SAFE MOBILITY BOARD',
     cadSubtitle: 'ISO 30414 · 3 Regions · 6 Divisions · Small-Group Suppression (< 5)',
     taxonomyLabel: 'Approved Reporting Hierarchy (n >= 5)',
     sliderLabel: 'Reporting month',
     initialStep: Math.max(0, steps.length - 1),
     modes: [
-      { id: 'divisions', label: '6 Division pavilions' },
-      { id: 'regions', label: '3 Regional hubs + privacy gate' },
+      { id: 'divisions', label: '6 Division scopes' },
+      { id: 'regions', label: '3 Regional scopes + privacy gate' },
     ],
     legend: [
       ['action', 'Publishable aggregate (>= 5)'],
       ['warn', 'Net headcount contraction / exit'],
       ['muted', 'Suppressed sub-scope (< 5 locked)'],
     ],
-    rigConfig: { originX: 170, datumY: 315, sy: 0.23, dx: -52, dy: -28, pivot: [265, 48, 78] },
     steps,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -559,64 +687,215 @@ export function mountHrTwin(root, facts, options = {}) {
         nodes: [...scopeNodes, vaultNode],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-15, -0.35, 595, 2.45, 10, 66, 0.8);
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // transfer-pulse: internal lateral mobility tracked separately from external hires/exits
+      const fteCols = [
+        ...state.scopeNodes.map(n => ({
+          id: n.id,
+          label: n.row.path,
+          value: Number((n.row.ClosingTicks / 40).toFixed(1)),
+          text: `${(n.row.ClosingTicks / 40).toFixed(1)} FTE`,
+          tone: n.tone,
+        })),
+        {
+          id: 'D30-VAULT',
+          label: 'Sub-team <5',
+          value: 45,
+          text: '< 5 Suppressed',
+          tone: 'muted',
+          suppressed: true,
+        },
+      ];
 
-      // Left intake & exit gates (External Hire Pavilion vs Exit Gate)
-      painter.box(0, 1.35, 0, 42, 0.55, 42 + state.ent.Hire * 0.8, { tone: 'action' });
-      painter.badge([21, 1.62, 46 + state.ent.Hire * 0.8], 'HIRE INTAKE', `+${state.ent.Hire} external`, { tone: 'action', lift: 14 });
+      const censusRows = [
+        ...state.scopeNodes.map(n => {
+          const net = n.row.Close - n.row.Open;
+          return {
+            id: n.id,
+            tone: n.tone,
+            cells: [
+              `${n.row.label} (${n.row.path})`,
+              String(n.row.Open),
+              `+${n.row.Hire} / −${n.row.Exit}`,
+              `${n.row.Close} (${(n.row.ClosingTicks / 40).toFixed(1)} FTE)`,
+              { pill: net < 0 ? `${net} net` : `+${net} net`, tone: n.tone },
+            ],
+          };
+        }),
+        {
+          id: 'D30-VAULT',
+          tone: 'muted',
+          cells: [
+            'Specialist sub-teams (n < 5)',
+            'Suppressed',
+            'Withheld',
+            'Suppressed (< 5)',
+            { pill: 'Locked (< 5)', tone: 'muted' },
+          ],
+        },
+      ];
 
-      painter.box(0, 0.05, 0, 42, 0.55, 36 + state.ent.Exit * 0.8, { tone: 'warn' });
-      painter.badge([21, 0.32, 40 + state.ent.Exit * 0.8], 'EXIT GATE', `−${state.ent.Exit} external`, { tone: 'warn', lift: 14 });
+      const mobilityBars = state.scopeNodes.map(n => ({
+        id: n.id,
+        label: `${n.row.path} · ${n.row.label}`,
+        value: n.row.In - n.row.Out,
+        text: `+${n.row.In} in / −${n.row.Out} out (net ${n.row.In - n.row.Out >= 0 ? '+' : '−'}${Math.abs(n.row.In - n.row.Out)})`,
+        tone: n.row.In >= n.row.Out ? 'action' : 'neutral',
+      }));
 
-      // Central Campus Pavilions (6 Divisions in 3x2 grid or 3 Regions)
-      const count = state.scopeNodes.length;
-      const cols = count <= 3 ? 3 : 3;
-      state.scopeNodes.forEach((node, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        const u = 84 + col * 124;
-        const v = count <= 3 ? 0.62 : (row === 0 ? 1.25 : 0.18);
-        const fteVal = node.row.ClosingTicks / 40;
-        const maxRef = count <= 3 ? 1050 : 540;
-        const h = Math.max(38, Math.round((fteVal / maxRef) * 112));
-        painter.box(u, v, 0, 82, 0.62, h, {
-          tone: node.tone,
-          nodeId: node.id,
-          selected: selectedId === node.id,
-        });
-        // Rooftop glass atrium
-        painter.box(u + 16, v + 0.12, h, 50, 0.38, 9, { tone: 'neutral', nodeId: node.id });
-        // Elevated internal mobility skybridge between adjacent pavilions
-        if (col < cols - 1 && idx + 1 < count) {
-          painter.pipe([[u + 82, v + 0.31, 32], [u + 124, v + 0.31, 32]], {
-            tone: 'action',
-            pulse: node.row.In > 0 || node.row.Out > 0,
-            thick: true,
-          });
-        }
-        painter.badge([u + 41, v + 0.31, h + 9], node.row.path, `${fteVal.toFixed(0)} FTE`, {
-          tone: node.tone,
-          nodeId: node.id,
-          selected: selectedId === node.id,
-          lift: 15,
-        });
+      const mobilityRows = state.scopeNodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          `${n.row.label} (${n.row.path})`,
+          `+${n.row.In}`,
+          `−${n.row.Out}`,
+          `+${n.row.Hire} / −${n.row.Exit}`,
+          { pill: 'Excluded from turnover', tone: 'action' },
+        ],
+      }));
+
+      const costCols = state.scopeNodes.map(n => ({
+        id: n.id,
+        label: n.row.path,
+        value: n.row.Cost,
+        text: formatCompactMoney(n.row.Cost),
+        tone: 'action',
+      }));
+
+      const costRows = state.scopeNodes.map(n => {
+        const fteVal = Math.max(0.1, n.row.ClosingTicks / 40);
+        return {
+          id: n.id,
+          tone: n.tone,
+          cells: [
+            `${n.row.label} (${n.row.path})`,
+            `${fteVal.toFixed(1)} FTE`,
+            moneyEur(n.row.Cost),
+            moneyEur(Math.round(n.row.Cost / fteVal)),
+            `${n.row.Days} days`,
+          ],
+        };
       });
 
-      // Right: Frosted Privacy Suppression Vault (< 5 headcount)
-      const vu = 468;
-      painter.box(vu, 0.52, 0, 86, 0.92, 64, {
-        tone: 'muted',
-        hatched: true,
-        nodeId: 'D30-VAULT',
-        selected: selectedId === 'D30-VAULT',
-      });
-      painter.badge([vu + 43, 0.98, 64], 'PRIVACY VAULT', '< 5 Suppressed', {
-        tone: 'muted',
-        nodeId: 'D30-VAULT',
-        selected: selectedId === 'D30-VAULT',
-        lift: 18,
-      });
+      const govBars = [
+        ...state.scopeNodes.map(n => ({
+          id: n.id,
+          label: `${n.row.path} contributor count`,
+          value: n.row.Close,
+          text: `n = ${n.row.Close} (>= 5 publishable)`,
+          tone: 'action',
+        })),
+        {
+          id: 'D30-VAULT',
+          label: 'Specialist sub-team cut',
+          value: 0,
+          text: 'n < 5 · Withheld (not zero)',
+          tone: 'muted',
+          suppressed: true,
+        },
+      ];
+
+      const govRows = [
+        { id: 'D30-VAULT', tone: 'muted', cells: ['Primary small-group threshold', 'n < 5 distinct contributors', 'Withheld as Suppressed', { pill: 'Enforced', tone: 'action' }] },
+        { id: 'D30-VAULT', tone: 'muted', cells: ['Complementary-slice guard', 'Parent minus sibling differencing', 'Blocked across hierarchy', { pill: 'Protected', tone: 'action' }] },
+        { cells: ['Individual employee PII / pay', 'Semantic aggregate view', 'Zero person-level rows stored', { pill: 'Verified', tone: 'action' }] },
+      ];
+
+      return [
+        {
+          label: 'Workforce Overview',
+          summary: `Enterprise census stands at ${(state.ent.ClosingTicks / 40).toFixed(1)} FTE (${state.ent.Close.toLocaleString('en-GB')} headcount) across approved reporting scopes, with sub-5 specialist slices masked at the semantic layer.`,
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'APPROVED CLOSING FTE BY REPORTING SCOPE & PRIVACY GATE',
+            subtitle: `${state.scopeNodes.length} publishable aggregates (n >= 5) plus hatched suppression gate for sub-team cuts (< 5)`,
+            items: fteCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'ISO 30414 headcount and FTE reconciliation by approved scope',
+            columns: [
+              { label: 'Reporting scope' },
+              { label: 'Opening', numeric: true },
+              { label: 'External hires / exits', numeric: true },
+              { label: 'Closing (FTE)', numeric: true },
+              { label: 'Net change' },
+            ],
+            rows: censusRows,
+            selectedId,
+          }),
+          footnote: 'Counts of 1 to 4 are withheld as Suppressed rather than rendered as zero, preventing small-team re-identification.',
+        },
+        {
+          label: 'Internal Mobility',
+          summary: 'Internal lateral transfers in and out of each division or region are tracked separately so career mobility never inflates external turnover.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'NET INTERNAL LATERAL MOBILITY BY SCOPE (PEOPLE)',
+            subtitle: 'Inbound minus outbound internal transfers (transfer-pulse) · excluded from external exit rate',
+            items: mobilityBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Internal transfers versus external hires and exits',
+            columns: [
+              { label: 'Scope' },
+              { label: 'Transfers in', numeric: true },
+              { label: 'Transfers out', numeric: true },
+              { label: 'External hires / exits', numeric: true },
+              { label: 'ISO 30414 treatment' },
+            ],
+            rows: mobilityRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Cost & FTE',
+          summary: `Total monthly employer cost of ${moneyEur(state.ent.Cost)} reconciled against exact 40-tick FTE capacity across ${state.ent.Days} calendar days.`,
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'MONTHLY EMPLOYER COST BY APPROVED SCOPE (EUR)',
+            subtitle: 'Aggregate payroll and employer charges across publishable organizational units',
+            items: costCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Employer cost per FTE by approved organizational scope',
+            columns: [
+              { label: 'Scope' },
+              { label: 'Closing FTE', numeric: true },
+              { label: 'Monthly cost', numeric: true },
+              { label: 'Cost / FTE', numeric: true },
+              { label: 'Period' },
+            ],
+            rows: costRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Privacy & Governance',
+          summary: 'Small-group disclosure threshold (n >= 5) and complementary-slice differencing guards verified across all organizational drill paths.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'CONTRIBUTOR COUNT VS DISCLOSURE MINIMUM (N >= 5)',
+            subtitle: 'Every published unit exceeds n = 5; specialist sub-team slices remain masked',
+            items: govBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'ISO 30414 and privacy suppression governance checks',
+            columns: [
+              { label: 'Rule' },
+              { label: 'Condition' },
+              { label: 'Action' },
+              { label: 'Posture' },
+            ],
+            rows: govRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion(ctx) {
       renderHrDesk(ctx, facts, hrLevers);
@@ -726,7 +1005,10 @@ export function mountMtmTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '06',
-    cadTitle: 'INGREDIENTS SILO BATTERY, ROASTER & DAILY MTM BRIDGE',
+    surfaceMode: 'dashboard',
+    dashKicker: 'COMMODITY TREASURY · DAILY MTM ATTRIBUTION BOARD',
+    dashProvenance: ({ state }) => `3 Delivery Books · Reporting ${state.mode} · Mark-to-Market`,
+    cadTitle: 'COMMODITY FORWARD BOOKS & DAILY MTM ATTRIBUTION BRIDGE',
     cadSubtitle: 'Cocoa · Sugar · Cocoa Butter · Exact Price → FX → Volume Attribution',
     taxonomyLabel: 'Commodity Delivery Books',
     sliderLabel: 'MTM attribution stage',
@@ -737,10 +1019,9 @@ export function mountMtmTwin(root, facts, options = {}) {
     ],
     legend: [
       ['action', 'Positive MTM / physical book'],
-      ['warn', 'Negative price or volume step'],
-      ['neutral', 'Roasting / conching process vessel'],
+      ['warn', 'Adverse price or volume step'],
+      ['neutral', 'Unreached attribution stage'],
     ],
-    rigConfig: { originX: 165, datumY: 318, sy: 0.23, dx: -50, dy: -27, pivot: [270, 45, 84] },
     steps: walkStages,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -816,80 +1097,145 @@ export function mountMtmTwin(root, facts, options = {}) {
         nodes: books,
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 600, 2.4, 10, 66, 0.8);
-
-      // Left: 3 Cylindrical Ingredient Port Silos (Cocoa, Sugar, Butter) + Roasting Hall
-      const maxSiloTonnes = Math.max(8, ...state.books.map(x => Math.max(x.row.OpeningTonnes, x.row.ClosingTonnes)));
-      state.books.forEach((b, idx) => {
-        const cu = 46 + idx * 78;
-        const cv = 1.32;
-        const tonnes = state.stage >= 3 ? b.row.ClosingTonnes : b.row.OpeningTonnes;
-        const shellH = 104;
-        const fillH = Math.max(22, Math.min(92, Math.round((tonnes / maxSiloTonnes) * 92)));
-        // Outer structural ring + inner commodity fill level
-        painter.cylinderV(cu, cv, 0, 25, 0.34, fillH, {
-          tone: b.tone,
-          nodeId: b.id,
-          selected: selectedId === b.id,
-        });
-        painter.cylinderV(cu, cv, fillH, 25, 0.34, shellH - fillH, {
-          tone: 'neutral',
-          nodeId: b.id,
-          selected: selectedId === b.id,
-        });
-        // silo-sight: vertical sight-glass gauge showing physical fill vs. shell height
-        painter.box(cu + 27, cv - 0.06, 0, 6, 0.12, shellH, { tone: 'muted' });
-        painter.box(cu + 27, cv - 0.06, 0, 6, 0.12, fillH, { tone: b.tone, nodeId: b.id });
-        // Pneumatic feed pipe into Conching / Roasting vessel
-        painter.pipe([[cu, cv - 0.34, 18], [124, 0.35, 28]], { tone: 'action', pulse: true });
-        painter.badge([cu, cv, shellH + 6], b.row.Book.split(' · ')[0], `${tonnes} t · USD ${b.row.MarkUSD}/t`, {
-          tone: b.tone,
-          nodeId: b.id,
-          selected: selectedId === b.id,
-          lift: 15,
-        });
-      });
-
-      // Foreground left: Conching & Roasting Vessel
-      painter.box(68, 0.05, 0, 112, 0.52, 42, { tone: 'neutral' });
-      painter.cylinderV(124, 0.31, 42, 22, 0.2, 22, { tone: 'action' });
-      painter.badge([124, 0.31, 64], 'ROASTER & CONCHE', 'Physical intake', { tone: 'neutral', lift: 13 });
-
-      // Right: 5-Pillar 3D MTM Attribution Bridge (Prior -> Price -> FX -> Volume -> Close)
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
       const t = state.totals;
-      const steps = [
-        ['Prior', 0, t.prior, true],
-        ['Price', t.prior, t.prior + t.price, state.stage >= 1],
-        ['FX', t.prior + t.price, t.prior + t.price + t.fx, state.stage >= 2],
-        ['Volume', t.prior + t.price + t.fx, t.closing, state.stage >= 3],
-        ['Close', 0, t.closing, state.stage >= 4],
+      const leadBook = state.books.find(b => b.id === selectedId) ?? state.books[0];
+      const bridgeSteps = [
+        { label: 'Prior', from: 0, to: t.prior, text: state.fmt(t.prior), isTotal: true, tone: 'action' },
+        { label: 'Price', from: t.prior, to: state.stage >= 1 ? t.prior + t.price : t.prior, text: state.stage >= 1 ? state.sfmt(t.price) : 'Pending', tone: state.stage < 1 ? 'muted' : t.price < 0 ? 'warn' : 'action' },
+        { label: 'FX', from: t.prior + t.price, to: state.stage >= 2 ? t.prior + t.price + t.fx : t.prior + t.price, text: state.stage >= 2 ? state.sfmt(t.fx) : 'Pending', tone: state.stage < 2 ? 'muted' : t.fx < 0 ? 'warn' : 'action' },
+        { label: 'Volume', from: t.prior + t.price + t.fx, to: state.stage >= 3 ? t.closing : t.prior + t.price + t.fx, text: state.stage >= 3 ? state.sfmt(t.volume) : 'Pending', tone: state.stage < 3 ? 'muted' : t.volume < 0 ? 'warn' : 'action' },
+        { label: 'Close', from: 0, to: state.stage >= 4 ? t.closing : t.stageVal, text: state.fmt(state.stage >= 4 ? t.closing : t.stageVal), isTotal: true, tone: state.stage >= 4 ? 'action' : 'neutral' },
       ];
-      const maxCents = Math.max(1, ...steps.flatMap(([, a, b]) => [Math.abs(a), Math.abs(b)]));
-      const hOf = v => Math.max(0, Math.round((v / maxCents) * 116));
 
-      steps.forEach(([name, a, b, reached], i) => {
-        const u = 285 + i * 56;
-        const lo = Math.min(a, b);
-        const hi = Math.max(a, b);
-        const w0 = i === 0 || i === 4 ? 0 : hOf(lo);
-        const dh = Math.max(8, hOf(hi) - w0);
-        const delta = b - a;
-        const tone = !reached ? 'muted' : (i > 0 && i < 4 && delta < 0) ? 'warn' : 'action';
-        if (w0 > 0) painter.box(u + 14, 0.72, 0, 10, 0.2, w0, { tone: 'muted' });
-        painter.box(u, 0.45, w0, 38, 0.75, dh, { tone });
-        if (i > 0) {
-          const prevU = 285 + (i - 1) * 56 + 38;
-          const linkZ = Math.max(10, hOf(i === 4 ? b : a));
-          painter.pipe([[prevU, 0.82, linkZ], [u, 0.82, linkZ]], {
-            tone: reached ? (delta < 0 && i < 4 ? 'warn' : 'action') : 'muted',
-            dashed: !reached,
-            attrs: { 'data-mtm-bridge-step': String(i) },
-          });
-        }
-        const valText = i === 0 || i === 4 ? state.fmt(b) : state.sfmt(delta);
-        painter.badge([u + 19, 0.82, w0 + dh], name, valText, { tone, lift: 14 });
-      });
+      const bookRows = state.books.map(b => ({
+        id: b.id,
+        tone: b.tone,
+        cells: [
+          b.row.Book,
+          `USD ${b.row.FixedUSD}/t → USD ${b.row.MarkUSD}/t`,
+          state.fmt(b.prior),
+          state.sfmt(b.price + b.fx),
+          state.sfmt(b.volume),
+          state.fmt(b.closing),
+        ],
+      }));
+
+      const bookCols = state.books.map(b => ({
+        id: b.id,
+        label: b.row.Book,
+        value: b.closing,
+        text: `${state.fmt(b.closing)} · USD ${b.row.MarkUSD}/t`,
+        tone: b.tone,
+      }));
+
+      const bookDetailRows = state.books.map(b => ({
+        id: b.id,
+        tone: b.tone,
+        cells: [
+          b.row.Book,
+          `${b.row.OpeningTonnes} t → ${b.row.ClosingTonnes} t`,
+          `USD ${b.row.PriorUSD}/t → USD ${b.row.MarkUSD}/t`,
+          `${(b.row.PriorFX / 100).toFixed(2)} → ${(b.row.ClosingFX / 100).toFixed(2)}`,
+          state.fmt(b.stageVal),
+        ],
+      }));
+
+      // silo-sight: physical inventory fill % tracked alongside non-cash MTM runoff
+      const runoffBars = state.books.map(b => ({
+        id: b.id,
+        label: `${b.row.Book} (silo-sight)`,
+        value: b.row.ClosingTonnes,
+        text: `${b.row.ClosingTonnes} t remaining (${signedInt(b.row.ClosingTonnes - b.row.OpeningTonnes)} t runoff)`,
+        tone: b.row.ClosingTonnes < b.row.OpeningTonnes ? 'warn' : 'action',
+      }));
+
+      const runoffRows = state.books.map(b => ({
+        id: b.id,
+        tone: b.tone,
+        cells: [
+          b.row.Book,
+          `${b.row.OpeningTonnes} t`,
+          `${b.row.ClosingTonnes} t`,
+          state.sfmt(b.volume),
+          { pill: 'Physical consumption (non-cash)', tone: 'neutral' },
+        ],
+      }));
+
+      return [
+        {
+          label: 'MTM Attribution',
+          summary: `3-book mark-to-market walks cleanly from ${state.fmt(t.prior)} prior close through Price (${state.sfmt(t.price)}), FX (${state.sfmt(t.fx)}), and Volume (${state.sfmt(t.volume)}) to ${state.fmt(t.closing)} booked close.`,
+          visual: renderDashBridgeSvg(makeSvg, {
+            uid,
+            title: `3-BOOK DAILY MTM ATTRIBUTION WATERFALL (${state.mode})`,
+            subtitle: `${leadBook ? `${leadBook.row.Book} mark USD ${leadBook.row.MarkUSD}/t · ` : ''}Prior + Price + FX + Volume reconciles to Closing before rounding`,
+            steps: bridgeSteps,
+            selectedId,
+            stepAttr: 'data-mtm-bridge-step',
+          }),
+          table: renderDashTable(makeEl, {
+            caption: `Commodity MTM attribution across Cocoa, Sugar, and Butter (${state.mode})`,
+            columns: [
+              { label: 'Delivery book' },
+              { label: 'Fixed → Mark quote' },
+              { label: 'Prior MTM', numeric: true },
+              { label: 'Price + FX', numeric: true },
+              { label: 'Volume runoff', numeric: true },
+              { label: 'Booked close', numeric: true },
+            ],
+            rows: bookRows,
+            selectedId,
+          }),
+          footnote: 'Attribution order is locked (Prior → Price → FX → Volume → Close) so FX translation cross-terms never leak into an unexplained residual.',
+        },
+        {
+          label: 'Delivery Books',
+          summary: 'Closing revaluation and market quote comparison across Cocoa, Sugar, and Butter forward contracts.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: `BOOKED CLOSING MTM BY COMMODITY BOOK (${state.mode})`,
+            subtitle: 'Click any commodity column or row to inspect its contract price and FX translation basis',
+            items: bookCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Contract tonnes, market quotes, and FX rates by delivery book',
+            columns: [
+              { label: 'Book' },
+              { label: 'Open → Close tonnes', numeric: true },
+              { label: 'Prior → Mark USD/t', numeric: true },
+              { label: 'FX rate', numeric: true },
+              { label: 'Stage MTM', numeric: true },
+            ],
+            rows: bookDetailRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Physical & Runoff',
+          summary: 'Physical delivery consumption reduces open forward tonnes without implying realised cash settlement.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'CLOSING OPEN CONTRACT VOLUME BY DELIVERY BOOK (TONNES)',
+            subtitle: 'Remaining open physical tonnage after factory roasting and conching intake',
+            items: runoffBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Physical tonnage runoff and treasury accounting treatment',
+            columns: [
+              { label: 'Book' },
+              { label: 'Opening', numeric: true },
+              { label: 'Closing', numeric: true },
+              { label: 'Volume MTM step', numeric: true },
+              { label: 'Treasury treatment' },
+            ],
+            rows: runoffRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion(ctx) {
       renderMtmDesk(ctx, facts, mtmLevers);
@@ -912,7 +1258,10 @@ export function mountRetailTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '12',
-    cadTitle: 'OMNICHANNEL FULFILMENT HUB & CONTRIBUTION WATERFALL',
+    surfaceMode: 'dashboard',
+    dashKicker: 'COMMERCIAL FINANCE · OMNICHANNEL MARGIN WORKBENCH',
+    dashProvenance: ({ state }) => `Mature 30d Cohort · Campaign ${state.mode} · EUR`,
+    cadTitle: 'OMNICHANNEL GROSS-TO-CONTRIBUTION WATERFALL & COHORT LEDGER',
     cadSubtitle: 'Mature 30-Day Return Cohort · Store vs Delivery vs Collection (EUR)',
     taxonomyLabel: 'Channel & Cost Allocation Nodes',
     sliderLabel: 'Category and channel slice',
@@ -924,9 +1273,8 @@ export function mountRetailTwin(root, facts, options = {}) {
     legend: [
       ['action', 'Positive revenue / net contribution'],
       ['warn', 'Margin deduction / negative contribution'],
-      ['neutral', 'Sortation & returns grading bay'],
+      ['neutral', 'Shared service & fulfilment allocation'],
     ],
-    rigConfig: { originX: 165, datumY: 320, sy: 0.22, dx: -50, dy: -27, pivot: [275, 45, 80] },
     steps,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -1145,72 +1493,146 @@ export function mountRetailTwin(root, facts, options = {}) {
       grid.append(receipt);
       desk.append(grid);
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.4, 10, 68, 0.8);
-
-      // Left: 3 Physical Omnichannel Fulfilment Chutes (Store, Delivery, Collection) + Returns Loop
-      state.laneNodes.forEach((lane, idx) => {
-        const v = 1.42 - idx * 0.65;
-        const isCurrent = lane.row.Channel === state.activeRow.Channel;
-        painter.box(0, v, 0, 148, 0.46, isCurrent ? 44 : 32, {
-          tone: lane.tone,
-          nodeId: lane.id,
-          selected: selectedId === lane.id || isCurrent,
-        });
-        painter.pipe([[148, v + 0.23, 20], [218, 0.85, 24]], {
-          tone: lane.tone,
-          pulse: isCurrent,
-          thick: isCurrent,
-        });
-        painter.badge([74, v + 0.23, isCurrent ? 46 : 34], lane.row.Channel.toUpperCase(), moneyEur(lane.contrib), {
-          tone: lane.tone,
-          nodeId: lane.id,
-          selected: selectedId === lane.id,
-          lift: 14,
-        });
-      });
-
-      // Returns Grading & Restock Dock
-      painter.box(164, 0.05, 0, 68, 0.44, 28, { tone: 'warn' });
-      painter.badge([198, 0.27, 28], '30D RETURNS', `−${moneyEur(state.activeRow.Refund + state.activeRow.Handling)}`, { tone: 'warn', lift: 13 });
-      // return-loop: parcel arc from the store aisles back into the Automated Returns Bay
-      painter.pipe([[74, 1.88, 46], [74, 1.88, 62], [198, 1.88, 62], [198, 0.27, 40]], { tone: 'warn', pulse: true });
-      painter.badge([198, 1.88, 62], 'RETURN LOOP', 'Store aisles → RET-BAY', { tone: 'warn', lift: 10 });
-
-      // Right: 6-Pillar 3D Gross-to-Contribution Receipt Waterfall
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
       const r = state.activeRow;
-      const stages = [
-        ['Gross', r.Gross, 'action'],
-        ['−Disc/Ref', -(r.Discount + r.Refund), 'warn'],
-        ['−ProdCost', -(r.ProductCost + r.Service), 'neutral'],
-        ['−Fulfil', -(r.Fulfilment + r.Handling), 'warn'],
-        ['Contrib', state.contrib, state.contrib < 0 ? 'warn' : 'action'],
+      const afterDisc = r.Gross - (r.Discount + r.Refund);
+      const afterProd = afterDisc - (r.ProductCost + r.Service);
+      const bridgeSteps = [
+        { label: 'Gross', from: 0, to: r.Gross, text: formatCompactMoney(r.Gross), isTotal: true, tone: 'action' },
+        { label: '−Disc/Ref', from: r.Gross, to: afterDisc, text: formatCompactMoney(-(r.Discount + r.Refund), { signed: true }), tone: 'warn' },
+        { label: 'Net Rev', from: 0, to: state.netRev, text: formatCompactMoney(state.netRev), isTotal: true, tone: 'action' },
+        { label: '−COGS/Svc', from: state.netRev, to: afterProd, text: formatCompactMoney(-(r.ProductCost + r.Service), { signed: true }), tone: 'neutral' },
+        { label: '−Fulfil/Ret', from: afterProd, to: state.contrib, text: formatCompactMoney(-(r.Fulfilment + r.Handling), { signed: true }), tone: 'warn' },
+        { label: 'Contrib', from: 0, to: state.contrib, text: formatCompactMoney(state.contrib, { signed: true }), isTotal: true, tone: state.contrib < 0 ? 'warn' : 'action' },
       ];
-      const scale = 112 / Math.max(1, r.Gross);
-      let running = 0;
-      stages.forEach(([label, val, tone], i) => {
-        const u = 266 + i * 62;
-        let z0 = 0;
-        let dh = 10;
-        if (i === 0) {
-          running = val;
-          dh = Math.max(14, Math.round(val * scale));
-        } else if (i === stages.length - 1) {
-          z0 = val < 0 ? 0 : 0;
-          dh = Math.max(12, Math.round(Math.abs(val) * scale));
-        } else {
-          const next = running + val;
-          z0 = Math.max(0, Math.round(Math.min(running, next) * scale));
-          dh = Math.max(10, Math.round(Math.abs(val) * scale));
-          running = next;
-        }
-        if (z0 > 0) painter.box(u + 16, 0.72, 0, 10, 0.2, z0, { tone: 'muted' });
-        painter.box(u, 0.45, z0, 42, 0.76, dh, { tone });
-        painter.badge([u + 21, 0.83, z0 + dh], label, i === 0 || i === 4 ? moneyEur(val) : signedEur(val), {
-          tone,
-          lift: 15,
-        });
-      });
+
+      const laneRows = state.laneNodes.map(ln => ({
+        id: ln.id,
+        tone: ln.tone,
+        cells: [
+          `${ln.row.Category} · ${ln.row.Channel}`,
+          moneyEur(ln.row.Gross),
+          `−${moneyEur(ln.row.Discount + ln.row.Refund)}`,
+          moneyEur(ln.netRev),
+          `−${moneyEur(ln.row.Fulfilment + ln.row.Handling)}`,
+          { pill: `${signedEur(ln.contrib)} (${ln.netRev > 0 ? `${((ln.contrib / ln.netRev) * 100).toFixed(1)}%` : 'Undef'})`, tone: ln.tone },
+        ],
+      }));
+
+      // return-loop: 30-day cohort return & handling impact across Store, Delivery, and Collection
+      const chanBars = state.laneNodes.map(ln => ({
+        id: ln.id,
+        label: `${ln.row.Channel} (${ln.row.Campaign})`,
+        value: ln.contrib,
+        text: `${signedEur(ln.contrib)} · Return-loop −${formatCompactMoney(ln.row.Refund + ln.row.Handling)}`,
+        tone: ln.tone,
+      }));
+
+      const returnRows = state.laneNodes.map(ln => ({
+        id: ln.id,
+        tone: ln.tone,
+        cells: [
+          ln.row.Channel,
+          `−${moneyEur(ln.row.Discount)}`,
+          `−${moneyEur(ln.row.Refund)}`,
+          `−${moneyEur(ln.row.Handling)}`,
+          `−${moneyEur(ln.row.Fulfilment)}`,
+          signedEur(ln.contrib),
+        ],
+      }));
+
+      const cohortCols = state.channelCohort.filter(c => c.netRev > 0).map(c => ({
+        label: c.Category,
+        value: c.netRev,
+        text: `${formatCompactMoney(c.netRev)} (${c.marginPct})`,
+        tone: c.contrib < 0 ? 'warn' : 'action',
+      }));
+
+      const cohortRows = state.channelCohort.map(c => ({
+        tone: c.contrib < 0 ? 'warn' : 'action',
+        cells: [
+          `${c.Category} · ${c.Channel}`,
+          moneyEur(c.netRev),
+          signedEur(c.contrib),
+          c.marginPct,
+          { pill: c.netRev <= 0 ? 'Margin undefined (net <= 0)' : c.contrib < 0 ? 'Margin erosion' : 'Accretive', tone: c.contrib < 0 ? 'warn' : 'action' },
+        ],
+      }));
+
+      return [
+        {
+          label: 'Contribution Bridge',
+          summary: `${r.Category} · ${r.Channel} (${state.mode}) walks from ${moneyEur(r.Gross)} gross sales to ${signedEur(state.contrib)} net contribution (${state.marginPct} margin) after 30-day cohort returns and pre-filter order fulfilment.`,
+          visual: renderDashBridgeSvg(makeSvg, {
+            uid,
+            title: `GROSS-TO-CONTRIBUTION WATERFALL · ${r.Category.toUpperCase()} · ${r.Channel.toUpperCase()} (${state.mode.toUpperCase()})`,
+            subtitle: `Gross ${formatCompactMoney(r.Gross)} → Net ${formatCompactMoney(state.netRev)} → Contribution ${formatCompactMoney(state.contrib, { signed: true })} (${state.marginPct})`,
+            steps: bridgeSteps,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: `${r.Category} omnichannel contribution comparison (${state.mode})`,
+            columns: [
+              { label: 'Category · Channel' },
+              { label: 'Gross', numeric: true },
+              { label: 'Disc + 30d refund', numeric: true },
+              { label: 'Net revenue', numeric: true },
+              { label: 'Fulfil + handling', numeric: true },
+              { label: 'Contribution' },
+            ],
+            rows: laneRows,
+            selectedId,
+          }),
+          footnote: 'Order fulfilment charges allocate once across original order lines by post-discount revenue share before channel filtering.',
+        },
+        {
+          label: 'Channel & Returns',
+          summary: 'Signed contribution comparison across Store, Delivery, and Collection lanes, isolating 30-day return-loop refunds and grading costs.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: `CHANNEL CONTRIBUTION & 30D RETURN-LOOP COMPARISON · ${r.Category.toUpperCase()}`,
+            subtitle: 'Click any channel bar or row to inspect promotional discount vs delivery and return handling drag',
+            items: chanBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Deduction breakdown by omnichannel fulfilment path',
+            columns: [
+              { label: 'Channel' },
+              { label: 'Discount', numeric: true },
+              { label: '30d refund', numeric: true },
+              { label: 'Return handling', numeric: true },
+              { label: 'Order fulfilment', numeric: true },
+              { label: 'Net contribution', numeric: true },
+            ],
+            rows: returnRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Cohort & Allocation',
+          summary: `Category net revenue and margin-rate guard across ${r.Channel} (${state.mode}), preserving non-positive net slices outside area geometry.`,
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: `CATEGORY NET REVENUE COHORT · ${r.Channel.toUpperCase()} (${state.mode.toUpperCase()})`,
+            subtitle: '60% shared service and multi-line order delivery split prior to channel filtering',
+            items: cohortCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Category cohort margin ledger and zero-net guard',
+            columns: [
+              { label: 'Category · Channel' },
+              { label: 'Net revenue', numeric: true },
+              { label: 'Contribution', numeric: true },
+              { label: 'Margin %', numeric: true },
+              { label: 'Status' },
+            ],
+            rows: cohortRows,
+            selectedId,
+          }),
+        },
+      ];
     },
   });
 }

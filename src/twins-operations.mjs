@@ -1,7 +1,10 @@
-// Maritime, AI serving, clinical, sustainment and bitemporal civic 3D CAD system twins:
+// Maritime 3D globe/quay twin (05) and Strada operational UI dashboards (07, 10, 11, 13):
 // 05 Global Logistics · 07 ML Model Fleet · 10 Hospital Capacity · 11 Defence Sustainment · 13 Palafabric
 
-import { mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot } from './twin-stage.mjs';
+import {
+  mountTwinWorkbench, deskFrame, deskSegment, deskStepper, deskSvg, deskLedger, deskFoot,
+  createDashSvg, renderDashBarsSvg, renderDashColumnsSvg, renderDashTable,
+} from './twin-stage.mjs';
 import {
   PORT_COORDS,
   buildEquirectangularMapDom,
@@ -435,7 +438,10 @@ export function mountMlTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '07',
-    cadTitle: 'INFERENCE SERVING CLUSTER, DRIFT TOWERS & LABEL MATURITY GATE',
+    surfaceMode: 'dashboard',
+    dashKicker: 'MLOPS GOVERNANCE · DRIFT & DELAYED LABEL MATURITY BOARD',
+    dashProvenance: ({ state }) => `3 Serving Endpoints · Slice: ${state.grade} · 80% Label Gate`,
+    cadTitle: 'ML FLEET DRIFT ATTRIBUTION & DELAYED LABEL MATURITY GATE',
     cadSubtitle: 'Sorter v3 · Yield v5 · Vision v2 · Total Variation Distance & 80% Label Gate',
     taxonomyLabel: 'MLOps Champion / Challenger Registry',
     sliderLabel: 'Traffic grade slice',
@@ -449,7 +455,6 @@ export function mountMlTwin(root, facts, options = {}) {
       ['warn', 'TVD >= 0.20 drift alert'],
       ['muted', 'Label coverage < 80% (accuracy withheld)'],
     ],
-    rigConfig: { originX: 165, datumY: 320, sy: 0.23, dx: -50, dy: -27, pivot: [275, 45, 80] },
     steps: grades,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -503,68 +508,209 @@ export function mountMlTwin(root, facts, options = {}) {
         ],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
-
-      // Traffic Router Ingress Spine on left
-      painter.box(0, 0.45, 0, 56, 1.05, 68, { tone: 'neutral' });
-      painter.badge([28, 0.98, 72], 'INGRESS ROUTER', state.grade, { tone: 'action', lift: 14 });
-
-      // tvd-plane: translucent 0.20 drift threshold; each model's TVD pillar (height = TVD x 200) pierces it when breaching
-      const tvdZ = 40;
-      painter.quad([[100, 0.2, tvdZ], [100 + 2 * 158 + 98, 0.2, tvdZ], [100 + 2 * 158 + 98, 0.86, tvdZ], [100, 0.86, tvdZ]], { tone: 'warn', translucent: true });
-      painter.badge([100, 0.2, tvdZ], 'TVD 0.20', 'Drift threshold', { tone: 'warn', lift: 8 });
-
-      // 3 GPU Serving Racks + Reference vs Observed Distribution Pillars + Label Vault
-      state.nodes.forEach((n, idx) => {
-        const u = 108 + idx * 158;
-        const selected = selectedId === n.id;
-
-        // Back: GPU Inference Blade Rack
-        painter.box(u, 1.25, 0, 96, 0.56, 86, {
-          tone: n.tone,
-          hatched: !n.mature && state.mode === 'strict80',
-          nodeId: n.id,
-          selected,
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // Bespoke 2D MLOps endpoint comparison: Ref vs Obs bars, 0.20 tvd-plane threshold, and 3 data-ml-collar maturity rings
+      const buildDriftSvg = () => {
+        const { svg, hatchId } = createDashSvg(makeSvg, {
+          uid: `${uid}-ml`,
+          label: `ML fleet TVD drift and 80% label maturity across ${state.grade}`,
+          height: 244,
         });
-        painter.pipe([[56, 0.98, 28], [u, 1.53, 28]], { tone: n.tone, pulse: true });
+        svg.append(
+          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `ENDPOINT DRIFT (TVD) & 80% LABEL MATURITY · ${state.grade.toUpperCase()}`),
+          makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, 'Dashed line marks 0.20 TVD review gate; hatched ring marks < 80% ground-truth coverage'),
+        );
+        const baseY = 194;
+        const maxH = 124;
+        const tvdY = Math.round(baseY - (0.20 / 0.40) * maxH);
+        svg.append(
+          makeSvg('line', { class: 'tw-dash-zero', x1: '24', y1: String(baseY), x2: '796', y2: String(baseY) }),
+          makeSvg('line', { class: 'tw-dash-ref tvd-plane', x1: '24', y1: String(tvdY), x2: '796', y2: String(tvdY) }),
+          makeSvg('text', { class: 'tw-dash-axis', x: '792', y: String(tvdY - 6), 'text-anchor': 'end' }, '0.20 TVD gate'),
+        );
 
-        // Front-left of rack: Reference % pillar; Front-right: Observed % pillar
-        const refH = Math.max(16, Math.round(n.row.ReferencePercent * 0.95));
-        const obsH = Math.max(16, Math.round(n.row.ObservedPercent * 0.95));
-        painter.box(u + 6, 0.28, 0, 34, 0.52, refH, { tone: 'neutral', nodeId: n.id });
-        painter.box(u + 48, 0.28, 0, 34, 0.52, obsH, {
-          tone: n.tvd >= 0.2 ? 'warn' : 'action',
-          nodeId: n.id,
-          selected,
+        state.nodes.forEach((n, idx) => {
+          const gx = 48 + idx * 252;
+          const sel = selectedId === n.id;
+          const g = makeSvg('g', {
+            class: `tw-dash-mark${sel ? ' is-selected' : ''}`,
+            'data-node-id': n.id,
+          });
+          const refH = Math.max(8, Math.round((n.row.ReferencePercent / 100) * maxH));
+          const obsH = Math.max(8, Math.round((n.row.ObservedPercent / 100) * maxH));
+          const tvdH = Math.max(6, Math.round(Math.min(1, n.tvd / 0.40) * maxH));
+          g.append(
+            makeSvg('rect', { class: 'tw-dash-bar is-neutral', x: String(gx), y: String(baseY - refH), width: '34', height: String(refH), rx: '4' }),
+            makeSvg('rect', { class: `tw-dash-bar is-${n.tvd >= 0.2 ? 'warn' : 'action'}`, x: String(gx + 40), y: String(baseY - obsH), width: '34', height: String(obsH), rx: '4' }),
+            makeSvg('rect', { class: `tw-dash-bar is-${n.tone}`, x: String(gx + 82), y: String(baseY - tvdH), width: '24', height: String(tvdH), rx: '4' }),
+          );
+          if (!n.mature && state.mode === 'strict80') {
+            g.append(makeSvg('rect', { class: 'tw-hatch-veil', x: String(gx + 82), y: String(baseY - tvdH), width: '24', height: String(tvdH), rx: '4', fill: `url(#${hatchId})` }));
+          }
+          // 2D label-maturity gauge collar
+          const cx = gx + 158;
+          const cy = 132;
+          const r = 28;
+          const circ = 2 * Math.PI * r;
+          const dash = Math.round(circ * Math.min(1, n.coverage));
+          const collar = makeSvg('g', {
+            class: 'tw-dash-collar',
+            'data-ml-collar': n.id,
+            'data-node-id': n.id,
+          });
+          collar.append(
+            makeSvg('circle', { class: 'tw-dash-track', cx: String(cx), cy: String(cy), r: String(r), fill: !n.mature ? `url(#${hatchId})` : 'none' }),
+            makeSvg('circle', {
+              class: `tw-dash-arc is-${n.mature ? 'action' : 'warn'}`,
+              cx: String(cx),
+              cy: String(cy),
+              r: String(r),
+              'stroke-dasharray': `${dash} ${Math.ceil(circ)}`,
+              transform: `rotate(-90 ${cx} ${cy})`,
+            }),
+            makeSvg('text', { class: 'tw-dash-val', x: String(cx), y: String(cy + 4), 'text-anchor': 'middle' }, `${Math.round(n.coverage * 100)}%`),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(cx), y: String(cy + 44), 'text-anchor': 'middle' }, `${n.row.Labels}/${n.row.Due} lbl`),
+          );
+          g.append(
+            collar,
+            makeSvg('text', { class: 'tw-dash-val', x: String(gx + 53), y: String(baseY - Math.max(refH, obsH, tvdH) - 8), 'text-anchor': 'middle' }, `TVD ${n.tvd.toFixed(2)}`),
+            makeSvg('text', { class: 'tw-dash-cat', x: String(gx + 92), y: '218', 'text-anchor': 'middle' }, n.row.Version),
+          );
+          svg.append(g);
         });
+        return svg;
+      };
 
-        // TVD pillar (height = TVD x 200, so 0.20 sits exactly on the plane)
-        painter.box(u + 86, 0.28, 0, 8, 0.52, Math.max(3, Math.round(n.tvd * 200)), {
-          tone: n.tvd >= 0.2 ? 'warn' : 'action',
-          nodeId: n.id,
-        });
+      const endpointRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          n.row.Version,
+          `${n.row.ReferencePercent}% → ${n.row.ObservedPercent}%`,
+          n.tvd.toFixed(2),
+          `${n.row.Labels} / ${n.row.Due} (${(n.coverage * 100).toFixed(1)}%)`,
+          {
+            pill: !n.mature && state.mode === 'strict80'
+              ? 'Withheld (< 80% labels)'
+              : n.mixShiftOnly ? 'Mix-shift only' : n.tvd >= 0.2 ? 'Review drift' : 'Promote / healthy',
+            tone: n.tone,
+          },
+        ],
+      }));
 
-        // Label Maturity Collar Ring around serving rack base + Gate Plinth
-        const collarH = Math.max(8, Math.round(n.coverage * 26));
-        painter.cylinderV(u + 48, 1.53, 2, 54, 0.34, collarH, {
-          tone: n.mature ? 'action' : 'warn',
-          hatched: !n.mature,
-          nodeId: n.id,
-          noShadow: true,
-          attrs: { 'data-ml-collar': n.id },
-        });
-        const covW = Math.max(14, Math.round(n.coverage * 88));
-        painter.box(u + 4, -0.12, 0, 88, 0.24, 14, { tone: 'muted', hatched: !n.mature });
-        painter.box(u + 4, -0.12, 14, covW, 0.24, 8, { tone: n.mature ? 'action' : 'warn' });
+      const covBars = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.row.Version} (${n.row.Labels}/${n.row.Due})`,
+        value: Math.round(n.coverage * 1000) / 10,
+        text: `${(n.coverage * 100).toFixed(1)}% coverage`,
+        tone: n.mature ? 'action' : 'muted',
+        suppressed: !n.mature,
+      }));
 
-        painter.badge([u + 48, 1.53, 90], n.row.Version, `TVD ${n.tvd.toFixed(2)} · ${Math.round(n.coverage * 100)}% lbl`, {
-          tone: n.tone,
-          nodeId: n.id,
-          selected,
-          lift: 15,
-        });
+      const covRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          n.row.Version,
+          String(n.row.Due),
+          String(n.row.Labels),
+          `${n.row.Due - n.row.Labels} awaiting`,
+          { pill: n.mature ? 'Mature (>= 80%)' : 'Accuracy withheld', tone: n.mature ? 'action' : 'muted' },
+        ],
+      }));
+
+      const cohortCols = facts.filter(r => r.Version === (selectedId || 'Sorter v3')).map(r => {
+        const tvd = Math.abs(r.ReferencePercent - r.ObservedPercent) / 100;
+        return {
+          label: `${r.Version} · ${r.Grade}`,
+          value: Math.round(tvd * 100),
+          text: `TVD ${tvd.toFixed(2)}`,
+          tone: tvd >= 0.2 ? 'warn' : 'action',
+        };
       });
+
+      const cohortRows = facts.map(r => {
+        const tvd = Math.abs(r.ReferencePercent - r.ObservedPercent) / 100;
+        const cov = r.Labels / r.Due;
+        return {
+          id: r.Version,
+          tone: cov < 0.8 ? 'muted' : tvd >= 0.2 ? 'warn' : 'action',
+          cells: [
+            r.Version,
+            r.Grade,
+            `${r.ReferencePercent}% vs ${r.ObservedPercent}%`,
+            tvd.toFixed(2),
+            `${(cov * 100).toFixed(1)}%`,
+          ],
+        };
+      });
+
+      return [
+        {
+          label: 'Drift & Maturity',
+          summary: `Across ${state.grade}, ${state.nodes.filter(n => n.tvd >= 0.2).length} of 3 serving endpoints breach 0.20 TVD, while Vision v2 remains gated at 57.1% ground-truth label maturity.`,
+          visual: buildDriftSvg(),
+          table: renderDashTable(makeEl, {
+            caption: `Endpoint drift and label maturity ledger (${state.grade})`,
+            columns: [
+              { label: 'Model endpoint' },
+              { label: 'Ref → Obs %', numeric: true },
+              { label: 'TVD', numeric: true },
+              { label: 'Label coverage', numeric: true },
+              { label: 'Retrain gate' },
+            ],
+            rows: endpointRows,
+            selectedId,
+          }),
+          footnote: 'Pooled Sorter v3 TVD (0.30) collapses to 0.02 inside Grade A and Grade B — proving workload mix-shift rather than within-grade model decay.',
+        },
+        {
+          label: 'Cohort Mix-Shift',
+          summary: 'Slicing traffic by Grade A and Grade B separates genuine within-cohort feature drift from harmless volume mix-shift.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: `POOLED VS WITHIN-GRADE TVD DECOMPOSITION · ${(selectedId || 'Sorter v3').toUpperCase()}`,
+            subtitle: 'Compare All grades pooled TVD against isolated Grade A and Grade B slices before triggering retraining',
+            items: cohortCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Full cross-grade drift matrix across all serving versions',
+            columns: [
+              { label: 'Endpoint' },
+              { label: 'Traffic cohort' },
+              { label: 'Ref vs Obs', numeric: true },
+              { label: 'TVD', numeric: true },
+              { label: 'Label %', numeric: true },
+            ],
+            rows: cohortRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Label Backlog Gate',
+          summary: 'Delayed ground-truth outcomes are tracked as Awaiting label rather than misclassified errors; supervised accuracy stays withheld below 80% coverage.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'GROUND-TRUTH LABEL MATURITY COVERAGE (%)',
+            subtitle: '80.0% minimum coverage required before publishing supervised precision/recall claims',
+            items: covBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Ground-truth label arrival and backlog status',
+            columns: [
+              { label: 'Endpoint' },
+              { label: 'Outcomes due', numeric: true },
+              { label: 'Labels arrived', numeric: true },
+              { label: 'Pending labels', numeric: true },
+              { label: 'Accuracy gate' },
+            ],
+            rows: covRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion(ctx) {
       renderMlDesk(ctx, facts, mlLevers);
@@ -680,7 +826,10 @@ export function mountHospitalTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '10',
-    cadTitle: 'FOUR-WING CLINICAL WARD PAVILIONS · USABLE VS BLOCKED BEDS',
+    surfaceMode: 'dashboard',
+    dashKicker: 'CLINICAL CAPACITY · WARD BED DENOMINATOR & CENSUS GATE',
+    dashProvenance: ({ state }) => `Ward-Grain Only · ${state.complete ? '4/4 Wards Reporting' : '3/4 Wards (North Missing)'}`,
+    cadTitle: 'CLINICAL WARD CAPACITY · USABLE VS BLOCKED BEDS & CENSUS GATE',
     cadSubtitle: 'Aggregate Ward Grain Only · East · West · North · South · Missing Census Veil',
     taxonomyLabel: 'Clinical Campus Bed Ontology',
     sliderLabel: 'Hourly ward census cut',
@@ -694,7 +843,6 @@ export function mountHospitalTwin(root, facts, options = {}) {
       ['warn', 'High pressure (>= 88% occupancy) / Blocked bays'],
       ['muted', 'Missing ward census (never 0 occupied)'],
     ],
-    rigConfig: { originX: 170, datumY: 320, sy: 0.23, dx: -52, dy: -28, pivot: [270, 48, 78] },
     steps,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -754,94 +902,188 @@ export function mountHospitalTwin(root, facts, options = {}) {
         ],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
-
-      // Central Admissions Core Rotunda
-      painter.cylinderV(275, 0.92, 0, 38, 0.34, 92, { tone: 'neutral' });
-      painter.badge([275, 0.92, 96], 'CENTRAL CORE', state.campusPct, {
-        tone: state.complete ? 'action' : 'warn',
-        lift: 14,
-      });
-
-      // transfer-corridor: elevated glazed skyway linking the west and east wings over the core
-      painter.quad([[190, 1.5, 112], [368, 1.5, 112], [368, 1.62, 112], [190, 1.62, 112]], { tone: 'neutral', translucent: true });
-      painter.pipe([[190, 1.56, 112], [368, 1.56, 112]], { tone: 'neutral' });
-      // bed-flow pulse from the most pressured reporting ward toward the one with most headroom
-      const reporting = state.nodes.filter(n => !n.missing);
-      if (reporting.length > 1) {
-        const hot = reporting.reduce((a, b) => (b.occPct > a.occPct ? b : a));
-        const cool = reporting.reduce((a, b) => (b.occPct < a.occPct ? b : a));
-        if (hot !== cool) {
-          const pos = n => ({ 'ward-East': 368, 'ward-West': 62 }[n.id] ?? 215);
-          painter.pipe([[pos(hot) + 64, 1.56, 112], [pos(cool) + 64, 1.56, 112]], { tone: 'warn', pulse: true, thick: true });
-          painter.badge([215, 1.56, 112], 'TRANSFER CORRIDOR', `${hot.row.Ward} → ${cool.row.Ward}`, { tone: 'warn', lift: 10 });
-        }
-      }
-
-      // 4 Radial Clinical Ward Wings around the Core (East, West, North, South)
-      const coords = [
-        [368, 1.32], // East
-        [62, 1.32],  // West
-        [62, 0.16],  // North
-        [368, 0.16], // South
-      ];
-      state.nodes.forEach((n, idx) => {
-        const [u, v] = coords[idx] ?? [62 + idx * 120, 0.8];
-        const selected = selectedId === n.id;
-        const usableH = Math.max(36, n.usable * 3.4);
-        const occH = n.missing ? usableH : Math.max(12, n.row.Occupied * 3.4);
-
-        // Wing structural envelope (usable height) + occupied volume + blocked bay cap
-        painter.box(u, v, 0, 128, 0.62, usableH, {
-          tone: n.missing ? 'muted' : 'neutral',
-          hatched: n.missing,
-          nodeId: n.id,
-          selected,
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // Bespoke 2D Ward Bed Matrix with 24 countable [data-bed-wing] slots + transfer-corridor balancing hint
+      const buildWardMatrixSvg = () => {
+        const { svg, hatchId } = createDashSvg(makeSvg, {
+          uid: `${uid}-hosp`,
+          label: 'Clinical ward bed matrix: occupied, free usable, blocked, and missing census',
+          height: 248,
         });
-        if (!n.missing) {
-          painter.box(u + 6, v + 0.05, 0, 92, 0.52, occH, {
-            tone: n.tone,
-            nodeId: n.id,
-            selected,
-          });
-        }
-        // Rooftop cutaway bed-cell bays (Occupied, Spare, Blocked, or Hatched Missing)
+        const reporting = state.nodes.filter(n => !n.missing);
+        const hot = reporting.length ? reporting.reduce((a, b) => (b.occPct > a.occPct ? b : a)) : null;
+        const cool = reporting.length ? reporting.reduce((a, b) => (b.occPct < a.occPct ? b : a)) : null;
+        const transferNote = hot && cool && hot !== cool
+          ? ` · transfer-corridor balance: ${hot.row.Ward} → ${cool.row.Ward}`
+          : '';
+        svg.append(
+          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `WARD BED BAY MATRIX & USABLE OCCUPANCY · CAMPUS ${state.campusPct.toUpperCase()}`),
+          makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, `Each ward displays 6 proportional bed-bay clusters (Occupied, Spare, Blocked, or Hatched Missing)${transferNote}`),
+        );
+
         const totalBays = 6;
-        const occBays = n.missing ? 0 : Math.min(totalBays, Math.max(1, Math.round((n.row.Occupied / Math.max(1, n.row.Staffed)) * (totalBays - (n.row.Blocked > 0 ? 1 : 0)))));
-        const blkBays = n.row.Blocked > 0 ? 1 : 0;
-        for (let bi = 0; bi < totalBays; bi++) {
-          const bu = u + 6 + bi * 19.5;
-          const isBlk = bi >= totalBays - blkBays && blkBays > 0;
-          const isOcc = !n.missing && !isBlk && bi < occBays;
-          const bayTone = n.missing ? 'muted' : isBlk ? 'warn' : isOcc ? n.tone : 'surface';
-          painter.box(bu, v + 0.11, usableH + 1, 16, 0.40, 6, {
-            tone: bayTone,
-            hatched: n.missing || isBlk,
-            nodeId: n.id,
-            noShadow: true,
-            attrs: { 'data-bed-wing': n.row.Ward, 'data-bed-state': n.missing ? 'missing' : isBlk ? 'blocked' : isOcc ? 'occupied' : 'spare' },
+        state.nodes.forEach((n, idx) => {
+          const ry = 58 + idx * 44;
+          const sel = selectedId === n.id;
+          const g = makeSvg('g', {
+            class: `tw-dash-mark${sel ? ' is-selected' : ''}`,
+            'data-node-id': n.id,
           });
-        }
-        if (n.row.Blocked > 0) {
-          painter.box(u + 102, v + 0.06, 0, 22, 0.50, Math.max(18, n.row.Blocked * 10), {
-            tone: 'warn',
-            hatched: true,
-            nodeId: n.id,
-          });
-        }
-        painter.pipe([[275, 0.92, 24], [u + 64, v + 0.31, 24]], {
-          tone: n.tone,
-          dashed: n.missing,
-          pulse: !n.missing,
+          g.append(makeSvg('text', { class: 'tw-dash-cat', x: '20', y: String(ry + 18) }, `${n.row.Ward} Wing`));
+
+          const blkBays = n.row.Blocked > 0 ? 1 : 0;
+          const occBays = n.missing
+            ? 0
+            : Math.min(totalBays - blkBays, Math.max(1, Math.round((n.row.Occupied / Math.max(1, n.row.Staffed)) * (totalBays - blkBays))));
+
+          for (let bi = 0; bi < totalBays; bi++) {
+            const bx = 140 + bi * 74;
+            const isBlk = bi >= totalBays - blkBays && blkBays > 0;
+            const isOcc = !n.missing && !isBlk && bi < occBays;
+            const stateKind = n.missing ? 'missing' : isBlk ? 'blocked' : isOcc ? 'occupied' : 'spare';
+            const cls = n.missing ? 'is-muted' : isBlk ? 'is-warn' : isOcc ? `is-${n.tone}` : 'is-neutral';
+            g.append(makeSvg('rect', {
+              class: `tw-dash-bar ${cls}`,
+              x: String(bx),
+              y: String(ry + 2),
+              width: '64',
+              height: '24',
+              rx: '4',
+              'data-bed-wing': n.row.Ward,
+              'data-bed-state': stateKind,
+            }));
+            if (n.missing || isBlk) {
+              g.append(makeSvg('rect', {
+                class: 'tw-hatch-veil',
+                x: String(bx),
+                y: String(ry + 2),
+                width: '64',
+                height: '24',
+                rx: '4',
+                fill: `url(#${hatchId})`,
+              }));
+            }
+          }
+          g.append(makeSvg('text', { class: 'tw-dash-val', x: '598', y: String(ry + 18) }, n.badge));
+          svg.append(g);
         });
-        painter.badge([u + 64, v + 0.31, usableH + 6], `${n.row.Ward.toUpperCase()} WING`, n.badge, {
-          tone: n.tone,
-          nodeId: n.id,
-          selected,
-          lift: 15,
-        });
-      });
+        return svg;
+      };
+
+      const wardRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          `${n.row.Ward} Wing`,
+          String(n.row.Staffed),
+          `−${n.row.Blocked}`,
+          String(n.usable),
+          n.missing ? 'Missing census' : String(n.row.Occupied),
+          { pill: n.badge, tone: n.tone },
+        ],
+      }));
+
+      const usableCols = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.row.Ward} Wing`,
+        value: n.usable,
+        text: `${n.usable} usable (−${n.row.Blocked} blk)`,
+        tone: n.row.Blocked > 0 ? 'warn' : 'action',
+      }));
+
+      const denomRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          `${n.row.Ward} Wing`,
+          n.missing ? 'Withheld' : `${((n.row.Occupied / n.usable) * 100).toFixed(1)}%`,
+          n.missing ? 'Withheld' : `${((n.row.Occupied / n.row.Staffed) * 100).toFixed(1)}%`,
+          PHYSICAL_UNKNOWN,
+        ],
+      }));
+
+      const gateBars = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.row.Ward} feed`,
+        value: n.missing ? 0 : 100,
+        text: n.missing ? 'Late / missing (campus % withheld)' : 'Reported on schedule',
+        tone: n.missing ? 'muted' : 'action',
+        suppressed: n.missing,
+      }));
+
+      const gateRows = [
+        { cells: ['Census completeness', `${state.nodes.filter(n => !n.missing).length} / ${state.nodes.length} wards`, state.campusPct, { pill: state.complete ? 'Complete' : 'Campus total gated', tone: state.complete ? 'action' : 'warn' }] },
+        { cells: ['Blocked isolation/maint. beds', `${state.sumBlocked} beds`, `${state.sumUsable} usable remaining`, { pill: 'Deducted before %', tone: 'action' }] },
+        { cells: ['Patient privacy boundary', 'Aggregate ward grain', 'Zero person-level rows', { pill: 'Enforced', tone: 'action' }] },
+      ];
+
+      return [
+        {
+          label: 'Campus Census',
+          summary: state.complete
+            ? `All 4 clinical wings reported: campus occupancy stands at ${state.campusPct} across ${state.sumUsable} usable beds (${state.sumBlocked} blocked beds deducted).`
+            : `Hospital-wide occupancy percentage is withheld because North Wing has not reported its hourly census; reporting wards remain individually inspectable.`,
+          visual: buildWardMatrixSvg(),
+          table: renderDashTable(makeEl, {
+            caption: 'Hourly ward bed capacity and census status',
+            columns: [
+              { label: 'Clinical wing' },
+              { label: 'Staffed', numeric: true },
+              { label: 'Blocked', numeric: true },
+              { label: 'Usable', numeric: true },
+              { label: 'Occupied', numeric: true },
+              { label: 'Availability' },
+            ],
+            rows: wardRows,
+            selectedId,
+          }),
+          footnote: 'Missing ward feeds are never coerced to 0 occupied patients; campus-wide availability waits until 4 of 4 wings report.',
+        },
+        {
+          label: 'Denominator Audit',
+          summary: 'Comparing Usable (Staffed minus Blocked), Staffed, and Physical denominators prevents overstating free clinical capacity.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'USABLE BED POOL BY CLINICAL WING (STAFFED MINUS BLOCKED)',
+            subtitle: 'Isolation and maintenance closures reduce bookable ward capacity prior to occupancy calculation',
+            items: usableCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Occupancy rate sensitivity by bed denominator',
+            columns: [
+              { label: 'Wing' },
+              { label: 'Usable %', numeric: true },
+              { label: 'Staffed %', numeric: true },
+              { label: 'Physical denominator' },
+            ],
+            rows: denomRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Completeness & Privacy',
+          summary: 'Hourly ward telemetry health and ward-grain privacy verification.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: 'HOURLY CENSUS FEED COMPLETENESS BY WING (%)',
+            subtitle: 'Hatched row indicates late ward feed blocking hospital-wide aggregation',
+            items: gateBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Clinical capacity governance checks',
+            columns: [
+              { label: 'Governance check' },
+              { label: 'Observed state' },
+              { label: 'Published output' },
+              { label: 'Status' },
+            ],
+            rows: gateRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion(ctx) {
       renderHospitalDesk(ctx, facts, hospLevers);
@@ -934,7 +1176,10 @@ export function mountSustainmentTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '11',
-    cadTitle: 'QUARTERMASTER HOUSEKEEPING DEPOT · RECEIPT QA & SHORTFALL RIG',
+    surfaceMode: 'dashboard',
+    dashKicker: 'DEFENCE SUSTAINMENT · CONSUMABLE RUNWAY & QA GATE BOARD',
+    dashProvenance: ({ state }) => `Day 1 → Day ${state.day} · Non-Combat Class IX · No Writeback`,
+    cadTitle: 'QUARTERMASTER CONSUMABLE RUNWAY & RECEIPT QA ACCEPTANCE BOARD',
     cadSubtitle: 'Fictional Non-Combat Stores · Linen · Gloves · Saline · Day 1..4 Runway',
     taxonomyLabel: 'NATO Stock Class IX Housekeeping',
     sliderLabel: 'Sustainment forecast day',
@@ -948,7 +1193,6 @@ export function mountSustainmentTwin(root, facts, options = {}) {
       ['warn', 'Projected shortfall (< 0 units)'],
       ['neutral', 'Inbound dock / QA acceptance hold'],
     ],
-    rigConfig: { originX: 165, datumY: 320, sy: 0.23, dx: -50, dy: -27, pivot: [275, 45, 78] },
     steps,
     signal: options.signal,
     evaluate({ step, mode }) {
@@ -998,59 +1242,142 @@ export function mountSustainmentTwin(root, facts, options = {}) {
         ],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // receipt-gate & hoist-rig: 4-day QA acceptance boundary and depot handling capacity
+      const runwayBars = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.item} (Day ${state.day})`,
+        value: n.net,
+        text: `${n.net >= 0 ? `+${n.net}` : `−${Math.abs(n.net)}`} units`,
+        tone: n.tone,
+        suppressed: n.net < 0,
+        shortfallAttr: n.net < 0 ? n.id : null,
+      }));
 
-      // Left: Inbound Receiving Dock & QA Inspection Cage
-      painter.box(0, 0.55, 0, 96, 0.95, 52, {
+      const stockRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          n.item,
+          `${n.opening} u`,
+          state.includeSched ? `+${n.scheduled} u` : `Held (+${schedPerLine} u)`,
+          `−${n.demand} u`,
+          `${n.net >= 0 ? `+${n.net}` : `−${Math.abs(n.net)}`} u`,
+          { pill: n.net < 0 ? 'Shortfall' : 'Covered', tone: n.tone },
+        ],
+      }));
+
+      const qaCols = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.item} · receipt-gate`,
+        value: state.includeSched ? n.scheduled : 0,
+        text: state.includeSched ? `+${n.scheduled} u accepted` : `${schedPerLine} u in QA hold`,
         tone: state.includeSched ? 'action' : 'muted',
-        hatched: !state.includeSched,
-      });
-      painter.badge([48, 1.02, 56], 'DAY-2 QA DOCK', state.includeSched ? `+${schedPerLine}/line released` : `+${schedPerLine}/line held`, {
-        tone: state.includeSched ? 'action' : 'muted',
-        lift: 15,
+        suppressed: !state.includeSched,
+      }));
+
+      const qaRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          n.item,
+          'Day 2 convoy (hoist-rig bay)',
+          `${schedPerLine} u`,
+          state.includeSched ? 'Released to bookable stock' : 'Excluded (QA hold)',
+          `${n.opening - n.demand >= 0 ? '+' : '−'}${Math.abs(n.opening - n.demand)} u without receipt`,
+        ],
+      }));
+
+      const burnBars = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.item} cumulative demand`,
+        value: n.demand,
+        text: `−${n.demand} u across ${state.day} d`,
+        tone: 'neutral',
+      }));
+
+      const burnRows = [1, 2, 3, 4].filter(d => d <= state.day).map(d => {
+        const dayRows = facts.filter(r => r.Day === d);
+        return {
+          cells: [
+            `Day ${d}`,
+            ...dayRows.map(r => `−${r.Demand} u${r.Scheduled > 0 ? ` (+${r.Scheduled} sched)` : ''}`),
+          ],
+        };
       });
 
-      // receipt-gate: 4-day QA acceptance boundary across the inbound apron; hoist-rig: overhead maintenance gantry over repair bays
-      painter.quad([[104, 0.2, 0], [104, 1.5, 0], [104, 1.5, 70], [104, 0.2, 70]], { tone: 'warn', translucent: true });
-      painter.badge([104, 1.5, 72], 'RECEIPT GATE', '4-day QA window', { tone: 'warn', lift: 10 });
-      painter.box(148, 1.58, 92, 408, 0.08, 5, { tone: 'neutral' });
-      painter.box(148, 1.58, 0, 5, 0.08, 92, { tone: 'neutral' });
-      painter.box(551, 1.58, 0, 5, 0.08, 92, { tone: 'neutral' });
-      painter.badge([352, 1.62, 97], 'HOIST RIG', 'Depot repair bays', { tone: 'neutral', lift: 8 });
-
-      // 3 High-Bay Pallet Racking Aisles with multi-tier shelves
-      const maxPosNet = Math.max(1, ...state.nodes.map(x => Math.max(0, x.net)));
-      state.nodes.forEach((n, idx) => {
-        const u = 148 + idx * 142;
-        const selected = selectedId === n.id;
-        // Steel rack plinth + upright corner posts + 3 shelf tiers
-        painter.box(u, 0.35, 0, 108, 1.18, 12, { tone: 'neutral', nodeId: n.id, selected });
-        painter.box(u, 0.35, 12, 6, 0.14, 72, { tone: 'neutral', noShadow: true });
-        painter.box(u + 102, 0.35, 12, 6, 0.14, 72, { tone: 'neutral', noShadow: true });
-        for (const shelfZ of [34, 58, 80]) {
-          painter.box(u + 4, 0.38, shelfZ, 100, 1.12, 3, { tone: 'surface', noShadow: true });
-        }
-        const stockH = n.net > 0 ? Math.min(76, Math.round(18 + (n.net / maxPosNet) * 56)) : 26;
-        painter.box(u + 10, 0.48, 14, 88, 0.92, stockH, {
-          tone: n.tone,
-          hatched: n.net < 0,
-          nodeId: n.id,
-          selected,
-          attrs: n.net < 0 ? { 'data-sustainment-shortfall': n.id } : undefined,
-        });
-        painter.pipe([[96, 1.02, 20], [u, 0.94, 20]], {
-          tone: state.includeSched ? 'action' : 'muted',
-          dashed: !state.includeSched,
-          pulse: state.includeSched && state.day >= 2,
-        });
-        painter.badge([u + 54, 0.94, 14 + stockH], n.item.toUpperCase(), n.badge, {
-          tone: n.tone,
-          nodeId: n.id,
-          selected,
-          lift: 16,
-        });
-      });
+      return [
+        {
+          label: 'Stock Runway',
+          summary: `Through Day ${state.day}, ${state.nodes.filter(n => n.net < 0).length} of ${state.nodes.length} housekeeping lines breach zero floor (${state.includeSched ? 'with scheduled Day-2 receipts included' : 'when unaccepted Day-2 receipts are held at QA'}).`,
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: `PROJECTED DAY-${state.day} CLOSING BALANCE BY CONSUMABLE LINE (UNITS)`,
+            subtitle: state.includeSched
+              ? `Includes +${schedPerLine} units/line scheduled Day-2 convoy receipt`
+              : 'Stress test: excludes unaccepted Day-2 receipts to expose raw stockout risk',
+            items: runwayBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: `Quartermaster stock projection through Day ${state.day}`,
+            columns: [
+              { label: 'Consumable line' },
+              { label: 'Day 1 open', numeric: true },
+              { label: 'Day 2 receipt', numeric: true },
+              { label: `Demand (D1..D${state.day})`, numeric: true },
+              { label: 'Closing balance', numeric: true },
+              { label: 'Posture' },
+            ],
+            rows: stockRows,
+            selectedId,
+          }),
+          footnote: 'Fictional non-combat Class IX housekeeping stores only. Scenario toggles never write back to depot ERP.',
+        },
+        {
+          label: 'Receipt QA Gate',
+          summary: 'Scheduled inbound deliveries sit behind a 4-day receipt-gate until physical QA inspection releases them into bookable stock.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'DAY-2 SCHEDULED CONVOY RELEASE STATUS (UNITS)',
+            subtitle: 'Toggle stress mode above to hold all inbound pallets in QA quarantine',
+            items: qaCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Inbound convoy QA release vs raw stockout exposure',
+            columns: [
+              { label: 'Line' },
+              { label: 'Inbound bay' },
+              { label: 'Scheduled qty', numeric: true },
+              { label: 'QA gate state' },
+              { label: 'Unassisted runway', numeric: true },
+            ],
+            rows: qaRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Daily Burn Ledger',
+          summary: 'Cumulative ward & depot drawdowns across Linen, Gloves, and Saline.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: `CUMULATIVE CONSUMPTION THROUGH DAY ${state.day} (UNITS)`,
+            subtitle: 'Deterministic daily burn schedule across non-combat medical housekeeping stores',
+            items: burnBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Day-by-day drawdown and scheduled convoy arrivals',
+            columns: [
+              { label: 'Forecast day' },
+              ...state.nodes.map(n => ({ label: n.item, numeric: true })),
+            ],
+            rows: burnRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion(ctx) {
       renderSustainmentDesk(ctx, facts, sustLevers);
@@ -1125,7 +1452,10 @@ export function mountPalafabricTwin(root, facts, options = {}) {
 
   return mountTwinWorkbench(root, {
     id: '13',
-    cadTitle: 'MUNICIPAL CIVIC SERVICES PLAZA · BITEMPORAL EVIDENCE HALLS',
+    surfaceMode: 'dashboard',
+    dashKicker: 'BITEMPORAL CIVIC AUDIT · RECORDED-AT KNOWLEDGE CUT BOARD',
+    dashProvenance: ({ state }) => `Knowledge Cut ${state.cut} CET · Event vs Recorded Time`,
+    cadTitle: 'CIVIC SERVICE RECONCILIATION & BITEMPORAL NOTICE LINEAGE BOARD',
     cadSubtitle: 'Library · Reading Room · Archives · Bookmobile · Event vs Recorded Time',
     taxonomyLabel: 'Civic Service & Evidence Graph',
     sliderLabel: 'Recorded-at knowledge cut',
@@ -1139,7 +1469,6 @@ export function mountPalafabricTwin(root, facts, options = {}) {
       ['warn', 'Conflicting active claims (human review)'],
       ['muted', 'Unknown (no current notice, never closed)'],
     ],
-    rigConfig: { originX: 165, datumY: 320, sy: 0.23, dx: -50, dy: -27, pivot: [275, 45, 78] },
     steps: cuts,
     signal: options.signal,
     evaluate({ step }) {
@@ -1182,68 +1511,135 @@ export function mountPalafabricTwin(root, facts, options = {}) {
         ],
       };
     },
-    drawScene(painter, state, { selectedId }) {
-      painter.slab(-20, -0.35, 605, 2.45, 10, 68, 0.8);
+    buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
+      // conflict-border: independent conflicting civic notices stay visible side-by-side until superseded
+      const statusCols = state.nodes.map(n => ({
+        id: n.id,
+        label: n.row.Service,
+        value: n.row.Status === 'Unknown' ? 25 : n.row.Status === 'Conflicting' ? 95 : 70,
+        text: n.badge,
+        tone: n.tone,
+        suppressed: n.row.Status === 'Unknown',
+      }));
 
-      // Bitemporal Ledger Clock Tower at Plaza Rear Center
-      painter.box(248, 1.52, 0, 64, 0.44, 108, { tone: 'neutral' });
-      painter.badge([280, 1.74, 112], `CUT ${state.cut}`, `${state.nodes.reduce((s, n) => s + n.row.Offers, 0)} offers queued`, {
-        tone: 'action',
-        lift: 14,
-      });
+      const statusRows = state.nodes.map(n => ({
+        id: n.id,
+        tone: n.tone,
+        cells: [
+          n.row.Service,
+          `${state.cut} CET`,
+          String(n.row.Offers),
+          n.row.Evidence,
+          { pill: n.row.Status, tone: n.tone },
+        ],
+      }));
 
-      // Conflict dual-framing (conflict-border) and civic recorded-time strata across the municipal plaza
-      state.nodes.forEach((n, idx) => {
-        if (n.row.Status !== 'Conflicting') return;
-        const u = 12 + idx * 144;
-        painter.quad([[u - 4, 0.3, 0], [u + 118, 0.3, 0], [u + 118, 0.3, 90], [u - 4, 0.3, 90]], { tone: 'warn', translucent: true, nodeId: n.id });
-      });
-      [
-        ['09:00 CET', 40, 'Origin notice cut'],
-        ['09:30 CET', 80, 'Counter-notice cut'],
-        ['10:30 CET', 120, 'Verified clerk cut'],
-      ].forEach(([cutLabel, z, cutSub]) => {
-        painter.pipe([[0, 1.9, z], [570, 1.9, z]], { tone: 'muted', dashed: true });
-        painter.badge([570, 1.9, z], cutLabel, cutSub, { tone: 'muted', lift: 6 });
-      });
+      const offerBars = state.nodes.map(n => ({
+        id: n.id,
+        label: `${n.row.Service} (${n.row.Status === 'Conflicting' ? 'conflict-border' : n.row.Status.toLowerCase()})`,
+        value: n.row.Offers,
+        text: `${n.row.Offers} competing offers`,
+        tone: n.tone,
+        suppressed: n.row.Status === 'Unknown',
+      }));
 
-      // 4 Civic Buildings across the Municipal Plaza (Library, Reading room, Archives, Bookmobile)
-      state.nodes.forEach((n, idx) => {
-        const u = 12 + idx * 144;
-        const v = 0.34;
-        const selected = selectedId === n.id;
-        const isUnknown = n.row.Status === 'Unknown';
-        const isConflict = n.row.Status === 'Conflicting';
-        const h = idx === 3 ? 48 : 74;
-
-        painter.box(u, v, 0, 114, 0.88, h, {
+      const citeRows = state.nodes.map(n => {
+        const cites = SERVICE_CITATIONS[n.row.Service]?.[state.cut] ?? [];
+        return {
+          id: n.id,
           tone: n.tone,
-          hatched: isUnknown,
-          nodeId: n.id,
-          selected,
-        });
-
-        // Competing claim beacons on rooftop when Conflicting (2 offers!)
-        if (isConflict) {
-          painter.cylinderV(u + 32, v + 0.44, h, 14, 0.16, 26, { tone: 'warn', nodeId: n.id });
-          painter.cylinderV(u + 82, v + 0.44, h, 14, 0.16, 26, { tone: 'action', nodeId: n.id });
-        } else if (!isUnknown) {
-          painter.box(u + 28, v + 0.22, h, 58, 0.44, 12, { tone: 'action', nodeId: n.id });
-        }
-
-        painter.pipe([[280, 1.52, 22], [u + 57, v + 0.88, 22]], {
-          tone: n.tone,
-          dashed: isUnknown,
-          pulse: !isUnknown,
-        });
-
-        painter.badge([u + 57, v + 0.44, h + (isConflict ? 28 : 12)], n.row.Service.toUpperCase(), n.badge, {
-          tone: n.tone,
-          nodeId: n.id,
-          selected,
-          lift: 15,
-        });
+          cells: [
+            n.row.Service,
+            cites.length ? cites.join(' · ') : '0 active notices',
+            { pill: n.row.Status === 'Unknown' ? 'Silence = Unknown' : n.row.Status, tone: n.tone },
+          ],
+        };
       });
+
+      const cutDiffRows = ['Library', 'Reading room', 'Archives', 'Bookmobile'].map(svc => {
+        const r09 = facts.find(r => r.Cut === '09:30' && r.Service === svc);
+        const r10 = facts.find(r => r.Cut === '10:30' && r.Service === svc);
+        return {
+          id: `svc-${svc}`,
+          tone: (state.cut === '09:30' ? r09 : r10)?.Status === 'Conflicting' ? 'warn' : svc === 'Archives' ? 'muted' : 'action',
+          cells: [
+            svc,
+            r09 ? `${r09.Status} (${r09.Offers})` : '—',
+            state.cut === '10:30' && r10 ? `${r10.Status} (${r10.Offers})` : 'Withheld at 09:30 cut',
+            svc === 'Reading room' ? '10:15 N21 v2 withdraws v1 closure' : svc === 'Archives' ? 'Zero notices stays Unknown' : 'Unchanged across cuts',
+          ],
+        };
+      });
+
+      return [
+        {
+          label: 'Knowledge Cut',
+          summary: `At the ${state.cut} CET recorded-time cutoff, ${state.nodes.reduce((s, n) => s + n.row.Offers, 0)} service offers require human review while Archives remains explicitly Unknown (0 notices).`,
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: `CIVIC SERVICE POSTURE AT ${state.cut} CET RECORDED-TIME CUT`,
+            subtitle: 'Conflicting independent notices are preserved side-by-side; zero notices render hatched Unknown',
+            items: statusCols,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: `Reconciled civic service status at ${state.cut} CET`,
+            columns: [
+              { label: 'Municipal service' },
+              { label: 'Recorded cut' },
+              { label: 'Queued offers', numeric: true },
+              { label: 'Provenance summary' },
+              { label: 'Status' },
+            ],
+            rows: statusRows,
+            selectedId,
+          }),
+          footnote: 'Event time and recorded time are separated strictly: a 10:15 correction never retroactively mutates the 09:30 knowledge cut.',
+        },
+        {
+          label: 'Competing Claims',
+          summary: 'Copies of an existing notice do not count as independent corroboration; genuine conflicts hold competing offers for clerk review.',
+          visual: renderDashBarsSvg(makeSvg, {
+            uid,
+            title: `COMPETING SERVICE OFFERS HELD FOR REVIEW (${state.cut} CET)`,
+            subtitle: 'Library holds 2 contested offers in both cuts; Reading room resolves after 10:15 N21 v2 withdrawal',
+            items: offerBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: 'Active notice citations by municipal service',
+            columns: [
+              { label: 'Service' },
+              { label: 'Recorded notice lineage' },
+              { label: 'Adjudication' },
+            ],
+            rows: citeRows,
+            selectedId,
+          }),
+        },
+        {
+          label: 'Cut Comparison',
+          summary: 'Bitemporal audit ledger contrasting the 09:30 CET snapshot against the 10:30 CET post-withdrawal cut.',
+          visual: renderDashColumnsSvg(makeSvg, {
+            uid,
+            title: 'QUEUED REVIEW OFFERS BY SERVICE',
+            subtitle: 'Select any service to inspect its version and copy lineage in the Civic Correction Desk below',
+            items: offerBars,
+            selectedId,
+          }),
+          table: renderDashTable(makeEl, {
+            caption: '09:30 CET vs 10:30 CET bitemporal knowledge cut audit',
+            columns: [
+              { label: 'Service' },
+              { label: '09:30 CET cut' },
+              { label: '10:30 CET cut' },
+              { label: 'Lineage rule' },
+            ],
+            rows: cutDiffRows,
+            selectedId,
+          }),
+        },
+      ];
     },
     renderCompanion({ host, makeEl, makeSvg, state, selectedId, pickNode, requestRender, setStep }) {
       const selectedNode = state.nodes.find(n => n.id === selectedId) ?? state.nodes[0];

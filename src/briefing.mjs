@@ -444,15 +444,6 @@ export function mountBriefing(panel) {
     });
     chart.append(...rows);
     showDetail(detail, close.steps.find(step => step.family === choice), close);
-    const bridge = el('div', 'close-bridge');
-    let cumulative = 0;
-    const legs = close.steps.map(step => {
-      const start = cumulative;
-      cumulative += step.gapCents;
-      return [start, cumulative];
-    });
-    const low = Math.min(...legs.flat());
-    const range = Math.max(...legs.flat()) - low || 1;
     const summary = el('output', 'period-detail');
     const slider = el('input');
     slider.type = 'range';
@@ -469,18 +460,6 @@ export function mountBriefing(panel) {
     };
     slider.oninput = simulate;
     simulate();
-    legs.forEach(([start,end],i) => {
-      const step = close.steps[i];
-      const mark = el('button');
-      const bar = el('span');
-      bar.style.bottom = `${100 * (Math.min(start,end)-low)/range}%`;
-      bar.style.height = `${100 * Math.abs(end-start)/range}%`;
-      if (end < start) bar.style.background = 'var(--comparison)';
-      mark.title = `${step.family}: ${signed(step.gapCents)}. Cumulative ${signed(end)}`;
-      mark.append(bar,el('b','',step.family));
-      mark.onclick = () => { rows[i].click(); rows[i].focus(); };
-      bridge.append(mark);
-    });
     const twinHost = el('div', 'fb-twin-host');
     disposeTwin?.();
     disposeTwin = mountExecutiveTwin(twinHost, {
@@ -490,8 +469,7 @@ export function mountBriefing(panel) {
         if (idx >= 0 && rows[idx]) rows[idx].click();
       },
     });
-    body.replaceChildren(twinHost, totals, el('h3','','From plan to actual · cumulative gap'), bridge,
-      recovery, summary, chart, detail);
+    body.replaceChildren(twinHost, totals, recovery, summary, chart, detail);
     // Grow bars from the zero line on the next frame.
     requestAnimationFrame(() => panel.classList.add('fb-grown'));
   };

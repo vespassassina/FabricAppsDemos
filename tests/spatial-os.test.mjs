@@ -273,14 +273,21 @@ test('D53 all 18 system twins expose shader modes, theater mode, counterfactual 
       const root = host.querySelector('.tw-root, .pl-root, .cf-root, .bt-root');
       assert.ok(root, `twin ${id} mounts workbench`);
 
-      // Shader modes: CAD Solid / X-Ray / Variance
+      // D92: Physical spatial twins (03, 04, 05, 08, 09, 14, 16, 17, 18) expose CAD/X-Ray/Variance shaders;
+      // UI-driven executive & practitioner dashboards (01, 02, 06, 07, 10, 11, 12, 13, 15) expose Strada section tabs & zero 3D shaders.
+      const isSpatial3d = ['03', '04', '05', '08', '09', '14', '16', '17', '18'].includes(id);
       const xrayBtn = host.querySelector('[data-shader-mode="xray"]');
       const varBtn = host.querySelector('[data-shader-mode="variance"]');
-      assert.ok(xrayBtn && varBtn, `twin ${id} renders shader toggles`);
-      xrayBtn.click();
-      assert.equal(host.querySelector('svg[data-shader]')?.getAttribute('data-shader'), 'xray', `twin ${id} switches to X-Ray`);
-      varBtn.click();
-      assert.equal(host.querySelector('svg[data-shader]')?.getAttribute('data-shader'), 'variance', `twin ${id} switches to Variance`);
+      if (isSpatial3d) {
+        assert.ok(xrayBtn && varBtn, `3D twin ${id} renders shader toggles`);
+        xrayBtn.click();
+        assert.equal(host.querySelector('svg[data-shader]')?.getAttribute('data-shader'), 'xray', `twin ${id} switches to X-Ray`);
+        varBtn.click();
+        assert.equal(host.querySelector('svg[data-shader]')?.getAttribute('data-shader'), 'variance', `twin ${id} switches to Variance`);
+      } else {
+        assert.equal(xrayBtn, null, `UI dashboard ${id} omits 3D X-Ray shader`);
+        assert.ok(host.querySelector('[data-tw-dashboard="true"]'), `UI dashboard ${id} renders Strada dashboard surface`);
+      }
 
       // Theater mode expand & collapse
       const theaterBtn = host.querySelector('[data-theater-toggle]');

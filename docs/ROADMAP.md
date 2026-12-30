@@ -1,6 +1,15 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.8.0 (`D89`-`D90` · Private, Public & Hosted Fabric Rollout Synced; Fabric Capacity `F64 Paused`)
+## Current status | 2026-12-30 · v1.9.0 (`D91`-`D92` · Fast-Load Asset Caching, Bundling & 11 Strada UI Dashboards + 11 3D Spatial Twins)
+
+`D91` and `D92` deliver `v1.9.0` across `Home` and all `22` experiences (`01`..`22`): fast-load Service Worker static caching (`src/sw.mjs`), esbuild production JS/CSS bundling (`scripts/package.mjs`), `ETag`/`304` + `Cache-Control` headers, and warm in-app routing (`D91`), paired with Strada-style multi-section executive and practitioner UI reporting dashboards on all `11` analytical experiences (`01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21`) while preserving interactive true-3D spatial twins on all `11` physical experiences (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`) where spatial geometry explains physical telemetry origin (`D92`):
+
+| Wave | Focus | Delivered in `v1.9.0` (`2026-12-30`) |
+|---|---|---|
+| `D91` Fast-load asset caching, bundling & warm routing | Same-origin Service Worker (`src/sw.mjs`) caching `.mjs`, `.css`, `.webp`, `.svg` with bounded idle pre-warming and strict `/BaaSService/` + Entra bypass; `package.mjs` `app.bundle.css` + `app.bundle.mjs` code-splitting; `Cache-Control` + `ETag`/`304`; `fetchpriority`/`decoding` cover image hints; connected in-app SPA routing (`#/<slug>/explore`) | `tests/d91-fast-load-cache.test.mjs` (`4/4`), `tests/package.test.mjs` (`3/3`), live `200`/`304` `ETag` + `app.bundle.css`/`app.bundle.mjs` bundling & redundant source pruning verified |
+| `D92` 11 Strada UI dashboards + 11 real-world 3D spatial twins | `surfaceMode: 'dashboard'` in `src/twin-stage.mjs` (`div.tw-dash-surface[data-tw-dashboard="true"]`) with branded executive masthead, 3-4 keyboard-accessible section tabs (`>= 44x44 px`), 2D SVG waterfalls/bridges/status boards (`Unknown` and `< 5` diagonal hatch), tabular-nums ledgers, zero 3D orbit/shader chrome, and zero inline `style` attributes across `01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21`; `11` physical 3D twins preserved (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`); `Home` telemetry (`11 Executive Dashboards`, `11 3D Spatial Twins`) and `Dashboard` vs `3D view` card badges | `tests/d92-ui-dashboards.test.mjs` (`5/5`), `check.ps1` exit `0`, Python `unittest` `469` tests exit `0`, `depth-view.browser.mjs` `4/4`, `451/451` Edge `visual-gate.mjs` routes (`0` findings), `14` showcase PNGs refreshed |
+
+## Previous status | 2026-12-30 · v1.8.0 (`D89`-`D90` · Private, Public & Hosted Fabric Rollout Synced; Fabric Capacity `F64 Paused`)
 
 `D89a`-`D89d` and `D90` delivered, verified, cloud-deployed, and released `v1.8.0` across `Home` and all `22` experiences (`01`..`22`) in the private repository (`vespassassina/FabricAppDemos`), the sanitized public repository (`vespassassina/FabricAppsDemos`, `0` sanitization findings), and all `23` Entra-protected Fabric WebApp surfaces (`23/23` static deploys, `11/11` `rayfin up status` reachable, `23/23 HTTP 401` Entra gates), with refreshed `14` showcase screenshots (`docs/screenshots/*.png`) and Fabric `F64` capacity immediately suspended back to `F64 Paused`:
 

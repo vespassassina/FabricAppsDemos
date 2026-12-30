@@ -305,8 +305,8 @@ test('D80+ Upgrades: orthonormal 3D camera rig, 1024x302 sunset WebP banners 16-
   // 2) Covers 16.webp..22.webp match cohesive 1024x302 VP8X/VP8 dimensions & default Home mode is Photography
   const appSrc = readFileSync(join(ROOT, 'src', 'app.mjs'), 'utf8');
   assert.ok(appSrc.includes("let homeVisualMode = 'photo';"), 'Home gallery must default to Photography mode');
-  assert.ok(appSrc.includes('!(framed && lakeOn) && launch.urls'),
-    'Inside Microsoft Fabric iframe with connected lakes, Open must navigate in-frame via #/<slug>/explore');
+  assert.ok(appSrc.includes('!standalone && !lakeOn && launch.urls'),
+    'Connected gallery with lakes must navigate in-app via #/<slug>/explore across both top-level and framed views');
   assert.ok(!appSrc.includes("target: '_top'"), 'Sandboxed iframe must not emit blocked target="_top" navigation');
 
   for (const id of ['16', '17', '18', '19', '20', '21', '22']) {

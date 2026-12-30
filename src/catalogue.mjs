@@ -6,6 +6,14 @@
  * capabilities: string[], ontology: boolean, stream?: boolean, guide: Guide}} Experience
  */
 
+export const DASHBOARD_IDS = Object.freeze([
+  '01', '02', '06', '07', '10', '11', '12', '13', '15', '19', '21',
+]);
+
+export const SPATIAL_3D_IDS = Object.freeze([
+  '03', '04', '05', '08', '09', '14', '16', '17', '18', '20', '22',
+]);
+
 /** @type {Experience[]} */
 export const catalogue = [
   {
@@ -335,12 +343,12 @@ export const catalogue = [
   {
     id: '19', slug: 'reinsurance', title: 'Catastrophe Reinsurance Tower', question: 'Which treaty layers attach after hours-clause aggregation and reinstatement erosion?',
     industry: 'Insurance and specialty risk', functions: ['Underwriting', 'Reinsurance'], persona: 'Chief Underwriting Officer',
-    useCase: 'Cat XL treaty attachment and reinstatement erosion', capabilities: ['Treaty tower 3D twin', 'Peril footprint', 'Bordereau lineage'],
+    useCase: 'Cat XL treaty attachment and reinstatement erosion', capabilities: ['Treaty layer stack', 'Peril footprint', 'Bordereau lineage'],
     ontology: true,
     guide: {
       decision: 'Decide which Cat XL layers a windstorm really reaches once ground-up losses are split into contractual occurrences, netted for inuring quota share and charged for reinstatement premium.',
       steps: [
-        'Open the 3D Treaty Tower & Peril Footprint Cutaway. Inspect retention RET and layers L1 to L4 stacked above a coastal wind-field and flood-basin plinth split into zones CZ-01 to CZ-08.',
+        'Open the CAT XL Treaty Layer Stack & Hours Clause Dashboard. Inspect retention RET and layers L1 to L4 alongside CRESTA wind-field and flood-basin zones CZ-01 to CZ-08.',
         'Select windstorm WS-EIRA with the 168 h clause. Four loss notice clusters total 540 EUR m gross ground-up loss. The notice at +171 h falls outside the window, so the event becomes two occurrences (420 and 120 EUR m), each facing a fresh 50 EUR m retention.',
         'Toggle the clause to 72 h. The event splits into three occurrences and Layer 1 exhausts its aggregate limit (100/100 EUR m). Inspect hatched zone CZ-03, whose storm-surge sub-peril is unmodelled (Unknown).',
         'Raise the loss stress to +20% to see Layer 4 attach for the first time (2.80 EUR m), then read the net treaty benefit after reinstatement premium in the layer ledger.',
@@ -375,12 +383,12 @@ export const catalogue = [
   {
     id: '21', slug: 'markdown', title: 'Retail Omni-Channel Markdown & Inventory Twin', question: 'Should we run a -30% chain markdown or reallocate 140 units from surplus stores once BOPIS ringfences, sibling cannibalisation, and stale RFID counts are priced?',
     industry: 'Retail', functions: ['Merchandising', 'Supply chain'], persona: 'VP Merchandising',
-    useCase: 'Omni-channel markdown vs store-to-store reallocation', capabilities: ['Store & backroom 3D twin', 'Cannibalisation physics', 'RFID & BOPIS lineage'],
+    useCase: 'Omni-channel markdown vs store-to-store reallocation', capabilities: ['Markdown margin bridge', 'Cannibalisation physics', 'RFID & BOPIS lineage'],
     ontology: true,
     guide: {
       decision: 'Choose between holding full price, running a -30% chain-wide clearance, or reallocating 140 surplus units from flagship backrooms to high-velocity suburban stores once BOPIS ringfences, display minimums, sibling cannibalisation, and RFID audit staleness are accounted for.',
       steps: [
-        'Open the 3D Flagship Sales Floor, Backroom & BOPIS Locker Cutaway. Inspect         STR-01 Flagship-North (220 units on hand, 18 BOPIS reserved, 12 display minimum, leaving 190 exportable units).',
+        'Open the Omni-Channel Markdown Ladder & BOPIS Allocation Dashboard. Inspect STR-01 Flagship-North (220 units on hand, 18 BOPIS reserved, 12 display minimum, leaving 190 exportable units).',
                 'Inspect STR-03 Store-West (9 on hand less 6 BOPIS and 4 display minimum leaves 0 exportable units) and hatched STR-04 Store-Harbor (RFID audit age 47 days exceeds the 30-day policy, keeping exportable stock Unknown).',
         'Toggle Clearance -30%: naive uplift appears to reach 11,312 EUR, yet sibling cannibalisation (-1,680 EUR on SKU-8842 Core) and promo return surge (-944 EUR) pull true net margin down to 8,688 EUR.',
         'Toggle Reallocate 140u: transferring 80 units to STR-02 Hub-Central and 60 units to STR-03 Store-West costs 588 EUR in pick-pack and freight but captures 92% full-price sell-through for 10,872 EUR net margin (+2,184 EUR over -30% clearance and +3,680 EUR over Hold).',

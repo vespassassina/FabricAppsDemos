@@ -15,7 +15,7 @@ test('a fresh Rayfin package contains only the shell, rehearsal, 22 photos and u
   assert.match(relative(join(root, 'dist'), project), /^gallery-[a-zA-Z0-9]{6}$/);
   const photos = Array.from({ length: 22 }, (_, i) => `site/photos/${String(i + 1).padStart(2, '0')}.webp`);
   const files = [
-    'rayfin/rayfin.yml', 'site/index.html', 'site/favicon.svg', 'site/gallery.css', 'site/tokens.css',
+    'rayfin/rayfin.yml', 'site/index.html', 'site/favicon.svg', 'site/sw.mjs', 'site/gallery.css', 'site/tokens.css',
     'site/app.mjs', 'site/launch.mjs', 'site/art.mjs', 'site/catalogue.mjs', 'site/shell.mjs',
     'site/rehearsal.mjs', 'site/rehearsal.css', 'site/sign-in-button.mjs', 'site/studio.mjs', 'site/ontology-graph.mjs', 'site/agent-playground.mjs', 'site/url-state.mjs', 'site/offline-waves.mjs', 'site/scenarios.mjs',
     'site/industry.mjs', 'site/industry-pages.mjs', 'site/industry-visuals.mjs',
@@ -107,5 +107,10 @@ test('every relative import in the shipped site files resolves to a shipped file
   }
   // The SDK is reachable only through the bundle, never through the unbundled source module.
   assert.ok(!shipped.has('finance-client.mjs'));
+  assert.ok(shipped.has('app.bundle.css'), 'bundled package must ship app.bundle.css');
+  assert.ok(shipped.has('app.bundle.mjs'), 'bundled package must ship app.bundle.mjs');
+  for (const pruned of ['tokens.css', 'gallery.css', 'rehearsal.css', 'studio.css', 'industry.css', 'app.mjs', 'shell.mjs', 'twin-stage.mjs', 'cad3d.mjs']) {
+    assert.ok(!shipped.has(pruned), `bundled package must prune redundant source file ${pruned}`);
+  }
   assert.match(readFileSync(join(site, 'briefing.mjs'), 'utf8'), /\bsignIn\b/);
 });

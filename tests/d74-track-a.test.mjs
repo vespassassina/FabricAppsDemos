@@ -610,7 +610,7 @@ test('D74d Home telemetry bar shows the approved counts', async () => {
   const text = bar.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   let last = -1;
   for (const phrase of [
-    '22 Interactive 3D Twins', '7 Live Eventstreams', '22 Semantic Models & SQL',
+    '11 Executive Dashboards', '11 3D Spatial Twins', '7 Live Eventstreams', '22 Semantic Models & SQL',
     '14 V2 Ontologies', '22 Data Agents & MCP', '2 Governed Rehearsals',
   ]) {
     const at = text.indexOf(phrase);

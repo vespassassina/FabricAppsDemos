@@ -14,6 +14,7 @@
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --micro: 600 0.6875rem/1.25 var(--sans);
   --data: 500 0.8125rem/1.4 var(--sans);
+  --svg-font-floor: 11px;
   --track-display: -0.028em;
   --track-title: -0.018em;
   --section-gap: 1.75rem;

@@ -186,18 +186,17 @@ test('D60.1: CSS interactive controls enforce >= 2.25rem (36px) desktop height, 
   assert.match(industryCss, /\.ip-pill\s*\{[^}]*min-width:\s*var\(--target\)/s, 'Expected .ip-pill min-width: var(--target)');
 });
 
-test('D60.2: mountTwinWorkbench renders crisp HTML pin overlays via CSS custom properties and zero SVG <text> inside .tw-pin', () => {
+test('D60.2: mountTwinWorkbench renders crisp HTML pin overlays on 3D twins via CSS custom properties and zero SVG <text> inside .tw-pin', () => {
   const body = installDom({ innerWidth: 1366 });
   const host = new FakeNode('div');
   body.appendChild(host);
-  let pickedFamily = null;
-  const dispose = mountExecutiveTwin(host, { onPickFamily: fam => { pickedFamily = fam; } });
+  const dispose = mountSystemTwin(host, '03', samples['03'].rows);
 
   const pinLayer = findAll(host, n => n.classList?.contains('tw-pin-layer'))[0];
-  assert.ok(pinLayer, 'Expected .tw-pin-layer HTML overlay host inside twin viewport');
+  assert.ok(pinLayer, 'Expected .tw-pin-layer HTML overlay host inside 3D twin viewport');
 
   const htmlPins = findAll(pinLayer, n => n.classList?.contains('tw-pin-chip'));
-  assert.ok(htmlPins.length >= 6, 'Expected HTML pin chips rendered for 3D badges');
+  assert.ok(htmlPins.length >= 5, 'Expected HTML pin chips rendered for 3D badges');
 
   // Every HTML pin uses --pin-x / --pin-y CSSOM custom properties (no inline style attribute)
   for (const chip of htmlPins) {
@@ -206,12 +205,13 @@ test('D60.2: mountTwinWorkbench renders crisp HTML pin overlays via CSS custom p
     assert.match(chip.style.getPropertyValue('--pin-y'), /^\d+(\.\d+)?%$/);
   }
 
-  // Clicking an interactive HTML pin selects its node and triggers onPickFamily
-  const payrollPin = htmlPins.find(p => p.getAttribute('data-node-id') === 'fam-Payroll');
-  assert.ok(payrollPin, 'Expected interactive HTML pin for fam-Payroll');
-  assert.equal(payrollPin.tagName, 'BUTTON');
-  payrollPin.click();
-  assert.equal(pickedFamily, 'Payroll');
+  // Clicking an interactive HTML pin selects its node in both the pin layer and the ranked node wall
+  const fillerPin = htmlPins.find(p => p.getAttribute('data-node-id') === 'line-Filler');
+  assert.ok(fillerPin, 'Expected interactive HTML pin for line-Filler');
+  assert.equal(fillerPin.tagName, 'BUTTON');
+  fillerPin.click();
+  const updatedPin = findAll(pinLayer, n => n.classList?.contains('tw-pin-chip') && n.getAttribute('data-node-id') === 'line-Filler')[0];
+  assert.equal(updatedPin.getAttribute('aria-pressed'), 'true');
 
   // Zero tiny SVG <text> nodes inside .tw-pin groups
   const svgPins = findAll(host, n => n.classList?.contains('tw-pin'));
@@ -221,6 +221,17 @@ test('D60.2: mountTwinWorkbench renders crisp HTML pin overlays via CSS custom p
   }
 
   dispose();
+
+  // And 01 Executive Briefing mounts its UI dashboard without inline styles
+  const execHost = new FakeNode('div');
+  body.appendChild(execHost);
+  let pickedFamily = null;
+  const disposeExec = mountExecutiveTwin(execHost, { onPickFamily: fam => { pickedFamily = fam; } });
+  const payrollRow = findAll(execHost, n => n.getAttribute?.('data-node-id') === 'fam-Payroll')[0];
+  assert.ok(payrollRow, 'Expected interactive Payroll row in 01 Executive Briefing dashboard');
+  payrollRow.click();
+  assert.equal(pickedFamily, 'Payroll');
+  disposeExec();
 });
 
 test('D60.2b: applySvgScaleFloor computes --svg-font-floor for >= 11px at 1366 and >= 10px at 390, and CSS contains zero sub-11px HTML rules', () => {
