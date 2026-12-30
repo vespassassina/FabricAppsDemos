@@ -1,5 +1,20 @@
 # Verification and release evidence
 
+## D90 | Hosted 23-WebApp `v1.8.0` static redeployment (`D89a`-`D89d`), immediate `F64` suspension, private/public `v1.8.0` release, and cache cleanup | 2026-12-30
+
+**2026-12-30 · branch `release/d90-v1-8-0-cloud-rollout` · Fabric `F64` capacity resumed (`F64 Paused -> F64 Active`) -> `23/23` WebApp static redeploy (`11/11` `rayfin up status`, `23/23 HTTP 401`) -> immediately suspended (`F64 Paused`, `460.2s` active window) · local `+01:00`**
+
+Per owner authorization ([D90](DECISIONS.md), `rolloutScope=cloud_d90_and_tag`, `cleanupScope=clean_caches_keep_bindings`, `approveDelegation=true`), `D90` completes the hosted Microsoft Fabric rollout of `v1.8.0` (`D89a`-`D89d`), tags `v1.8.0` across private and sanitized public remotes, and cleans regenerable local caches:
+- **Offline connected bundle staging (`23` apps while `F64 Paused`)**: built `node .\scripts\package.mjs --finance --lakes` and staged `site/*` (`data-finance="on" data-lakes="on"`, `briefing.mjs`, `NOTICE.txt`, offline fixture modules omitted) across `deploy-gallery` and `deploy-01`..`22` with SHA-256 verification against `src/` while preserving site-bound `launch.mjs`, `bindings.mjs`, `rayfin/.deployments.json`, `rayfin/.env`, and `rayfin/rayfin.yml` (`ALL_23_CONNECTED_SITES_VERIFIED_CLEAN_V180`). Zero Lakehouse Delta, Direct Lake, PBIR, Ontology, or Data Agent mutations were required because `v1.8.0` modified zero `fabric/` generators or schemas since `v1.7.1`.
+- **Bounded `F64` 23-WebApp `v1.8.0` static redeployment & immediate suspension**:
+  - Resumed Fabric `F64` capacity via `scripts/batch_capacity.py resume --yes` (`F64 Paused -> F64 Active`) inside a `try/finally` capacity-suspend guard.
+  - Deployed all `23` Entra-protected Fabric WebApp surfaces (`deploy-gallery` + `deploy-01`..`22`) via `@microsoft/rayfin-cli` `2.1.0` `up staticapp deploy --skip-build --json` (`DEPLOY_SUMMARY: ok=23/23 min_s=28.0 max_s=105.9`; zero connector, identity, or permission changes).
+  - Verified `rayfin up status --json` across `11` representative surfaces (`deploy-gallery, deploy-01, 04, 05, 08, 09, 13, 16, 18, 20, 22`: `UP_STATUS_SUMMARY: 11/11 deployed_and_reachable`) and `23/23 HTTP 401` unauthenticated Entra ID gates (`NoRedirect`, `HTTP_401_GATES_23_OK:23 HTTP_401_GATES_23_BAD:0`).
+  - Immediately suspended Fabric `F64` capacity via `scripts/batch_capacity.py suspend --yes` (`F64 Active -> F64 Paused`) and confirmed `CAPACITY_FINAL_STATUS: F64 Paused` (`CAPACITY_ACTIVE_WINDOW_S:460.2`).
+- **Local & sanitized public verification gates**:
+  - `powershell.exe -NoProfile -File .\scripts\check.ps1`: `CHECK_EXIT:0` across all `55` suites (`1,586/1,586` Node tests passing).
+  - `node .\scripts\check-sanitized.mjs` (in `.worktrees/public-candidate`): `0` findings across all `819` tracked files.
+
 ## D89 | `v1.8.0` practitioner polish, side-by-side Stage 1 desks, unified Stage 3 counterfactual rehearsal, business-first `Board`, and showcase refresh | 2026-12-29
 
 **2026-12-29 · branch `feat/d89-v1-8-0-practitioner-polish` · Fabric capacity kept `F64 Paused` (`0` cloud calls; hosted WebApp static redeployment deferred) · local `+01:00`**
