@@ -109,12 +109,12 @@ function chip(choice, remove = false) {
 }
 
 function modalityBadges(entry) {
-  const badges = ['3D TWIN'];
-  if (['04', '08', '09', '16', '18', '20', '22'].includes(entry.id)) badges.push('EVENTSTREAM');
-  else if (entry.rehearsal) badges.push('REHEARSAL');
-  else if (entry.id === '05') badges.push('FABRIC SQL');
-  else badges.push('DIRECT LAKE');
-  if (entry.ontology) badges.push('ONTOLOGY');
+  const badges = ['3D view'];
+  if (['04', '08', '09', '16', '18', '20', '22'].includes(entry.id)) badges.push('Live telemetry');
+  else if (entry.rehearsal) badges.push('Rehearsal');
+  else if (entry.id === '05') badges.push('Corridor ledger');
+  else badges.push('Scenario model');
+  if (entry.ontology) badges.push('Dependency map');
   return `<div class="card-modalities" aria-hidden="true">${badges.map(b => `<b>${b}</b>`).join('')}</div>`;
 }
 
@@ -142,7 +142,7 @@ function card(entry) {
         </details>
       </div>
       <div class="actions">
-        <small>${lakeOn ? `Direct Lake · ${['04','08','09','16','18','20','22'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
+        <small>${lakeOn ? `Live workspace · ${['04','08','09','16','18','20','22'].includes(entry.id) ? 'Telemetry' : entry.rehearsal ? 'Demo workflow' : 'Explore'}` : entry.rehearsal ? 'Workflow rehearsal' : financeOn && entry.id === '01' ? 'Finance close · Fabric sign-in' : entry.stream ? 'Signal replay' : 'Interactive scenario'}</small>
         <div class="row">${bases && !bases[entry.id] ? '<small>Not deployed</small>' : `
           <a id="open-${entry.id}" class="btn primary" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/explore"${bases ? outside : ''} aria-label="Open ${entry.title}">Open</a>
           <a id="board-${entry.id}" class="card-link" href="${bases?.[entry.id] ?? ''}#/${entry.slug}/board"${bases ? outside : ''} aria-label="Executive Board for ${entry.title}">Board</a>
@@ -199,6 +199,8 @@ function results() {
   $('#clear').hidden = !active;
   $('#applied').innerHTML = [...selected].map(choice => chip(choice, true)).join('');
   $('#count').textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
+  const filterSummary = main.querySelector('[data-home-filter-summary]');
+  if (filterSummary) filterSummary.textContent = `Filter (${matches.length})`;
   $('#cards').classList.toggle('full', !active && homeVisualMode !== 'matrix');
   $('#cards').classList.toggle('is-matrix', homeVisualMode === 'matrix');
   $('#cards').innerHTML = homeVisualMode === 'matrix'
@@ -227,7 +229,7 @@ function home() {
   main.innerHTML = `<div class="hero row">
     <div class="hero-copy">
       <h1>What would you like to explore?</h1>
-      <p class="os-sub">Microsoft Fabric · Spatial twins, Direct Lake models &amp; grounded AI agents</p>
+      <p class="os-sub">22 interactive operational scenarios across finance, supply chain, risk &amp; infrastructure</p>
     </div>
     <div class="hero-tools">
       <div class="surface-switch" role="group" aria-label="Preview style">
@@ -241,17 +243,17 @@ function home() {
       </div>
     </div>
   </div>
-  <div class="os-telemetry-bar" aria-label="Workspace architecture summary">
-    <span><strong>22</strong> Interactive 3D Twins</span>
-    <span><strong>7</strong> Live Eventstreams</span>
-    <span><strong>22</strong> Semantic Models &amp; SQL</span>
-    <span><strong>14</strong> V2 Ontologies</span>
-    <span><strong>22</strong> Data Agents &amp; MCP</span>
-    <span><strong>2</strong> Governed Rehearsals</span>
-  </div>
-  <details class="home-filter-drawer" open>
-    <summary class="chip home-filter-summary">Filters &amp; lenses</summary>
+  <details class="home-filter-drawer">
+    <summary class="chip home-filter-summary" data-home-filter-summary>Filter (${catalogue.length})</summary>
     <div class="home-filter-body">
+      <div class="os-telemetry-bar" aria-label="Workspace architecture summary">
+        <span><strong>22</strong> Interactive 3D Twins</span>
+        <span><strong>7</strong> Live Eventstreams</span>
+        <span><strong>22</strong> Semantic Models &amp; SQL</span>
+        <span><strong>14</strong> V2 Ontologies</span>
+        <span><strong>22</strong> Data Agents &amp; MCP</span>
+        <span><strong>2</strong> Governed Rehearsals</span>
+      </div>
       <div class="guided-tours chips" role="group" aria-label="Guided demo tours">
         <span class="tour-kicker">Guided tours:</span>
         ${guidedTours.map(t => `<button type="button" class="chip" data-tour-start="${t.id}" title="${t.summary}">▶ ${t.title} (${t.stops.length})</button>`).join('')}
@@ -276,9 +278,7 @@ function home() {
   <div id="applied" class="chips"></div>
   <section id="cards" aria-label="Experiences"></section>`;
   const drawer = main.querySelector('.home-filter-drawer');
-  if (drawer && typeof innerWidth === 'number' && innerWidth < 720 && !(search.trim() || selected.size || activeLens !== 'all')) {
-    drawer.removeAttribute('open');
-  }
+  if (drawer && (search.trim() || selected.size || activeLens !== 'all')) drawer.setAttribute('open', '');
   const box = $('#search');
   const syncValue = () => box.closest('.search-wrap').classList.toggle('has-value', box.value !== '');
   box.value = search;
@@ -293,15 +293,8 @@ function home() {
 
 function guide(entry) {
   const { decision, steps, components, challenge, terms, questions } = entry.guide;
-  const [reportLabel, detailLabel] = pageNames[entry.id];
   return `<div class="reader">
     <section class="gd-deck">
-      <div class="gd-surfaces row" role="navigation" aria-label="Experience surfaces">
-        <a class="primary" href="#/${entry.slug}/explore">Explore 3D Twin</a>
-        <a class="chip" href="#/${entry.slug}/report">${reportLabel}</a>
-        <a class="chip" href="#/${entry.slug}/detail">${detailLabel}</a>
-        <button type="button" class="chip" data-connections>Connections &amp; MCP</button>
-      </div>
       <h2>Decision</h2><p>${decision}</p>
     </section>
     <section><h2>Try it</h2>
@@ -309,19 +302,7 @@ function guide(entry) {
       <ol class="gd-steps">${steps.map(step => `<li>${step}</li>`).join('')}</ol>
       <aside><h3>Challenge</h3>${challenge}</aside>
     </section>
-    <section><h2>Under the surface</h2>
-      <figure class="gd-lineage">${guidePipelineSvg(entry)}</figure>
-      ${art(entry)}
-      <p>Seed creates repeatable synthetic records. Facts stores the rows. Measures defines the totals and filters.
-      ${lakeOn && ['04','08','09','16','18','20','22'].includes(entry.id) ? 'Start telemetry runs this demo’s Spark notebook for ten waves. The live panel reads Eventhouse results separately from the model snapshot.' : ''}</p>
-      <p>${components}</p>
-      <p>In a connected session, select any node or evidence row to inspect its lineage, export a Decision Brief, or query Fabric IQ.</p>
-      <button type="button" data-connections>Connections</button>
-    </section>
     <section><h2>Ask and connect</h2>
-      <p>${entry.id} Analyst is scoped to ${entry.title}.
-      Agent MCP lets a compatible signed-in client ask it directly. Copying an address does not grant access.</p>
-      <p>${entry.ontology ? 'Context relates the objects. Ontology MCP explores links, not the agent’s answers.' : 'Relationships are defined in Measures. No separate ontology is needed.'}</p>
       <h3>Example questions</h3>
       <ul class="gd-questions">${questions.map((question, qi) => `<li class="gd-q-row"><span>${question}</span>${lakeOn ? `<button type="button" class="chip gd-ask-btn" data-guide-ask="${qi}">Ask Fabric IQ ↗</button>` : `<button type="button" class="chip gd-copy-btn" data-copy-prompt="${qi}">Copy prompt</button>`}</li>`).join('')}</ul>
       <div data-guide-playground-slot></div>
@@ -330,6 +311,19 @@ function guide(entry) {
       <p>If data stops, check the last source time, retry and ask the operator to check the run. Do not present old results as current.</p>
       <a href="#/${entry.slug}/explore">Return to Explore</a>
     </section>
+    <details class="gd-arch-drawer" data-gd-arch-drawer="true">
+      <summary class="gd-arch-summary">Architecture &amp; Presenter Notes</summary>
+      <div class="gd-arch-body">
+        <figure class="gd-lineage">${guidePipelineSvg(entry)}</figure>
+        ${art(entry)}
+        <p>Seed creates repeatable synthetic records. Facts stores the rows. Measures defines the totals and filters.
+        ${lakeOn && ['04','08','09','16','18','20','22'].includes(entry.id) ? 'Start telemetry runs this demo’s Spark notebook for ten waves. The live panel reads Eventhouse results separately from the model snapshot.' : ''}</p>
+        <p>${components}</p>
+        <p>${entry.id} Analyst is scoped to ${entry.title}. Agent MCP lets a compatible signed-in client ask it directly. Copying an address does not grant access.</p>
+        <p>${entry.ontology ? 'Context relates the objects. Ontology MCP explores links, not the agent’s answers.' : 'Relationships are defined in Measures. No separate ontology is needed.'}</p>
+        <button type="button" data-connections>Connections &amp; MCP</button>
+      </div>
+    </details>
   </div>`;
 }
 
@@ -563,12 +557,17 @@ async function showData(entry, panel) {
     } else {
       twinSlot.remove();
     }
+    let ogSection = null;
     if (entry.rehearsal) {
       const {mountRehearsal} = await import('./rehearsal.mjs');
       if (content.isConnected) mountRehearsal(content,entry.id,facts,connected);
-    } else {
-      const {mountStudio} = await import('./studio.mjs');
-      if (content.isConnected) mountStudio(content,entry,facts,connected);
+    } else if (entry.ontology && panel.isConnected) {
+      // The ontology graph now lives only in the workbench technical drawer.
+      const {relationships} = await import('./studio.mjs');
+      const {mountOntologyGraph} = await import('./ontology-graph.mjs');
+      const ogHost = document.createElement('div');
+      mountOntologyGraph(ogHost, {entry, facts, relGroups: relationships(entry.id, facts), connected});
+      ogSection = ogHost.querySelector('section.og-section');
     }
     let pgHost = null;
     if (panel.isConnected) {
@@ -586,6 +585,7 @@ async function showData(entry, panel) {
           replayHost: externalReplayHost,
           content,
           pgHost,
+          ogSection,
           connectedStreamingTwin,
         });
         disposeWorkflow = () => wb?.dispose?.();

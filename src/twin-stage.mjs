@@ -1094,7 +1094,7 @@ export function mountTwinWorkbench(root, spec) {
     }
     updatePinDelta();
   });
-  controls.append(pinBtn, slotGroup);
+  // pinBtn and slotGroup live in the Compare & camera disclosure (see commandDeck below).
 
   // KPI strip
   const kpiStrip = makeEl('div', { class: 'tw-kpis' });
@@ -1196,7 +1196,7 @@ export function mountTwinWorkbench(root, spec) {
     legendRow.append(makeEl('span', { class: `tw-leg tw-leg-${tone}` }, text));
   }
 
-  stageCard.append(camBar, stageViewport, legendRow);
+  stageCard.append(stageViewport, legendRow);
 
   // Right column: Interactive Node Wall + Ontology & Provenance Inspector
   const sideCol = makeEl('div', { class: 'tw-side' });
@@ -1225,7 +1225,16 @@ export function mountTwinWorkbench(root, spec) {
   });
 
   const commandDeck = makeEl('div', { class: 'tw-command-deck' });
-  commandDeck.append(controls, stressControl.el);
+  commandDeck.append(controls);
+  // Compare & camera: secondary controls stay one click away; readouts (pinDeltaEl, scenarioSlotsEl) stay outside.
+  const compareCamera = makeEl('details', { class: 'tw-compare-camera', 'data-tw-compare-camera': 'true' });
+  const compareBody = makeEl('div', { class: 'tw-compare-camera-body' });
+  compareBody.append(pinBtn, slotGroup, stressControl.el, camBar);
+  compareCamera.append(
+    makeEl('summary', { class: 'chip tw-compare-camera-summary' }, 'Compare & camera'),
+    compareBody,
+  );
+  commandDeck.append(compareCamera);
   workspace.append(stageCard, sideCol);
   const companionHost = makeEl('div', { class: 'tw-companion' });
   companionHost.hidden = true;
@@ -1335,28 +1344,32 @@ export function mountTwinWorkbench(root, spec) {
     listen('fabric-telemetry:frame', detail => onFrame(detail.frame));
     listen('fabric-telemetry:status', detail => onStatus(detail.text));
   }
-  const execSummaryEl = ['01', '02', '12', '13'].includes(spec.id)
-    ? makeEl('div', {
-      class: 'tw-exec-summary',
-      'data-tw-exec-summary': 'true',
-      role: 'region',
-      'aria-label': 'Executive KPI summary',
-    })
-    : null;
+  const execSummaryEl = makeEl('div', {
+    class: 'tw-exec-summary',
+    'data-tw-exec-summary': 'true',
+    role: 'region',
+    'aria-label': 'Executive KPI summary',
+  });
+
+  // Side-by-side split: the companion is a sibling of the workspace inside one grid host.
+  sideCol.append(pinDeltaEl, scenarioSlotsEl, wallTitle, nodeList, inspector);
+
+  const hasCompanion = typeof spec.renderCompanion === 'function';
+  const stageSplit = makeEl('div', { class: 'tw-stage-split', 'data-tw-split': hasCompanion ? 'companion' : 'solo' });
+  stageSplit.append(workspace);
+  if (hasCompanion) {
+    companionHost.setAttribute('data-tw-companion', 'true');
+    companionHost.hidden = false;
+    stageSplit.append(companionHost);
+  }
 
   section.append(
-    ...(execSummaryEl ? [execSummaryEl] : []),
+    execSummaryEl,
     commandDeck,
-    pinDeltaEl,
-    scenarioSlotsEl,
     ...(streamEl ? [streamEl] : []),
     kpiStrip,
-    workspace,
+    stageSplit,
   );
-  if (typeof spec.renderCompanion === 'function') {
-    companionHost.hidden = false;
-    section.append(companionHost);
-  }
 
   function pickNode(nid) {
     if (!currentState?.nodes?.some(n => n.id === nid)) return;
@@ -1445,7 +1458,7 @@ export function mountTwinWorkbench(root, spec) {
       });
     }
 
-    if (execSummaryEl) {
+    {
       const headline = kpisToShow.slice(0, 3).map(k => `${k.label}: ${k.value}`).join(' · ');
       execSummaryEl.replaceChildren(
         makeEl('span', { class: 'tw-exec-kicker' }, `Executive Headline · ${currentState.stepLabel ?? step.label}`),

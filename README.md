@@ -1,6 +1,6 @@
 # Fabric App Demos
 
-Explore 22 business questions in one gallery, from a missed finance target to a congested substation feeder, a biologics cold-chain excursion, a reinsurance treaty layer, an omni-channel markdown vs reallocation choice, or an HBM KV-cache GPU quota and carbon trade-off. Each experience pairs an interactive true-3D perspective twin (`22/22`) with a progressive **4-Stage Guided Operator Workbench** (`1. Observe & Triage`, `2. Analyze & Evidence`, `3. Rehearse & Stress-Test`, `4. Decide & Queue`, plus `All stages` presenter mode), bespoke domain analytical SVG visuals, 3-tab operational evidence dossiers, a tab-scoped Decision & Action Queue, a coordinated Executive Board (`#/<slug>/board`), a 3-page native Power BI PBIR report pack (`66` pages and `331` visuals across the catalogue), Sticky Guided Demo Tours, 3-Slot Scenario Compare, Markdown Briefing Export, and an interactive grounded Agent & MCP Playground. All data is synthetic.
+Explore 22 business questions in one gallery, from a missed finance target to a congested substation feeder, a biologics cold-chain excursion, a reinsurance treaty layer, an omni-channel markdown vs reallocation choice, or an HBM KV-cache GPU quota and carbon trade-off. Each experience pairs a side-by-side interactive true-3D perspective twin and companion desk (`22/22`, led by an executive KPI headline) with a progressive **4-Stage Guided Operator Workbench** (`1. Observe & Triage`, `2. Analyze & Evidence`, `3. Rehearse & Stress-Test`, `4. Decide & Queue`, plus `All stages` presenter mode), bespoke domain analytical SVG visuals, 3-tab operational evidence dossiers, a bidirectional Stage 3 domain counterfactual desk, a tab-scoped Decision & Action Queue, a business-first Executive Board (`#/<slug>/board` with 4 domain KPIs and a 3-page Power BI export note), Sticky Guided Demo Tours, 3-Slot Scenario Compare, Markdown Briefing Export, and a collapsible technical architecture drawer (`Ontology Graph` + grounded `Agent & MCP Playground`). All data is synthetic.
 
 The [standalone deployment](docs/DEPLOYMENT.md#standalone-deployments-d44)
 uses a protected gallery at workspace root and one independently hosted
@@ -29,9 +29,9 @@ requires no workspace.
 |---|---|
 | [![3D filler and packing workcell cutaway with deduplicated stop intervals and candidate pre-stop signals](docs/screenshots/03-investigator-explore.png)](docs/screenshots/03-investigator-explore.png) | [![Monthly error rates for three deployed models compared against ceiling thresholds with sortable evidence](docs/screenshots/07-ml-report.png)](docs/screenshots/07-ml-report.png) |
 
-| 01 Executive Briefing: regional variance waterfall | 01 Executive Board: coordinated KPIs, ranker & 3-page PBIR pack |
+| 01 Executive Briefing: regional variance waterfall | 01 Executive Board: domain KPIs, variance ranker & briefing export |
 |---|---|
-| [![Waterfall chart and regional variance table showing how income and cost lines move the close from plan to actual](docs/screenshots/01-executive-report.png)](docs/screenshots/01-executive-report.png) | [![Executive Board uniting Report and Detail SVGs, Decision variance ranker and 3-page PBIR specification](docs/screenshots/01-executive-board.png)](docs/screenshots/01-executive-board.png) |
+| [![Waterfall chart and regional variance table showing how income and cost lines move the close from plan to actual](docs/screenshots/01-executive-report.png)](docs/screenshots/01-executive-report.png) | [![Executive Board uniting 4 domain KPIs, Report and Detail SVGs, Decision variance ranker and 3-page Power BI export note](docs/screenshots/01-executive-board.png)](docs/screenshots/01-executive-board.png) |
 
 | 04 Plant Live: weekly equipment effectiveness | 07 ML Model Fleet Manager: deployment drift workbench |
 |---|---|

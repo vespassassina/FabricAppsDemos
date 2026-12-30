@@ -1063,11 +1063,18 @@ export function mountPlantLive(root, options = {}) {
   const reducedMotion = Boolean(globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
   const wrap = el('section', 'pl pl-root' + (reducedMotion ? ' reduced' : ''));
+  const execSummary = el('div', 'tw-exec-summary');
+  execSummary.setAttribute('data-tw-exec-summary', 'true');
+  execSummary.setAttribute('role', 'region');
+  execSummary.setAttribute('aria-label', 'Executive KPI summary');
+  const execKicker = el('span', 'tw-exec-kicker', 'Executive Headline · Loading shift replay');
+  const execMetrics = el('span', 'tw-exec-metrics', 'Hall OEE: reading North Works Hall B from Direct Lake');
+  execSummary.append(execKicker, execMetrics);
   const statusRow = el('div', 'pl-banner');
   const statusMsg = el('p', 'pl-status', 'Loading North Works Hall B shift replay…');
   statusMsg.setAttribute('role', 'status');
   statusRow.append(statusMsg);
-  wrap.append(statusRow);
+  wrap.append(execSummary, statusRow);
   root.replaceChildren(wrap);
 
   let shiftData = null;
@@ -1143,8 +1150,10 @@ export function mountPlantLive(root, options = {}) {
 
     // Main two-column operational workspace: Left = 3D Stage + Transport + Dual Traces; Right = Inspector + ISA-95 Tree + Ranked Shift Wall
     const grid = el('div', 'pl-grid');
+    grid.setAttribute('data-tw-split', 'companion');
     const leftCol = el('div', 'pl-main');
     const rightCol = el('aside', 'pl-side');
+    rightCol.setAttribute('data-tw-companion', 'true');
 
     const rig = createCadRig({
       originX: X0,
@@ -1168,7 +1177,13 @@ export function mountPlantLive(root, options = {}) {
     const camBar = rig.createToolbar(makeAttrEl, 'pl', { svg: sceneSvg, theaterRoot: wrap, signal });
     rig.mountGizmo(s, sceneSvg, { x: 938, y: 54, scale: 17 });
     const stage = el('div', 'pl-stage');
-    stage.append(camBar, sceneSvg);
+    const camDetails = el('details', 'tw-compare-camera');
+    camDetails.setAttribute('data-tw-compare-camera', 'true');
+    const camSummary = el('summary', 'chip tw-compare-camera-summary', 'Compare & camera');
+    const camBody = el('div', 'tw-compare-camera-body');
+    camBody.append(camBar);
+    camDetails.append(camSummary, camBody);
+    stage.append(camDetails, sceneSvg);
     rig.attachStage(stage);
 
     const stressBar = createStressControl(makeAttrEl, {
@@ -1277,7 +1292,11 @@ export function mountPlantLive(root, options = {}) {
       }
       return areaEl;
     });
-    ontoSection.append(ontoHead, ...areaBlocks);
+    ontoSection.append(ontoHead);
+    const ontoDrawer = el('details', 'pl-onto-drawer');
+    ontoDrawer.setAttribute('data-pl-onto-drawer', 'true');
+    ontoDrawer.append(el('summary', 'chip', 'ISA-95 WorkUnits (24)'), ...areaBlocks);
+    ontoSection.append(ontoDrawer);
 
     // Ranked Shift Status Wall
     const wallSection = el('section', 'pl-wall-wrap');
@@ -1385,7 +1404,7 @@ export function mountPlantLive(root, options = {}) {
       stage, bays, controls, playBtn, slider, clock, tracesTitle, traces,
       inspTitle, inspBadge, inspSub, inspWuCard, inspFacts, inspDecision, spatialActions, rig, wuButtons, tbody,
     };
-    wrap.replaceChildren(head, totals, grid);
+    wrap.replaceChildren(execSummary, head, totals, grid);
     applySvgScaleFloor(wrap);
     return mountedUi;
   }
@@ -1513,6 +1532,12 @@ export function mountPlantLive(root, options = {}) {
     } else {
       ui.kpiTopLoss.textContent = 'Awaiting telemetry';
     }
+
+    // Executive headline repeats the three practitioner answers from the same producer state.
+    execKicker.textContent = `Executive Headline · ${mode === 'stream'
+      ? (displayedStream ? `${offlineReplay ? 'Recorded replay' : 'Live stream'} wave ${displayedStream.wave}/10` : 'Live stream waiting')
+      : hourSpan(slot)}`;
+    execMetrics.textContent = `Hall OEE: ${ui.kpiOee.textContent} · Coverage: ${ui.kpiReporting.textContent} · Constraint: ${ui.kpiTopLoss.textContent}`;
 
     const sumRejects = reporting.reduce((acc, r) => acc + (r.rejects ?? 0), 0);
     const temps = readings.map(r => r.temperatureC).filter(t => t !== null);
@@ -1660,7 +1685,7 @@ export function mountPlantLive(root, options = {}) {
     if (typeof loadShift !== 'function') return;
     statusMsg.textContent = 'Reading 04 Measures Direct Lake shift replay…';
     statusRow.replaceChildren(statusMsg);
-    wrap.replaceChildren(statusRow);
+    wrap.replaceChildren(execSummary, statusRow);
     try {
       const raw = await loadShift();
       if (signal?.aborted) return;
@@ -1680,7 +1705,7 @@ export function mountPlantLive(root, options = {}) {
         retryBtn.onclick = () => load();
         statusRow.replaceChildren(statusMsg, retryBtn);
       }
-      if (!mountedUi) wrap.replaceChildren(statusRow);
+      if (!mountedUi) wrap.replaceChildren(execSummary, statusRow);
     }
   }
 

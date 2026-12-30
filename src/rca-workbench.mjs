@@ -598,7 +598,7 @@ function persistQueue(items) {
 
 export function createRcaWorkbenchState(incidents) {
   return {
-    openSections: new Set(['dossier']), // secondary <details> open by default: dossier open, stream & formulate collapsible
+    openSections: new Set(), // secondary <details> start collapsed so the primary decision path stays within the D89b control ceiling
     knowledgeCut: 'at-stop',
     expandUpstream: false,
     incidentId: incidents[0]?.id ?? 'INC-301',
@@ -692,7 +692,7 @@ export function renderRcaWorkbench({
   wrap.append(navBar);
 
   if (!(deskState.openSections instanceof Set)) {
-    deskState.openSections = new Set(['dossier']);
+    deskState.openSections = new Set();
   }
   const makeCollapsibleStage = (key, attrs, stepTitle, subtitle) => {
     const det = makeEl('details', {

@@ -116,13 +116,13 @@ test('D76a markup-like query keeps its literal characters in a plain-string empt
   assert.equal(res.emptyMessage, `No experience matches "${query}"`);
 });
 
-test('D76a stepper rail renders the middle experience with Prev, Home and Next links keeping the surface', () => {
+test('D76a stepper rail renders the middle experience with Prev and Next links keeping the surface and no Home link (D89c)', () => {
   const prev = at(8);
   const next = at(10);
   const html = renderStepperRail(catalogue, at(9), 'report');
   assert.match(html, /^<nav class="exp-stepper-rail" aria-label="Experience sequence"[^>]*>[\s\S]*<\/nav>$/);
   assert.match(html, new RegExp(`<a [^>]*href="#/${prev.slug}/report"[^>]*>← ${prev.id} Prev</a>`));
-  assert.match(html, /<a [^>]*href="#\/"[^>]*>Home<\/a>/);
+  assert.ok(!/href="#\/"/.test(html), 'no duplicate Home link in the stepper rail (D89c single-bar navigation)');
   assert.match(html, new RegExp(`<a [^>]*href="#/${next.slug}/report"[^>]*>${next.id} Next →</a>`));
   assert.ok(!html.includes('?'), 'rail carries no query string');
 });
@@ -142,11 +142,13 @@ test('D76a stepper rail renders Prev as aria-disabled text on experience 01, nev
   assert.match(html, new RegExp(`<a [^>]*href="#/${at(1).slug}/explore"[^>]*>02 Next →</a>`));
 });
 
-test('D76a stepper rail renders Next as aria-disabled text on experience 22, never a link or a wrap', () => {
+test('D76a stepper rail wraps Next on experience 22 to a 01 Start link, never a disabled Next (D89c)', () => {
   const html = renderStepperRail(catalogue, at(21), 'explore');
-  assert.match(html, /<span [^>]*aria-disabled="true"[^>]*>Next →<\/span>/);
-  assert.ok(!/<a [^>]*>Next →<\/a>/.test(html), 'Next is not a link on 22');
-  assert.ok(!html.includes(`#/${at(0).slug}/`), 'Next does not wrap to 01');
+  const wrap = /<a [^>]*>01 Start →<\/a>/.exec(html)?.[0] ?? '';
+  assert.ok(wrap, 'a "01 Start →" link ends the sequence on 22');
+  assert.match(wrap, /exp-step-wrap/, 'the wrap link carries the exp-step-wrap class');
+  assert.match(wrap, /href="#\/executive\/explore"/, 'the wrap link targets 01 on the same surface');
+  assert.ok(!/aria-disabled="true"[^>]*>Next →/.test(html), 'Next is never disabled on 22');
   assert.match(html, new RegExp(`<a [^>]*href="#/${at(20).slug}/explore"[^>]*>← 21 Prev</a>`));
 });
 

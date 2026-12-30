@@ -135,7 +135,7 @@ export const catalogue = [
     guide: {
       decision: 'Check whether eligible cars can cover upcoming reservations. A parked car may already be booked, charging or out of contact.',
       steps: [
-        'Choose morning demand and a depot with a shortfall. Read eligible, excluded and unknown counts before comparing unassigned bookings.',
+        'Choose morning demand and a depot with a shortfall (Central EV-101, EV-102, EV-103, EV-104; Airport EV-201, EV-202, EV-203, EV-204). Read eligible, excluded and unknown counts before comparing unassigned bookings.',
         'Select an excluded car and trace arrival through charging. Compare its latest charge with the threshold and check the age of the reading.',
         'Check the confirmed cutoff. Return to latest and wait for fresh readings after reconnecting. Do not carry parked status forward indefinitely.',
       ],
@@ -152,7 +152,7 @@ export const catalogue = [
     guide: {
       decision: 'Choose a room for facilities review. Separate normal consumption on a large floor from energy use during confirmed vacancy.',
       steps: [
-        'Separate the floors, select the highest after-hours intensity and open the room plan. Use the floor tree if geometry is unavailable.',
+        'Separate the floors, select the highest after-hours intensity and open the room plan (Floor 1: R101 Reception, R102 Studio, R103 Cafe; Floor 2: R201 Library, R202 Boardroom, R203 Workshop). Use the floor tree if geometry is unavailable.',
         'Step through evening intervals. Compare measured energy across occupied, vacant and unknown periods, then follow the active meter link.',
         'Check direct metering and occupancy coverage before ranking rooms. Move missing occupancy to Unknown, not vacant.',
       ],
@@ -215,7 +215,7 @@ export const catalogue = [
   },
   {
     id: '13', slug: 'palafabric', title: 'Civic Notice & Evidence Audit', question: 'Which reported service closures still need clarification?',
-    industry: 'Defence', functions: ['Civil resilience'], persona: 'Tabletop coordinator',
+    industry: 'Public sector', functions: ['Civil resilience'], persona: 'Tabletop coordinator',
     useCase: 'Service notice review', capabilities: ['Temporal ontology', 'service effects'], ontology: true,
     guide: {
       decision: 'In a fictional civil resilience tabletop, decide what the chair can responsibly say about conflicting library notices. These are reported effects, not observed conditions.',
@@ -300,9 +300,9 @@ export const catalogue = [
     guide: {
       decision: 'Review incoming monoclonal antibody lots after cold-chain custody handovers and separate kinetic stability compliance from cumulative Time Out of Refrigeration breaches, sub-zero freeze events and unverified logger certificates.',
       steps: [
-        'Open the Cryo-Vault & Receiving Airlock twin. Select LOT-B201: a brief warm ramp across Origin Vault and Basel Airlock leaves Arrhenius MKT at 4.7 °C and cumulative TOR at 2.0 h, well inside the 8.0 °C / 24.0 h stability budget.',
-        'Select LOT-B204 across Frankfurt tarmac (14.0 h above 8 °C) and Basel receiving airlock (11.0 h above 8 °C). Neither leg breaches 24.0 h alone, but lifetime cumulative TOR is 25.0 h, triggering Quarantine.',
-        'Inspect LOT-B206: MKT stays low, yet a -0.4 °C Dublin CryoPack contact dip crosses the +0.5 °C protein-denaturation freeze floor and forces Reject review.',
+        'Open the Cryo-Vault & Receiving Airlock twin. Select LOT-B201: a brief warm ramp across Origin Vault and Basel Airlock         leaves Arrhenius MKT at 4.9 °C and cumulative TOR at 0.75 h, well inside the 8.0 °C / 24.0 h stability budget.',
+                'Select LOT-B204 across Frankfurt tarmac (14.0 h above 8 °C) and Basel receiving airlock (11.0 h above 8 °C). MKT is 7.6 °C. Neither leg breaches 24.0 h alone, but lifetime cumulative TOR is 25.0 h, triggering Quarantine.',
+                'Inspect LOT-B206: MKT stays low at 4.3 °C, yet a -0.4 °C Dublin CryoPack contact dip crosses the +0.5 °C protein-denaturation freeze floor and forces Reject review.',
         'Inspect LOT-B205: Antwerp Road has a 120-minute missing telemetry gap and an unvalidated logger certificate, keeping eligibility Unknown rather than Compliant.',
         'Switch between Standard 2-8 °C and Accelerated protocol envelopes or open Stability & Logger Audit to verify custody genealogy.',
       ],
@@ -380,10 +380,10 @@ export const catalogue = [
     guide: {
       decision: 'Choose between holding full price, running a -30% chain-wide clearance, or reallocating 140 surplus units from flagship backrooms to high-velocity suburban stores once BOPIS ringfences, display minimums, sibling cannibalisation, and RFID audit staleness are accounted for.',
       steps: [
-        'Open the 3D Flagship Sales Floor, Backroom & BOPIS Locker Cutaway. Inspect STR-01 Milan Flagship (220 units on hand, 18 BOPIS reserved, 12 display minimum, leaving 190 exportable units).',
-        'Inspect STR-03 Antwerp Central (9 on hand less 6 BOPIS and 4 display minimum leaves 0 exportable units) and hatched STR-04 Vienna Kohlmarkt (RFID audit age 47 days exceeds the 30-day policy, keeping exportable stock Unknown).',
+        'Open the 3D Flagship Sales Floor, Backroom & BOPIS Locker Cutaway. Inspect         STR-01 Flagship-North (220 units on hand, 18 BOPIS reserved, 12 display minimum, leaving 190 exportable units).',
+                'Inspect STR-03 Store-West (9 on hand less 6 BOPIS and 4 display minimum leaves 0 exportable units) and hatched STR-04 Store-Harbor (RFID audit age 47 days exceeds the 30-day policy, keeping exportable stock Unknown).',
         'Toggle Clearance -30%: naive uplift appears to reach 11,312 EUR, yet sibling cannibalisation (-1,680 EUR on SKU-8842 Core) and promo return surge (-944 EUR) pull true net margin down to 8,688 EUR.',
-        'Toggle Reallocate 140u: transferring 80 units to STR-02 and 60 units to STR-03 costs 588 EUR in pick-pack and freight but captures 92% full-price sell-through for 10,872 EUR net margin (+2,184 EUR over -30% clearance and +3,680 EUR over Hold).',
+        'Toggle Reallocate 140u: transferring 80 units to STR-02 Hub-Central and 60 units to STR-03 Store-West costs 588 EUR in pick-pack and freight but captures 92% full-price sell-through for 10,872 EUR net margin (+2,184 EUR over -30% clearance and +3,680 EUR over Hold).',
         'Open Margin Bridge and Ringfence & RFID Audit to verify every deduction and confirm STR-04 is excluded from automatic transfer picks.',
       ],
       components: 'Seed generates seasonal SKU cohorts, store on-hand and BOPIS ringfences, RFID audit timestamps, transfer lanes and cross-SKU elasticity matrices. Facts stores store-SKU balances and markdown scenarios. Measures computes true net margin after cannibalisation, return surge and transfer logistics. Context links StyleSKU, SiblingSKU, StoreLocation, BOPISPool, RFIDAudit and TransferLane.',
@@ -401,7 +401,7 @@ export const catalogue = [
       decision: 'Identify which GenAI clusters are hitting the 80 GB HBM KV-cache roof while SM compute looks idle, and decide how much batch traffic can shift from high-carbon Frankfurt PAYG spillover to reserved Nordic hydro capacity without breaching latency SLOs.',
       steps: [
         'Open the 3D Liquid-Cooled GPU Hall, Coolant Manifold & Carbon Routing Twin. Select POD-DE01 in Frankfurt DE-West: SM compute sits at 54%, yet 32k-context RAG holds HBM KV-cache at 96% (76.8 / 80 GB), triggering batch eviction and 1,764 EUR/h PAYG spillover.',
-        'Inspect grid carbon intensity: DE-West runs at 380 gCO2/kWh (PUE 1.28, 141.2 kgCO2/h across active pods) while Sweden SE-Central hydro runs at 28 gCO2/kWh (PUE 1.12).',
+        'Inspect grid carbon intensity: DE-West runs at 380 gCO2/kWh (PUE 1.34). POD-DE01 (Interactive PTU, 264.0 kW) emits 134.4 kgCO2/h. POD-DE02 (Batch Spillover PAYG, 277.3 kW) emits 141.2 kgCO2/h. The reporting estate of four pods totals 355.9 kgCO2/h with POD-SE04 Unknown. Sweden SE-Central hydro runs at 28 gCO2/kWh (PUE 1.12).',
         'Toggle Shift Batch SE-Central: async batch summarization moves to reserved SE-Central pods while interactive Copilot stays local in DE-West at 285 ms TTFT (inside the 350 ms SLO), cutting spillover to 336 EUR/h (-1,428 EUR/h) and Scope-2 carbon to 15.4 kgCO2/h (-89.1%).',
         'Toggle Force All SE or 64k context stress to observe cross-region WAN RTT pushing interactive TTFT to 368 ms (SLO breach) or 64k KV-cache saturation pushing TTFT to 610 ms.',
         'Inspect POD-SE04, whose rack telemetry unit PDU-SE04 has been silent for 118 seconds: power, KV-cache and carbon remain Unknown rather than 0 kW.',

@@ -154,9 +154,8 @@ export function renderStepperRail(entries, entry, view = 'explore', options = {}
     : `<span class="chip exp-step-btn is-disabled" aria-disabled="true">← Prev</span>`;
   const nextHtml = next
     ? `<a class="chip exp-step-btn" href="#/${next.slug}/${surface}">${next.id} Next →</a>`
-    : `<span class="chip exp-step-btn is-disabled" aria-disabled="true">Next →</span>`;
-  return `<nav class="exp-stepper-rail" aria-label="Experience sequence">${prevHtml}` +
-    `<a class="chip exp-step-btn exp-step-home" href="#/">Home</a>${nextHtml}</nav>`;
+    : `<a class="chip exp-step-btn exp-step-wrap" href="#/${entries[0].slug}/${surface}">${entries[0].id} Start →</a>`;
+  return `<nav class="exp-stepper-rail" aria-label="Experience sequence">${prevHtml}${nextHtml}</nav>`;
 }
 
 export const guidedTours = [

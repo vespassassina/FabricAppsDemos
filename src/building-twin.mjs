@@ -1221,11 +1221,25 @@ export function mountBuildingTwin(root, {loadDay, signal, describe}) {
   stressBar.el.append(explodeWrap);
   rig.mountGizmo(s, sceneSvg, { x: 916, y: 66, scale: 16 });
   const stage = h('div', {class: 'bt-stage'});
-  stage.append(camBar, sceneSvg, planView.wrap);
+  const camDetails = h('details', {class: 'tw-compare-camera', 'data-tw-compare-camera': 'true'});
+  const camBody = h('div', {class: 'tw-compare-camera-body'});
+  camBody.append(camBar);
+  camDetails.append(h('summary', {class: 'chip tw-compare-camera-summary'}, 'Compare & camera'), camBody);
+  stage.append(camDetails, sceneSvg, planView.wrap);
   rig.attachStage(stage);
   const key = h('small', {class: 'bt-key'}, 'Lit interior and luminaire: lights on. Thermal chevrons: heating. Scale figure: occupied, dashed with ? when unknown. Ceiling rings: Wi-Fi devices. Floor pads: motion. Bar: power.');
   const dateLine = h('p', {}, 'Synthetic day for North Block, Wednesday 2026-12-16, UTC+01:00. Not live.');
-  section.append(title, dateLine, modes, status, retry, stage, key, totals, alerts, replay, streamPanel, stressBar.el, inspector, tableWrap);
+  const execKicker = h('span', {class: 'tw-exec-kicker'}, 'Executive Headline · North Block');
+  const execMetrics = h('span', {class: 'tw-exec-metrics'}, 'Reading the replay day from Fabric…');
+  const execSummary = h('div', {class: 'tw-exec-summary', 'data-tw-exec-summary': 'true', role: 'region', 'aria-label': 'Executive KPI summary'});
+  execSummary.append(execKicker, execMetrics);
+  const main = h('div', {class: 'bt-main'});
+  main.append(stage, key, totals, alerts, replay, streamPanel, stressBar.el);
+  const side = h('aside', {class: 'bt-side', 'data-tw-companion': 'true'});
+  side.append(inspector, tableWrap);
+  const workspace = h('div', {class: 'bt-workspace', 'data-tw-split': 'companion'});
+  workspace.append(main, side);
+  section.append(title, dateLine, execSummary, modes, status, retry, workspace);
   root.append(section);
   // Replay chrome belongs to Day only, so a pending or failed day never shows over a stream.
   const showReplayChrome = () => {
@@ -1298,6 +1312,7 @@ export function mountBuildingTwin(root, {loadDay, signal, describe}) {
     const isPlan = floorMode !== 'stack';
     section.setAttribute('data-mode', isPlan ? 'plan' : 'stack');
     camBar.hidden = isPlan;
+    camDetails.hidden = isPlan;
     sceneSvg.hidden = isPlan;
     sceneSvg.setAttribute('display', isPlan ? 'none' : 'block');
     planView.wrap.hidden = !isPlan;
@@ -1322,6 +1337,8 @@ export function mountBuildingTwin(root, {loadDay, signal, describe}) {
     const forgotten = mode === 'day'
       ? readings.flatMap((r, i) => r.lights === 1 && r.occupied === 0 && afterHours(ROOM_IDS[i], slot) ? [`${ROOM_IDS[i]} ${NAMES[ROOM_IDS[i]]}`] : []) : [];
     alerts.textContent = forgotten.length ? `After hours: lights left on in ${forgotten.join(', ')}.` : '';
+    execKicker.textContent = `Executive Headline · North Block · ${mode === 'day' ? `Replay ${clock(slot)}` : (offlineReplay ? 'Wave replay' : 'Live stream')}`;
+    execMetrics.textContent = `Power: ${known.length ? `${sum.toFixed(2)} kW` : 'unknown'} · Occupied: ${occupied} of 6 rooms · After-hours alerts: ${forgotten.length}${unknown ? ` · Unknown rooms: ${unknown} (?)` : ''}`;
     const r = readings[selected], id = ROOM_IDS[selected];
     inspectTitle.textContent = `${id} · ${NAMES[id]} · ${rooms[selected].floorOf} · ${ROOM_FACTS[id][5]} m²`;
     [kw(r.power), word(r.heating, 'On', 'Off'), word(r.occupied, 'Occupied', 'Empty'), r.wifi === null ? 'Unknown' : `${r.wifi} devices`,

@@ -297,7 +297,7 @@ async function main() {
           }
 
           // Primary visual above the fold
-          const primary = document.querySelector('#cards, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .ip-board-kpis, .st-chart, .gd-body');
+          const primary = document.querySelector('#cards, .tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage, .tw-stage-wrap, .pl-stage-wrap, .cf-stage-wrap, .bt-scene, .ip-vis, .ip-board-kpis, .st-chart, .gd-body');
           if (primary) {
             const pr = primary.getBoundingClientRect();
             if (pr.top > window.innerHeight * 0.9) {
@@ -818,7 +818,7 @@ async function main() {
           const heroHeight = hero ? hero.getBoundingClientRect().height : 0;
           const heroOk = window.innerWidth < 720 || heroHeight <= 88;
           const links = [...rail.querySelectorAll('a')].map(a => a.getAttribute('href'));
-          return { ok: small === 0 && heroOk && links.length === 3 && rail.querySelectorAll('[style]').length === 0, small, heroHeight, links };
+          return { ok: small === 0 && heroOk && links.length === 2 && !links.includes('#/home') && rail.querySelectorAll('[style]').length === 0, small, heroHeight, links };
         })()
       `);
       if (!railCheck.ok) findings.push({ route: `${gridHash} @ D76-rail-${vw}-${vtheme}`, code: 'd76-rail-failed', detail: JSON.stringify(railCheck) });
@@ -974,8 +974,133 @@ async function main() {
       await inspectCurrent(`${vw}x${vh}-${vtheme}-d79-pin`, vw, vh);
     }
 
+    // Pass 10: D89 v1.8.0 practitioner polish (Home fold <= 260px, 22/22 side-by-side companion, <= 32 primary controls, Stage 3 rehearsal desk, Board KPIs, Guide drawer)
+    for (const [vw, vh, vtheme] of [[1366, 768, 'light'], [1920, 1080, 'dark']]) {
+      await setViewport(vw, vh, vtheme, false);
+      await navigateHash('#/', vtheme);
+      const homeD89 = await evalPage(`
+        (() => {
+          const drawer = document.querySelector('.home-filter-drawer');
+          const cards = document.querySelector('#cards');
+          const cardsTop = cards ? Math.round(cards.getBoundingClientRect().top) : -1;
+          return {
+            ok: Boolean(drawer && !drawer.open && cards && cardsTop > 0 && cardsTop <= 260),
+            drawerOpen: Boolean(drawer?.open),
+            cardsTop,
+          };
+        })()
+      `);
+      if (!homeD89.ok) findings.push({ route: `#/ @ D89-home-${vw}-${vtheme}`, code: 'd89-home-fold-failed', detail: JSON.stringify(homeD89) });
+
+      for (const entry of catalogue) {
+        const hash = `#/${entry.slug}/explore`;
+        await navigateHash(hash, vtheme);
+        const expD89 = await evalPage(`
+          (() => {
+            const isVis = el => {
+              if (!el || el.hidden || el.closest('[hidden]')) return false;
+              const closedDetails = el.closest('details:not([open])');
+              if (closedDetails && !closedDetails.querySelector(':scope > summary')?.contains(el)) return false;
+              const cs = getComputedStyle(el);
+              if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            };
+            const observe = document.querySelector('[data-wf-stage-panel="observe"]') || document.querySelector('#main');
+            const twinHost = observe.querySelector('.tw-root, .pl, .cf-root, .bt') || observe;
+            const exec = observe.querySelector('[data-tw-exec-summary="true"]');
+            const stage = observe.querySelector('.tw-stage-viewport, .pl-stage, .cf-stage-card, .bt-stage');
+            const comp = observe.querySelector('[data-tw-companion="true"]');
+            const sr = stage ? stage.getBoundingClientRect() : null;
+            const cr = comp ? comp.getBoundingClientRect() : null;
+            const companionSideBySide = Boolean(sr && cr && cr.width > 0 && cr.left >= sr.right - 4);
+            const primaryControls = [...twinHost.querySelectorAll('button:not(.tw-pin-chip), input, select, summary')].filter(isVis).length;
+            const studioMounted = document.querySelectorAll('.wf-stage-rehearse .studio > *').length;
+            return {
+              ok: Boolean(exec && isVis(exec)) && companionSideBySide && primaryControls <= 32,
+              execVisible: Boolean(exec && isVis(exec)),
+              companionSideBySide,
+              primaryControls,
+              studioMounted,
+              stageRight: sr ? Math.round(sr.right) : -1,
+              compLeft: cr ? Math.round(cr.left) : -1,
+            };
+          })()
+        `);
+        if (!expD89.ok) findings.push({ route: `${hash} @ D89-explore-${vw}-${vtheme}`, code: 'd89-explore-failed', detail: JSON.stringify(expD89) });
+      }
+
+      for (const slug of ['executive', 'plant', 'finops']) {
+        await navigateHash(`#/${slug}/explore`, vtheme);
+        const rehearseD89 = await evalPage(`
+          (async () => {
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const tab3 = document.querySelector('[data-wf-stage-btn="rehearse"]');
+            if (!tab3) return { ok: false, reason: 'no tab3' };
+            tab3.click(); await wait(30);
+            const desk = document.querySelector('[data-wf-rehearse-desk="true"]');
+            const slider = desk?.querySelector('input[type="range"]');
+            if (!desk || !slider) return { ok: false, reason: 'missing desk or slider' };
+            const baselineVal = slider.value;
+            slider.value = slider.max || '2';
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+            slider.dispatchEvent(new Event('change', { bubbles: true }));
+            await wait(30);
+            const tab4 = document.querySelector('[data-wf-stage-btn="decide"]');
+            tab4?.click(); await wait(20);
+            const live4 = document.querySelector('[data-wf-pane="decide"] [data-wf-live-state="true"]');
+            const live4Active = Boolean(live4 && !live4.hidden && live4.textContent.trim().length > 0 && !live4.textContent.includes('Baseline snapshot'));
+            tab3.click(); await wait(20);
+            const resetBtn = desk.querySelector('[data-wf-rehearse-reset="true"]');
+            resetBtn?.click(); await wait(20);
+            const resetBaseline = Boolean(live4 && live4.textContent.includes('Baseline snapshot'));
+            return { ok: live4Active && slider.value === baselineVal && resetBaseline, live4Active, baselineVal, afterReset: slider.value, resetBaseline };
+          })()
+        `);
+        if (!rehearseD89.ok) findings.push({ route: `#/${slug}/explore @ D89-rehearse-${vw}-${vtheme}`, code: 'd89-rehearse-failed', detail: JSON.stringify(rehearseD89) });
+      }
+
+      for (const slug of ['executive', 'finops']) {
+        await navigateHash(`#/${slug}/guide`, vtheme);
+        const guideD89 = await evalPage(`
+          (() => {
+            const arch = document.querySelector('details[data-gd-arch-drawer="true"]');
+            const dupSurfaces = document.querySelectorAll('.gd-surfaces').length;
+            return { ok: Boolean(arch && !arch.open) && dupSurfaces === 0, archOpen: Boolean(arch?.open), dupSurfaces };
+          })()
+        `);
+        if (!guideD89.ok) findings.push({ route: `#/${slug}/guide @ D89-guide-${vw}-${vtheme}`, code: 'd89-guide-failed', detail: JSON.stringify(guideD89) });
+      }
+    }
+
+    if (process.argv.includes('--refresh-docs-screenshots')) {
+      const docsShotsDir = join(ROOT, 'docs', 'screenshots');
+      const docsShots = [
+        ['#/', '00-home-gallery.png', 1440, 920],
+        ['#/executive/board', '01-executive-board.png', 1480, 960],
+        ['#/executive/report', '01-executive-report.png', 1480, 920],
+        ['#/investigator/explore', '03-investigator-explore.png', 1480, 1040],
+        ['#/plant/report', '04-plant-report.png', 1480, 920],
+        ['#/logistics/explore', '05-logistics-explore.png', 1480, 1080],
+        ['#/ml/report', '07-ml-report.png', 1480, 920],
+        ['#/building/explore', '09-building-explore.png', 1480, 1080],
+        ['#/grid/explore', '16-grid-explore.png', 1480, 1080],
+        ['#/pharma/explore', '17-pharma-explore.png', 1480, 1080],
+        ['#/reinsurance/explore', '19-reinsurance-explore.png', 1480, 1080],
+        ['#/aviation/explore', '20-aviation-explore.png', 1480, 1080],
+        ['#/markdown/explore', '21-retail-explore.png', 1480, 1080],
+        ['#/finops/explore', '22-finops-explore.png', 1480, 1080],
+      ];
+      for (const [slug, file, sw, sh] of docsShots) {
+        await setViewport(sw, sh, 'light', false);
+        await navigateHash(slug, 'light');
+        const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(docsShotsDir, file), Buffer.from(shot.data, 'base64'));
+      }
+    }
+
     const summary = {
-      checkedRoutes: routes.length + routes1366.length + routes390.length + 2 + signatureChecks.length + catalogue.length * 2 + streamHashes.length * 2 + streamHashes.length + (deskRoutes.length + ontologyRoutes.length) * d75Viewports.length + d76Viewports.length * 5 + d79Viewports.length * 5,
+      checkedRoutes: routes.length + routes1366.length + routes390.length + 2 + signatureChecks.length + catalogue.length * 2 + streamHashes.length * 2 + streamHashes.length + (deskRoutes.length + ontologyRoutes.length) * d75Viewports.length + d76Viewports.length * 5 + d79Viewports.length * 5 + 2 * (1 + catalogue.length + 3 + 2),
       screenshotsSavedTo: outDir,
       runtimeErrors,
       networkFailures,

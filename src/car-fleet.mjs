@@ -967,14 +967,17 @@ export function mountCarFleet(root, { loadFleet, signal, describe } = {}) {
     el('span', { class: 'cf-leg cf-leg-unknown' }, 'Stale / Silent (Unknown — never 0%)'),
     el('span', { class: 'cf-leg-hint' }, 'Drag to orbit 3D · Wheel to zoom · Shift+drag to pan'));
 
-  const stageWrap = el('div', { class: 'cf-stage-card' }, camBar, sceneSvg, legend);
+  const camDetails = el('details', { class: 'tw-compare-camera', 'data-tw-compare-camera': 'true' },
+    el('summary', { class: 'chip tw-compare-camera-summary' }, 'Compare & camera'),
+    el('div', { class: 'tw-compare-camera-body' }, camBar));
+  const stageWrap = el('div', { class: 'cf-stage-card' }, camDetails, sceneSvg, legend);
 
   const wallTitle = el('h4', { class: 'cf-side-title' }, 'Depot priority board');
   const wallList = el('div', { class: 'cf-wall-list', role: 'listbox', 'aria-label': 'Vehicles ordered by operational priority' });
   const inspectorBox = el('div', { class: 'cf-inspector', 'aria-live': 'polite' });
-  const sideCol = el('aside', { class: 'cf-side' }, wallTitle, wallList, inspectorBox);
+  const sideCol = el('aside', { class: 'cf-side', 'data-tw-companion': 'true' }, wallTitle, wallList, inspectorBox);
 
-  const workspaceGrid = el('div', { class: 'cf-workspace' }, stageWrap, sideCol);
+  const workspaceGrid = el('div', { class: 'cf-workspace', 'data-tw-split': 'companion' }, stageWrap, sideCol);
 
   // Synchronized Dual Traces (Selected Vehicle SoC vs Threshold + Scoped Eligible vs Open Pickups).
   const socTitle = el('h4', { class: 'cf-trace-title' }, 'Selected vehicle SoC vs threshold (%)');
@@ -991,7 +994,16 @@ export function mountCarFleet(root, { loadFleet, signal, describe } = {}) {
   // Optional 6-depot morning pickup risk strip from Direct Lake Decision table (depth_08).
   const outageStrip = el('section', { class: 'cf-outage-strip', hidden: true });
 
-  container.append(banner, controlsBar, stressBar.el, kpiRow, workspaceGrid, tracesGrid, outageStrip);
+  const execKicker = el('span', { class: 'tw-exec-kicker' }, 'Executive Headline · Loading depot snapshot');
+  const execMetrics = el('span', { class: 'tw-exec-metrics' }, 'Eligible Ready EVs: reading Direct Lake depot snapshot');
+  const execSummary = el('div', {
+    class: 'tw-exec-summary',
+    'data-tw-exec-summary': 'true',
+    role: 'region',
+    'aria-label': 'Executive KPI summary',
+  }, execKicker, execMetrics);
+
+  container.append(execSummary, banner, controlsBar, stressBar.el, kpiRow, workspaceGrid, tracesGrid, outageStrip);
   root.replaceChildren(container);
 
   function bayRecordsForReplay(slot) {
@@ -1136,6 +1148,9 @@ export function mountCarFleet(root, { loadFleet, signal, describe } = {}) {
     kpiGap.val.textContent = signedInt(adjGap);
     kpiGap.card.classList.toggle('is-shortfall', adjGap < 0);
     kpiGap.sub.textContent = adjGap < 0 ? 'Shortfall vs open pickups' : 'Covers current horizon';
+
+    execKicker.textContent = `Executive Headline · ${isLive ? (state.offlineReplay ? 'Wave replay' : 'Live stream') : 'Depot replay'} · ${state.depot === 'All' ? 'All depots' : state.depot}`;
+    execMetrics.textContent = `Eligible Ready EVs: ${summary.eligible}/${summary.total} · Open pickups: ${adjDemand} · Confirmed gap: ${signedInt(adjGap)} · Unknown/Stale: ${summary.unknown} (never 0%)`;
 
     slotReadout.textContent = hourLabel(state.slot);
     slider.value = String(state.slot);

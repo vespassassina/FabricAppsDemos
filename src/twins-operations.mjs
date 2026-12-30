@@ -1570,7 +1570,9 @@ export function mountPalafabricTwin(root, facts, options = {}) {
           requestRender();
         }
       });
-      actionRow.append(markBtn, resetBtn);
+      // Reset only appears once there is brief work to discard, keeping the idle desk within the D89b control ceiling.
+      actionRow.append(markBtn);
+      if (hasBriefWork() || briefState.pendingDiscard) actionRow.append(resetBtn);
       briefPane.append(actionRow);
 
       grid.append(stripPane, tracePane, briefPane);

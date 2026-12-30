@@ -1,6 +1,7 @@
 // Mounts one industry page. The controls stay in place while the finding, visual and evidence are redrawn,
 // so keyboard focus survives a change. Data comes from the model passed in; nothing is substituted here.
 import { esc } from './insights.mjs';
+import { getWorkflowDossier } from './workflow-workbench.mjs';
 import { controlsFor, pages } from './industry-pages.mjs';
 import { table } from './industry-visuals.mjs';
 import {
@@ -596,7 +597,7 @@ export async function mountBoard(host, entry, model, options = {}) {
     detailLabel: detailName,
     includeSurfaces: false,
     stepperHtml: options.stepperHtml ?? '',
-  })}<p class="ip-view">Executive Board · <small>${esc(reportName)} + ${esc(detailName)} + 3-Page PBIR Pack</small></p>`;
+  })}<p class="ip-view">Executive Board · <small>${esc(reportName)} · ${esc(detailName)}</small></p>`;
   root.append(heroWrap);
 
   let reportRes;
@@ -623,23 +624,40 @@ export async function mountBoard(host, entry, model, options = {}) {
   const periodSet = [...new Set(decisionRows.map(r => r.period))];
   const visualCount = entry.id === '01' ? 16 : 15;
   const kpiStrip = makeDomEl('div', { class: 'ip-board-kpis', role: 'region', 'aria-label': 'Board summary KPIs' });
+  const dossier = getWorkflowDossier(entry.id);
+  const focusEnt = dossier?.entities?.find(e => e.id === dossier.defaultEntity) ?? dossier?.entities?.[0];
+  const leadDec = decisionRows[0];
+  const preset0 = dossier?.decisions?.presets?.[0];
+  const unknownCount = decisionRows.filter(r => r.baseline === null || r.scenario === null).length;
+  // Executive cards stay in domain language; engineering terms are removed from any source text.
+  const cleanBoardText = (s) => String(s ?? '')
+    .replace(/Power BI PBIR|PBIR v4(\.0)?|PBIR Visuals|PBIR|Layout Canvas/gi, 'report pack')
+    .replace(/Direct Lake/gi, 'Live workspace')
+    .replace(/evidence rows/gi, 'tracked items')
+    .replace(/Decision records/gi, 'scenarios');
+  const detailValue = (res) => res.period || `${res.rows.length} tracked items`;
   const kpiSpecs = [
-    [reportName, reportRes.period, reportRes.finding],
-    [detailName, `${detailRes.rows.length} evidence rows`, detailRes.finding],
-    ['Scenario Depth', decisionRows.length ? `${metricSet.length} metrics · ${periodSet.length} periods` : 'Direct Lake', `${decisionRows.length} Decision records · ${model.source}`],
-    ['Power BI PBIR Pack', `3 pages · ${visualCount} visuals`, `${entry.id}_Report · PBIR v4.0`],
-  ];
+    [reportName, reportRes.period || reportRes.rows?.[0]?.[0] || 'Current view', reportRes.finding],
+    [detailName, detailValue(detailRes), detailRes.finding],
+    [
+      focusEnt ? `Focus · ${focusEnt.label}` : 'Primary variance',
+      focusEnt?.badge || (leadDec ? formatComparison(leadDec).gap : reportRes.period) || 'Current view',
+      focusEnt?.metric || focusEnt?.summary || (leadDec?.evidence ?? detailRes.finding),
+    ],
+    [
+      'Governance & action',
+      dossier?.decisions?.gateSummary ? 'Session rehearsal gated' : (preset0?.owner || `${unknownCount > 0 ? 'Unknowns preserved' : 'Verified snapshot'} · ${metricSet.length || 3} scenarios`),
+      preset0?.label || dossier?.mission || entry.question || 'Read-only review',
+    ],
+  ].map(([label, val, sub]) => [cleanBoardText(label), cleanBoardText(val), cleanBoardText(sub)]);
   const kpiCards = [];
   for (const [label, val, sub] of kpiSpecs) {
     const valEl = makeDomEl('strong', { class: 'ip-board-kpi-val' }, val);
     const subEl = makeDomEl('small', { class: 'ip-board-kpi-sub' }, sub);
     const card = makeDomEl('div', { class: 'ip-board-kpi' });
-    card.append(
-      makeDomEl('span', { class: 'ip-board-kpi-label' }, label),
-      valEl,
-      subEl,
-    );
-    kpiCards.push({ valEl, subEl });
+    const labelEl = makeDomEl('span', { class: 'ip-board-kpi-label' }, label);
+    card.append(labelEl, valEl, subEl);
+    kpiCards.push({ labelEl, valEl, subEl });
     kpiStrip.append(card);
   }
   const boardToolbar = makeDomEl('div', { class: 'ip-board-toolbar chips', role: 'toolbar', 'aria-label': 'Executive briefing actions' });
@@ -657,10 +675,7 @@ export async function mountBoard(host, entry, model, options = {}) {
       period: latestReportRes.period || reportState.join(' · '),
       source: model.source,
       kpis: [
-        { label: reportName, value: kpiCards[0]?.valEl.textContent ?? latestReportRes.period, detail: kpiCards[0]?.subEl.textContent ?? latestReportRes.finding },
-        { label: detailName, value: kpiCards[1]?.valEl.textContent ?? `${latestDetailRes.rows.length} rows`, detail: kpiCards[1]?.subEl.textContent ?? latestDetailRes.finding },
-        { label: 'Scenario Depth', value: kpiCards[2]?.valEl.textContent ?? 'Direct Lake', detail: kpiCards[2]?.subEl.textContent ?? '' },
-        { label: 'Power BI PBIR Pack', value: `3 pages · ${visualCount} visuals`, detail: `${entry.id}_Report · PBIR v4.0` },
+        ...kpiCards.map(c => ({ label: c.labelEl.textContent, value: c.valEl.textContent, detail: c.subEl.textContent })),
       ],
       findings: [latestReportRes.finding, latestDetailRes.finding],
       decisionRows,
@@ -710,12 +725,12 @@ export async function mountBoard(host, entry, model, options = {}) {
           applySvgScaleFloor(fig);
           if (kpiIdx === 0) {
             latestReportRes = nextRes;
-            kpiCards[0].valEl.textContent = nextRes.period;
-            kpiCards[0].subEl.textContent = nextRes.finding;
+            kpiCards[0].valEl.textContent = cleanBoardText(nextRes.period || 'Current view');
+            kpiCards[0].subEl.textContent = cleanBoardText(nextRes.finding);
           } else if (kpiIdx === 1) {
             latestDetailRes = nextRes;
-            kpiCards[1].valEl.textContent = `${nextRes.rows.length} evidence rows`;
-            kpiCards[1].subEl.textContent = nextRes.finding;
+            kpiCards[1].valEl.textContent = cleanBoardText(detailValue(nextRes));
+            kpiCards[1].subEl.textContent = cleanBoardText(nextRes.finding);
           }
         } catch {
           // Preserve prior valid visual if an async refresh fails.
@@ -934,7 +949,9 @@ export async function mountBoard(host, entry, model, options = {}) {
     pbiStage.replaceChildren(desc, cards);
   }
   paintPbiStage();
-  pbiSection.append(pbiHead, tabBar, pbiStage);
+  const exportNote = makeDomEl('p', { class: 'ip-board-export-note', 'data-board-export-note': 'true' },
+    `Export specification (${entry.id}_Report): 3 pages · ${visualCount} visuals · session-only executive pack`);
+  pbiSection.append(pbiHead, tabBar, pbiStage, exportNote);
   root.append(pbiSection, createQueryInspector(entry, 'board', 'Executive Board', [reportRes.period], 'board'));
 
   host.replaceChildren(root);

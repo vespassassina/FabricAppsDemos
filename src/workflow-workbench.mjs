@@ -602,7 +602,7 @@ export function mountWorkflowWorkbench(host, {
     entityId: dossier.defaultEntity || dossier.entities[0]?.id || '',
     tab: 'ledger', // 'ledger' | 'supporting' | 'history'
     filterFocused: false,
-    streamOptionId: dossier.streamRehearsal?.options?.[1]?.id ?? dossier.streamRehearsal?.options?.[0]?.id ?? '',
+    streamOptionId: dossier.streamRehearsal?.options?.[0]?.id ?? '',
     rehearseStatus: '',
     queue: readQueue(dossier.id),
     refusalMessage: '',
@@ -711,6 +711,14 @@ export function mountWorkflowWorkbench(host, {
   }, 'Inspect chart & dossier →');
   toAnalyzeBtn.addEventListener('click', () => setStage('analyze', { syncRca: true }));
 
+  const liveBannerObserve = el('div', {
+    class: 'wf-live-state',
+    'data-wf-live-state': 'true',
+    role: 'status',
+    'aria-live': 'polite',
+  });
+  stageObserve.append(liveBannerObserve);
+
   const entityStrip = el('div', { class: 'wf-entity-strip' },
     el('div', { class: 'wf-entity-strip-head' },
       el('span', { class: 'wf-section-kicker' }, 'Focus triage selector'),
@@ -738,10 +746,10 @@ export function mountWorkflowWorkbench(host, {
 
   function syncLiveBanners() {
     const curEnt = dossier.entities.find(item => item.id === state.entityId) ?? dossier.entities[0];
-    const srOpt = dossier.streamRehearsal?.options?.find(o => o.id === state.streamOptionId);
-    const scenarioLabel = state.rehearseStatus
-      || (srOpt ? `Scenario ${srOpt.label} (${srOpt.deltaText})` : 'Baseline snapshot');
+    // Baseline until the operator rehearses something; the status string is the single source.
+    const scenarioLabel = state.rehearseStatus || 'Baseline snapshot';
     const text = `Active focus: ${curEnt?.label ?? state.entityId} · Rehearsed state: ${scenarioLabel}`;
+    liveBannerObserve.textContent = text;
     liveBannerAnalyze.textContent = text;
     liveBannerDecide.textContent = text;
   }
@@ -774,7 +782,7 @@ export function mountWorkflowWorkbench(host, {
   const chartCard = el('article', { class: 'wf-card wf-chart-card' },
     el('header', { class: 'wf-card-head' },
       el('div', {},
-        el('span', { class: 'wf-section-kicker' }, `Analytical view · ${dossier.chart.archetype.toUpperCase()}`),
+        el('span', { class: 'wf-section-kicker' }, `Analytical view · ${{ waterfall: 'Variance bridge', bars: 'Comparison', line: 'Trajectory', curve: 'Trajectory', scatter: 'Risk vs impact', gantt: 'Timeline', matrix: 'Reconciliation matrix' }[dossier.chart.archetype] ?? 'Comparison'}`),
         el('h3', { class: 'wf-card-title' }, dossier.chart.title),
         el('p', { class: 'wf-card-sub' }, dossier.chart.subtitle),
       ),
@@ -850,6 +858,7 @@ export function mountWorkflowWorkbench(host, {
   });
 
   const streamOutcomeText = el('p', { class: 'wf-stream-outcome', 'aria-live': 'polite' });
+  let resetStreamUi = () => {};
   if (dossier.streamRehearsal) {
     const sr = dossier.streamRehearsal;
     const optGroup = el('div', { class: 'wf-stream-options', role: 'group', 'aria-label': sr.leverLabel });
@@ -878,6 +887,7 @@ export function mountWorkflowWorkbench(host, {
       if (cur) streamOutcomeText.textContent = `Counterfactual outcome (${cur.label}): ${cur.deltaText}`;
     };
     renderStreamOpts();
+    resetStreamUi = renderStreamOpts;
     stageRehearse.append(
       el('article', { class: 'wf-card wf-stream-rehearsal', 'data-wf-stream-rehearsal': 'true' },
         el('span', { class: 'wf-section-kicker' }, 'Stream counterfactual rehearsal'),
@@ -904,12 +914,133 @@ export function mountWorkflowWorkbench(host, {
       return btn;
     })(),
   );
-  stageRehearse.append(companionProxyNote, content);
+  // Domain rehearsal desk: one stress lever kept in two-way sync with the Stage 1 twin's own range.
+  const getTwinRange = () => twinSlot?.querySelector?.('.tw-stress-bar input[type="range"]') ?? null;
+  const twinRange0 = getTwinRange();
+  const stressLabel = twinSlot?.querySelector?.('.tw-stress-bar span')?.textContent?.trim() || 'Counterfactual stress lever';
+  const leverBaseline = String(twinRange0?.value ?? '0');
+  const getStage1SummaryText = () => {
+    const summary = twinSlot?.querySelector?.('[data-tw-exec-summary="true"]')?.textContent?.trim();
+    if (summary) return summary;
+    const cards = [...(twinSlot?.querySelectorAll?.('.tw-kpi, .cf-kpi, .pl-stat') ?? [])].slice(0, 2)
+      .map(card => card.textContent.trim()).filter(Boolean);
+    if (cards.length) return cards.join(' · ');
+    const first = dossier.entities.find(item => item.id === state.entityId) ?? dossier.entities[0];
+    return `${first?.label ?? ''}: ${first?.metric || dossier.mission}`;
+  };
+  const baselineSummary = getStage1SummaryText();
+
+  const lever = el('input', {
+    type: 'range',
+    class: 'wf-rehearse-lever',
+    'data-wf-rehearse-lever': 'stress',
+    min: twinRange0?.getAttribute?.('min') ?? '0',
+    max: twinRange0?.getAttribute?.('max') ?? '100',
+    step: twinRange0?.getAttribute?.('step') ?? '5',
+    value: leverBaseline,
+    'aria-label': stressLabel,
+  });
+  lever.value = leverBaseline;
+  const leverReadout = el('span', { class: 'wf-rehearse-val' }, leverBaseline);
+  const resetBtn = el('button', {
+    type: 'button',
+    class: 'chip wf-reset-btn',
+    'data-wf-rehearse-reset': 'true',
+  }, 'Reset to baseline');
+  const deltaStrip = el('div', {
+    class: 'wf-rehearse-delta',
+    'data-wf-rehearse-delta': 'true',
+    role: 'status',
+    'aria-live': 'polite',
+  });
+  const refreshDelta = () => {
+    const rehearsed = state.rehearseStatus !== '';
+    deltaStrip.textContent = `Baseline: ${baselineSummary} | ${rehearsed ? 'Rehearsed' : 'Current'}: ${rehearsed ? `${stressLabel} ${lever.value} · ` : ''}${getStage1SummaryText()}`;
+  };
+  const rehearseDesk = el('section', {
+    class: 'wf-card wf-rehearse-desk',
+    'data-wf-rehearse-desk': 'true',
+  },
+    el('span', { class: 'wf-section-kicker' }, 'Rehearse'),
+    el('h3', { class: 'wf-card-title' }, 'Domain counterfactual rehearsal'),
+    el('p', { class: 'wf-card-sub' }, 'Move the lever to stress the Stage 1 twin, then compare against the baseline snapshot.'),
+    el('div', { class: 'wf-rehearse-controls' },
+      el('span', { class: 'wf-field-label' }, stressLabel), lever, leverReadout, resetBtn),
+    deltaStrip,
+  );
+  refreshDelta();
+
+  let syncingStress = false;
+  const mkInputEvent = () => {
+    try { return new Event('input', { bubbles: true }); } catch { return { type: 'input', bubbles: true }; }
+  };
+  const onLeverInput = () => {
+    if (syncingStress) return;
+    syncingStress = true;
+    try {
+      leverReadout.textContent = String(lever.value);
+      const twinRange = getTwinRange();
+      if (twinRange) {
+        twinRange.value = lever.value;
+        twinRange.dispatchEvent?.(mkInputEvent());
+      }
+      state.rehearseStatus = `Rehearsed scenario · ${stressLabel}: ${lever.value}`;
+      refreshDelta();
+      syncLiveBanners();
+    } finally {
+      syncingStress = false;
+    }
+  };
+  lever.addEventListener('input', onLeverInput);
+  lever.addEventListener('change', onLeverInput);
+
+  // The operator may also move the Stage 1 slider directly.
+  const onTwinStressInput = ev => {
+    if (syncingStress) return;
+    const target = ev?.target;
+    const twinRange = getTwinRange();
+    if (!twinRange || target !== twinRange) return;
+    syncingStress = true;
+    try {
+      lever.value = twinRange.value;
+      leverReadout.textContent = String(twinRange.value);
+      state.rehearseStatus = String(twinRange.value) === leverBaseline
+        ? '' : `Rehearsed scenario · ${stressLabel}: ${twinRange.value}`;
+      refreshDelta();
+      syncLiveBanners();
+    } finally {
+      syncingStress = false;
+    }
+  };
+  twinSlot.addEventListener?.('input', onTwinStressInput);
+
+  resetBtn.addEventListener('click', () => {
+    syncingStress = true;
+    try {
+      lever.value = leverBaseline;
+      leverReadout.textContent = leverBaseline;
+      const twinRange = getTwinRange();
+      if (twinRange) {
+        twinRange.value = leverBaseline;
+        twinRange.dispatchEvent?.(mkInputEvent());
+      }
+      state.streamOptionId = dossier.streamRehearsal?.options?.[0]?.id ?? '';
+      resetStreamUi();
+      state.rehearseStatus = '';
+      refreshDelta();
+      syncLiveBanners();
+    } finally {
+      syncingStress = false;
+    }
+  });
+
+  stageRehearse.append(rehearseDesk, companionProxyNote, content);
 
   function onRehearseControlEvent(ev) {
     const target = ev?.target;
     if (!target) return;
     if (target.getAttribute?.('data-wf-goto')) return;
+    if (target.hasAttribute?.('data-wf-rehearse-reset') || target.hasAttribute?.('data-wf-rehearse-lever')) return;
     const tag = String(target.tagName ?? '').toUpperCase();
     if (tag === 'INPUT' || tag === 'SELECT') {
       const label = target.getAttribute?.('aria-label') || target.getAttribute?.('name') || 'Scenario lever';
@@ -945,7 +1076,7 @@ export function mountWorkflowWorkbench(host, {
       'data-wf-tech-drawer': 'true',
     },
       el('summary', { class: 'wf-tech-drawer-summary' },
-        el('span', { class: 'wf-tech-drawer-title' }, 'Technical Architecture, Ontology & Data Agent Inspector'),
+        el('span', { class: 'wf-tech-drawer-title' }, 'For IT & Data Architects (Lineage, SQL/DAX & AI Agent)'),
         el('span', { class: 'wf-tech-drawer-hint' }, 'Expand for schema lineage, DAX / SQL contracts & MCP playground'),
       ),
       drawerBody,
@@ -1356,6 +1487,7 @@ export function mountWorkflowWorkbench(host, {
     getState: () => ({ ...state, queue: [...state.queue] }),
     dispose() {
       twinSlot.removeEventListener?.('click', onTwinClick);
+      twinSlot.removeEventListener?.('input', onTwinStressInput);
     },
   };
 }

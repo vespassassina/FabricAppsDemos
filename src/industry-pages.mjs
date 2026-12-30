@@ -99,7 +99,7 @@ async function executiveTrail(d, month, version, family) {
     { label: 'Actual', value: close.actualCents, total: true }];
   const label = `${version} plan to actual in EUR for ${month}`;
   return {
-    period: `${month} close · run ${close.runId} · ${archived ? 'Original, archived synthetic comparison' : 'Approved plan'}`,
+    period: `${month} close · run ${close.runId} · ${archived ? 'Original, archived synthetic comparison' : 'Approved plan'} · sub-ledger slice of the EUR 4.82M group close`,
     finding: `${version} plan ${eur(close.planCents)}, actual ${eur(close.actualCents)}, gap ${seur(close.gapCents)} in ${month}.`,
     svg: `<div class="ip-bridge">${waterfall(bridge, label, ceur)}` +
       table(label, ['Step', 'Amount'], bridge.map(s => [s.label, s.total ? eur(s.value) : seur(s.value)])) + '</div>',
@@ -138,7 +138,7 @@ async function executiveLedger(d, month, region, channel, period) {
     ['Net fee yield (bps)', bps(out.planYieldBps), bps(out.actualYieldBps), move(out.actualYieldBps, out.planYieldBps)],
     ['One-off service charge (6490)', eur(oneOff.planCents), eur(oneOff.actualCents), seur(oneOff.gapCents)]]);
   return {
-    period: `${span} · approved plan · local synthetic ledger`,
+    period: `${span} · approved plan · local synthetic sub-ledger slice; the 2026-11 group close is EUR 4.82M plan, EUR 4.61M signed actual, -EUR 206k`,
     finding: `${scope}: plan ${eur(out.planCents)}, actual ${eur(out.actualCents)}, gap ${seur(out.gapCents)}. ` +
       `Processed ${ceur(out.actualVolumeCents)} against ${ceur(out.planVolumeCents)}, net fee yield ${bps(out.actualYieldBps)} against ${bps(out.planYieldBps)} bps.` +
       `${oneOff.actualCents ? ` Contribution includes a one-off service charge of ${seur(oneOff.actualCents)}, separate from net fee yield.` : ''}`,
@@ -204,11 +204,11 @@ const hrRow = (d, scope, month) => d.rows.find(r => r.path === SCOPES[scope] && 
 const withheld = r => !r || [r.Open, r.Close, r.Hire, r.Exit, r.In, r.Out, r.ClosingTicks, r.Cost].some(v => !Number.isFinite(v)) ||
   (r.Close > 0 && r.Close < 5) || [r.Hire, r.Exit, r.In, r.Out].some(v => v > 0 && v < 5);
 add('02', {
-  name: 'Workforce movement bridge', ask: 'How did people move between June and July?',
+  name: 'Workforce movement bridge', ask: 'How did people move between June and July 2025, the contract-change audit cut (latest close 2026-12: 3,020.3 FTE, EUR 30.1M)?',
   controls: [{ label: 'Scope', options: ['Enterprise', 'Region 1', 'Division 1', 'Department 01'] }],
   run: (d, [scope]) => {
     const [before, now] = HR_MONTHS.map(m => hrRow(d, scope, m));
-    const period = `${HR_MONTHS[1]} against ${HR_MONTHS[0]} · groups under five people are withheld`;
+    const period = `${HR_MONTHS[1]} contract-change audit cut against ${HR_MONTHS[0]} (latest close 2026-12: 3,020.3 FTE, EUR 30.1M) · groups under five people are withheld`;
     if (withheld(now) || withheld(before)) {
       return { period, finding: `${scope} is suppressed. No movement or derived figure is shown.`,
         svg: '<p class="ip-hold">Suppressed: fewer than five people or movements. Widen to the parent scope.</p>',
@@ -326,7 +326,7 @@ add('04', {
   },
 }, {
   name: 'Pace versus missing signals', ask: 'Which lines are pacing, and which have gone quiet?',
-  controls: [{ label: 'Replay hour', options: [8, 9, 10, 11].map(String) }],
+  controls: [{ label: 'Replay hour', options: [10, 8, 9, 11].map(String) }],
   run: (d, [hour]) => {
     const rows = d.rows.filter(r => r.Hour === Number(hour)).map(r => ({ ...r, pace: r.ProductiveSeconds == null ? null : 100 * r.ProductiveSeconds / r.PlannedSeconds }));
     const quiet = rows.filter(r => r.pace == null);
@@ -437,7 +437,7 @@ add('08', {
     };
   },
 }, {
-  name: 'Pickup and charging exceptions', ask: 'Which cars can take the next pickups?',
+  name: 'Pickup and charging exceptions', ask: 'Which cars can take the next pickups (Central EV-101, EV-102, EV-103, EV-104; Airport EV-201, EV-202, EV-203, EV-204)?',
   controls: [{ label: 'Minimum charge', options: ['40', '60', '80'] }, { label: 'Hour', options: ['9', '10'] }],
   run: (d, [minimum, hour]) => {
     const cars = d.rows.filter(r => r.Hour === Number(hour)).map(r => {
@@ -463,7 +463,7 @@ add('08', {
 // 09 Building
 add('09', barReport({ name: 'Vacant energy by room type', ask: 'Which room types waste energy when empty?', unit: 'kWh vacant',
   unitLabel: 'Vacant kWh per month', lowerIsBetter: true, windows: [3, 6, 12], noun: 'months' }), {
-  name: 'Floor and room meter drill', ask: 'Which room meters burn energy while vacant?',
+  name: 'Floor and room meter drill', ask: 'Which room meters burn energy while vacant (Floor 1: R101 Reception, R102 Studio, R103 Cafe; Floor 2: R201 Library, R202 Boardroom, R203 Workshop)?',
   controls: [{ label: 'Floor', options: ['1', '2'] }, { label: 'Hour', options: ['16', '22'] }],
   run: (d, [floor, hour]) => {
     const rooms = d.rows.filter(r => r.Floor === Number(floor) && r.Hour === Number(hour));
@@ -686,9 +686,11 @@ add('15', barReport({ name: 'Shift throughput comparison', ask: 'Which shift del
     const hours = d.rows.map(r => ({ ...r, gap: r.Good - r.Planned, side: r.Hour < Number(handover) ? 'Outgoing' : 'Incoming' }));
     const missing = side => sum(hours.filter(h => h.side === side && h.gap < 0).map(h => -h.gap));
     const worstHour = worst(hours, h => h.gap);
+    const total = missing('Outgoing') + missing('Incoming');
+    const hh = String(worstHour.Hour).padStart(2, '0');
     return {
       period: `Handover at ${handover}:00 · shortfall counts only hours under plan`,
-      finding: `${missing('Outgoing')} units missing before ${handover}:00 and ${missing('Incoming')} after. Largest hour ${worstHour.Hour}:00 at ${sgn(worstHour.gap, 0)}.`,
+      finding: `${missing('Outgoing')} units missing before ${handover}:00 and ${missing('Incoming')} after. Largest single-hour loss at ${hh}:00 is ${sgn(worstHour.gap, 0)} (${-worstHour.gap} units missing in that hour; ${total} cumulative under-plan units across the shift).`,
       svg: columns(hours.map(h => h.Good), hours.map(h => h.Hour), `Good units per hour against plan, handover before ${handover}:00`,
         { target: hours[0].Planned, split: hours.findIndex(h => h.side === 'Incoming') }),
       head: ['Hour', 'Good', 'Planned', 'Gap', 'Shift'],
@@ -1011,7 +1013,7 @@ add('21', {
     ];
     return {
       period: `SKU-8840 Linen Overshirt · ${moveLabel} · return stress ${stressLabel} · EUR`,
-      finding: `${moveLabel} yields ${eurVal(plan.verifiedNetEur)} verified net margin (${sgn(plan.liftVsHoldEur)} EUR vs Hold, ${sgn(vsClearance30)} EUR vs -30% clearance). STR-04 stays Unknown (RFID 47 d > 30 d).`,
+      finding: `${moveLabel} yields ${eurVal(plan.verifiedNetEur)} verified net margin (${sgn(plan.liftVsHoldEur)} EUR vs Hold, ${sgn(vsClearance30)} EUR vs -30% clearance). STR-01 Flagship-North donates to STR-02 Hub-Central and STR-03 Store-West; STR-04 Store-Harbor stays Unknown (RFID 47 d > 30 d).`,
       svg: waterfall(steps, `Realised margin bridge for ${moveLabel}`, v => eurVal(v)),
       head: ['Component', 'Amount', 'Treatment'],
       rows: [
@@ -1037,9 +1039,10 @@ add('21', {
       return { ...s, unknown, ring, usableExportable: exp, auditState: unknown ? 'Unknown' : 'Verified' };
     });
     const knownExport = sum(stores.filter(s => s.usableExportable !== null).map(s => s.usableExportable));
+    const unknownList = stores.filter(s => s.unknown).map(s => `${s.storeId} ${s.name}`);
     return {
       period: `4 stores · ${ceilingLabel} · BOPIS + display floor`,
-      finding: `${knownExport} verified exportable units across ${stores.filter(s => !s.unknown).length} verified stores. STR-03 is ringfenced to 0 units; stale RFID stores stay Unknown, never exported.`,
+      finding: `${knownExport} verified exportable units across ${stores.filter(s => !s.unknown).length} verified stores. STR-03 is ringfenced to 0 units; ${unknownList.length ? `${unknownList.join(', ')} stay Unknown, never exported.` : 'no store is Unknown at this ceiling.'}`,
       svg: tiles(stores.map(s => ({
         title: `${s.storeId} · ${s.name}`,
         lines: s.unknown

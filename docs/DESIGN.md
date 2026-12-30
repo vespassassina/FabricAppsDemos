@@ -1,5 +1,130 @@
 # Home and shared interaction design
 
+## D89 | v1.8.0 True Side-by-Side Stage 1, 22/22 Executive Headlines, Unified Stage 3 Rehearsal, Single-Bar Navigation, Domain Board KPIs, and Plain Practitioner Copy
+
+Approved 2026-12-29 ([D89](DECISIONS.md), `waveScope=all_d89a_to_d89d`, `stage3Handling=retire_from_stage3`). Refines `D85` on `Home`, `Explore` Stages 1-4, `Board` and `Guide` for `01`..`22` in light and dark themes. Readers: `coder`, `tester`, `reviewer` and `qa`.
+
+### Token and CSP rules (all waves)
+
+- Use only custom properties already in `src/tokens.css`: spacing `--xs`..`--hero`, radius `--tight`, `--card`, `--pill`, `--ctl-radius`, sizes `--target` (44 px), `--sheet` (400 px), `--preview` (144 px), `--page`, focus `--ring`, `--offset`, `--focus`, motion `--quick`, type `--caption`, `--label`, `--body`, `--section`, `--title`, `--figure`, `--micro`, `--data`, colour `--canvas`, `--surface`, `--ink`, `--action`, `--comparison`, `--secondary`, `--border`, `--border-subtle`, `--border-strong`, shadows `--shadow-xs`..`--shadow-md`, and the per-experience `[data-id]` overrides.
+- Zero new custom-property names, zero raw colours (`#`, `rgb(`, `hsl(` literals) in new rules, zero inline `style` attributes, zero `style.setProperty` calls. Literal values allowed only as `1px` borders, `0`, `fr`, `%`, `rem` inside `minmax()` where `D61` already uses them, and breakpoint widths in `@media`.
+- Every new interactive control: hit area `>= var(--target)` in both axes (`min-block-size` and `min-inline-size`), `:focus-visible` outline `var(--ring) solid var(--focus)` with `outline-offset: var(--offset)`, transitions `var(--quick)` and disabled under `prefers-reduced-motion: reduce`.
+- Contrast: text uses `--ink` on `--surface` or `--canvas`; secondary text uses `--secondary`; status uses `--action` or `--comparison` plus a text label (never colour alone). Verify `>= 4.5:1` body and `>= 3:1` for control boundaries in both `[data-theme="light"]` and `[data-theme="dark"]` with `qa`.
+
+### Stage 1 true side-by-side (`D89b`)
+
+DOM contract inside `section.tw-root[data-twin-id]` (the real classes; there is no `.tw-body`):
+
+```
+section.tw-root
+  [data-tw-exec-summary="true"]            (22/22, first child)
+  .tw-command-deck                         (.tw-controls primary row + stress bar)
+  details.tw-compare-camera[data-tw-compare-camera="true"]   (closed by default)
+  .tw-pin-delta[data-pin-delta]
+  section.tw-scenario-slots[data-scenario-slots]             (hidden until a slot is pinned)
+  .tw-stream (optional)
+  .tw-kpis
+  div.tw-stage-split[data-tw-split="companion|solo"]
+    .tw-workspace   (.tw-stage-card > .tw-stage-viewport, .tw-side)
+    .tw-companion   (only when spec.renderCompanion exists)
+```
+
+- `.tw-stage-split` is a new class, not a new custom property. `.tw-companion` stays inside `.tw-root` (`d85` line 396 invariant).
+- `@media (width >= 1280px)` and `[data-tw-split="companion"]`: `display: grid; grid-template-columns: minmax(0, 1fr) var(--sheet); grid-template-areas: "stage companion" "side companion"; gap: var(--lg); align-items: start`. `.tw-workspace` becomes `display: contents` so `.tw-stage-card` takes `stage` and `.tw-side` takes `side`. `.tw-companion` takes `companion` with `position: sticky; inset-block-start: var(--lg); max-block-size: calc(100dvh - var(--hero)); overflow-y: auto`.
+- `@media (width >= 1680px)`: companion column widens to `calc(var(--sheet) + var(--preview))`.
+- `@media (width < 1280px)`: single column, order stage, companion, side. `width < 640px` keeps the `D61.3` `order: -1` rule on `.tw-workspace` (the regex in `d61` line 338 must still match).
+- `[data-tw-split="solo"]` (no companion): keep today's `.tw-workspace` grid unchanged.
+- Stream twins without `.tw-root` use the same column rule on their own containers: `04` `.pl-grid` (`.pl-main` stage, `.pl-side` operator column), `08` the `.cf-stage-card` + `.cf-side` row, `09` `.bt-stage` + its side column. Their operator column holds the companion controls (lever, gate, wave) in the first `--sheet` of height.
+- Definition used by tests and `visual-gate.mjs`: `companionSideBySide === true` when the companion rect (`.tw-companion`, `.pl-side`, `.cf-side`, `09` side column) vertically overlaps the viewport rect (`.tw-stage-viewport`, `.pl-stage`, `.cf-stage-card`, `.bt-stage`) and `companion.left >= viewport.right - 1`, at `1366x768` and `1920x1080`. Below `1280 px` the rule is `companion.top >= viewport.bottom - 1`.
+- Lever immediacy: after a lever change the twin repaints in the same frame and the viewport top stays `<= innerHeight` (no scroll needed) at `1366x768`.
+
+### Stage 1 control ceiling and `Compare & camera` (`D89b`)
+
+- Primary visible controls in `[data-wf-pane="observe"]` (visible `button`, `input`, `select`, `summary`, `a`, `[role="button"]`, `[tabindex="0"]`, excluding contents of closed `details`) `<= 32` on `22/22`, `03` included.
+- `details.tw-compare-camera[data-tw-compare-camera="true"]`, summary text `Compare & camera`, closed by default, holds in this order: `[data-pin-baseline]` (kept, `aria-pressed` toggles, `d79` 170-190), `.tw-slot-group` (`Pin Base`, `Pin Stress`, `Pin Mitigated`, `Clear slots`; `d80` 477-494), the camera toolbar from `rig.createToolbar` (presets, shaders and its `.cad-more-menu`; `d61.2` structure unchanged), and the replay host when `replayHost` would otherwise sit in the deck.
+- `.tw-controls` keeps only: Play, previous, slider, next, step readout, mode chips. The stress bar stays in `.tw-command-deck` (`d61.3`).
+- `03`: the RCA batch and filter secondaries go inside one closed `details` (keeps `>= 2` `details`, `0` `[data-rca-step-tab]`, `d85` 411-412).
+- Node lists in `.tw-side` collapse to the 6 most material rows plus a `Show all (n)` `summary` when longer.
+- Escape inside `Compare & camera` closes it and returns focus to its `summary` (same pattern as `.cad-more-menu`).
+
+### `22/22` executive headlines (`D89b`)
+
+- `[data-tw-exec-summary="true"]` on all `22` (the `twin-stage.mjs` id gate `['01','02','12','13']` is removed; `04`, `08`, `09` render it as the first child of `.pl`, `.cf-root`, `.bt`).
+- Markup: `div.tw-exec-summary[role="region"][aria-label="Executive KPI summary"]` > `span.tw-exec-kicker` (`Executive Headline · <step label>`) + `span.tw-exec-metrics` (top three KPIs as `label: value`). Type `--label` kicker and `--caption` metrics, matching `D85b`. No live region, so lever changes are not announced twice.
+- Values bind to the live twin state at the current step; the strings below are the headline labels and the reconciled default values (`D89a`).
+
+| ID | KPI 1 | KPI 2 | KPI 3 |
+|---|---|---|---|
+| 01 | Plan EBITDA `EUR 4.82M` | Signed actual `EUR 4.61M` | Gap `-EUR 206k` (`2026-11`) |
+| 02 | Enterprise FTE (live) | Monthly workforce cost `EUR 30.1M` | Privacy gate `< 5 masked` |
+| 03 | Unioned stop minutes (live) | Plant OEE `73.7%` vs target `85%` | Candidate signals (live) |
+| 04 | Lines reporting `5/6` | Top loss line `Line 06` | Silent feed `Line 03` (`10:00-11:00`) |
+| 05 | Forecast coverage (live) | At-risk voyages (live) | Negative slack corridors (live) |
+| 06 | Cocoa book `EUR 114,000` (3-book portfolio `EUR 218,500`) | Cocoa prior close `EUR 72,000`, 3-book prior `EUR 99,000` | Price + FX move (live) |
+| 07 | Drift alerts (live) `/ 3` | Mature label windows (live) | Retrain gate `Human gated` |
+| 08 | Ready at 60% SoC (live) | Unassigned bookings (live) | Silent vehicles (live, `EV-1xx`) |
+| 09 | Empty-room energy (live) | Rooms reporting (live) | Top waste room (live, floor-tied ID) |
+| 10 | Usable campus beds (live) | Blocked beds (live) | Reporting wards (live) |
+| 11 | Projection horizon (live) | Shortfall lines (live) | Day-2 QA dock (live) |
+| 12 | Net revenue (live) | Fulfilment + handling (live) | Contribution (live) |
+| 13 | Knowledge cut (live) | Offers to review (live) | Archives status `Unknown` |
+| 14 | Qualified part (live) | NW01 free stock (live) | Rejected lookalike (live) |
+| 15 | Counted output (live) | Missing units `28` | Kanban blocker `K-104` |
+| 16 | Feeder loading (live) | BESS reserve (live) | Overload ETA (live) |
+| 17 | QP release eligible (live) | Breaches (live) | Quarantined `Unknown` (live) |
+| 18 | Slices breaching SLA (live) | Backhaul utilisation (live) | Governance gate (live) |
+| 19 | Total ceded (live) | Reinstatement premium (live) | Net benefit (live) |
+| 20 | Slot T-417 (live) | Holdover DEP-522 (live) | Silent assets (live) |
+| 21 | Verified net margin (live) | Exportable units `STR-01..03` | `STR-04` RFID `Unknown` |
+| 22 | PAYG spillover (live) | `POD-DE01` Scope-2 `134.4 kgCO2/h` | `POD-DE02` spillover `141.2 kgCO2/h` |
+
+- `Unknown` stays the word `Unknown`, never `0`.
+
+### Unified Stage 3 rehearsal (`D89c`, `stage3Handling=retire_from_stage3`)
+
+- `Explore` no longer calls `mountStudio` in Stage 3. `src/studio.mjs` stays exported unchanged (`mountStudio`, `relationships`) for `d65`, `d74`, `d75`.
+- `src/app.mjs` builds the `content` div with class `rehearsal` when `entry.rehearsal` (`14`, `15`, `mountRehearsal` unchanged) and class `studio` otherwise (keeps the `main .studio, main .rehearsal` wait in `standalone-routing.browser.mjs` 158 and 260, and the `.studio` frame in `d55`). For non-rehearsal entries `content` hosts the domain rehearsal desk below.
+- Ontology: `app.mjs` calls `mountOntologyGraph(ogHost, { entry, facts, relGroups: relationships(entry.id, facts), connected })` directly when `entry.ontology`, and passes `ogSection` to `mountWorkflowWorkbench`; the `.og-section` lives only in `.wf-tech-drawer` (`d85` 399-402).
+- Domain rehearsal desk (`section.wf-rehearse-desk[data-wf-rehearse-desk]`): one card titled with the experience's own lever name, rendering the experience's real levers from one source: `dossier.streamRehearsal.options` where present, otherwise the twin's mode chips, stress bar range and companion controls re-exposed as proxies that dispatch to the Stage 1 control (no second engine). `01` shows the FX and recovery lever; `10` shows the silent census feed gate with Stage 1 wards and bed counts; `08`, `09` drop the duplicate studio.
+- Bidirectional sync: Stage 1 change updates the desk's `aria-pressed` and range value; desk change updates Stage 1, then calls `syncLiveBanners()`.
+- Live state banners `[data-wf-live-state="true"]` in Stages 1, 2 and 4 (Stage 1 banner sits directly under the rail focus bar). Text pattern: `Scenario: <lever label> · <delta text>` or `Baseline (no rehearsal active)`. `d85` 426-455 regex `/Rehearsed|Active|Scenario/` stays satisfied on `>= 2` banners.
+- Forbidden on any Stage 3: `scenario V1`, `Synthetic · scenario`, `Plan 40`, `EUR 23,650`.
+
+### Single-bar navigation and `Home` fold (`D89c`)
+
+- One text-labelled `Home` control per experience page: `#home-link` (`Back to Home`, or `Back to gallery` standalone; `standalone-routing.browser.mjs` 156-378 unchanged). `.brand` stays as the wordmark identity link (href asserted by the same test) and is not counted as a navigation control. `renderStepperRail` drops `.exp-step-home`.
+- Surface bar: the top nav (`#explore-link`, `#report-link`, `#detail-link`, `#board-link`, `#guide-link`) is the only surface bar on all five surfaces. Labels stay `Explore`, `Report`, `Detail`, `Board`, `Guide`; role names go in `title` (`Workbench`, `Trends`, `Audit table`, `Executive board`, `Operator guide`). Heroes keep `includeSurfaces: false` (`d61.1`). `Guide` drops its duplicate `.gd-surfaces` row; `Connections & MCP` moves into the `Architecture & Presenter Notes` drawer. Active surface uses `aria-current="page"`.
+- Stepper end state: `22` renders a real link `01 Start →` (`href` to `01` on the same surface); `01` keeps its previous control as `← 22`. `d76-track-c` 147-148 is evolved: assert no disabled span on `22` and a link whose text matches `/01 Start/`.
+- `Home` above-the-fold budget at `1366x768`: `#cards` top `<= 260 px`, `<= 12` interactive controls above `#cards`.
+  - Hero: one row, `h1` + search + `Guided tours` menu button; visual-mode chips move into the drawer.
+  - `details.home-filter-drawer` (class kept for `d61.8`) closed by default on every width; summary `Filter (n)` where `n` counts active facets plus mission lens; `n = 0` shows `Filter`. `#count` and `#clear` sit in the summary row.
+  - `.os-telemetry-bar` moves inside the drawer.
+  - Opening the drawer never moves focus; Escape closes it and returns focus to the summary.
+
+### Executive `Board` domain KPIs (`D89d`)
+
+- `mountBoard` KPI row: exactly four `.ip-board-kpi` cards in order `Plan or target`, `Actual or current`, `Primary variance or risk`, `Governance or readiness`, each with domain label, value, `--caption` sub-line, values from the reconciled `D89a` model per experience.
+- The PBIR template metadata (`3 pages · n visuals`, evidence-row counts) moves to `p.ip-board-export-note` in the footer beside the export action, type `--caption`, colour `--secondary`.
+- Preserved: `.ip-board`, `>= 2` panel `svg`, exactly 3 `[data-pbi-page]` tabs toggling `aria-pressed` (`d79` 104-122), `[data-board-slicer=report|detail|metric|period]`, `[data-open-pbi-report]` (`d80` 390-406), `0` `[style]`. Slicer updates now write the `Actual or current` and `Primary variance or risk` cards.
+
+### Plain practitioner copy (`D89d`)
+
+- `Home` cards: `.card-modalities` shows a domain cadence pill (for example `Monthly close`, `Hourly shift`, `Live replay`) plus up to two capability pills (`3D view`, `Rehearsal`, `Audit table`). No `DIRECT LAKE`, `EVENTSTREAM`, `FABRIC SQL`, `ONTOLOGY`, `3D TWIN` in caps.
+- Stage 2 kicker: plain chart category (`Variance bridge`, `Trend`, `Ranking`, `Flow`, `Matrix`, `Timeline`, `Distribution`), never `Analytical view · <ENUM>`.
+- Stage 4 banner: `Decision staging (rehearsal only - no live system writes)`, sentence case.
+- `.wf-tech-drawer` summary: `For IT & Data Architects (Lineage, SQL/DAX & AI Agent)`; hint removed.
+- `Guide`: `section.gd-quickstart` titled `Operator Quick-Start` (3 numbered steps, under 60 seconds) first, then `details.gd-arch-drawer` closed with summary `Architecture & Presenter Notes`.
+- Provenance footers: one `--caption` `--secondary` line, `Synthetic data · <period> · <source surface>`.
+- Jargon allowed only inside `.wf-tech-drawer`, `.gd-arch-drawer` and the Board export note: `PBIR`, `MCP`, `Ontology`, `Data Agent`, `CAD`, `Direct Lake`, `JSON-RPC`, `KQL`, `Spark`.
+
+### Focus order (Explore)
+
+Skip link, brand, `#home-link`, surface links, stage rail, Stage 1 exec headline (not focusable), Stage 1 live banner (not focusable), command deck, `Compare & camera` summary, viewport, companion column, side list, Stage 2, Stage 3 desk, Stage 4, tech drawer summary. DOM order equals visual order at every breakpoint; no positive `tabindex`.
+
+### Backward-compatibility invariants
+
+Kept green without edits: `d61.1`, `d61.2`, `d61.3`, `d61.8`, `d65`, `d74`, `d75`, `d79` 104-122 and 170-190, `d80` 390-406 and 477-494, `d85` 396-421, 426-465, 504 (now `22/22`), `standalone-routing.browser.mjs`. Evolved with a red test first: `d76-track-c` 147-148 (wrap link), `d85` 307-369 single-truth values extended to `D89a` figures, `visual-gate.mjs` primary selector list (`.tw-stage-viewport`, `.pl-stage`, `.cf-stage-card`, `.bt-stage`; the `.tw-stage-wrap`, `.pl-stage-wrap`, `.cf-stage-wrap` selectors match nothing today).
+
 ## D85 | v1.7.0 Practitioner Clarity, Co-Located Companion Desks, Technical Architecture Drawer, Live Cross-Stage Reactivity, and Plain Domain Copy
 
 Approved 2026-12-29 ([D85](DECISIONS.md)). Refines `D83` across `Home` and `01`..`22` in both light and dark themes with zero new CSS custom-property names and strict CSP purity (`0` inline `style` attributes and `0` `style.setProperty` calls).

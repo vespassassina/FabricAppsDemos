@@ -1,6 +1,8 @@
 // Wave D workflow dossiers for experiences 16, 17, 18, 19, 20 and 22.
 // Pure data, zero dependencies. All figures are synthetic and mirror the shipped twins
 // (twins-v11, twins-v12, twins-v15) and their domain math. A null cell means Unknown, never zero.
+// Experience 21 lives in workflow-dossiers-b.mjs; its v15 store labels are STR-01 Flagship-North, STR-02 Hub-Central,
+// STR-03 Store-West and STR-04 Store-Harbor (Unknown RFID audit older than 30 d), and every surface must use them.
 
 const ent = (id, aliases, label, status, badge, summary, unknown = false) => ({
   id, aliases, label, status, badge, summary, unknown, suppressed: false,
@@ -158,11 +160,11 @@ const pharma = {
       columns: SUPPORT_COLUMNS,
       rows: [
         ['CAL-P-20418', 'LOT-B201', 'NIST-traceable probe cert', '2026-06-11', 'Probe P-20418 calibrated at 0 °C and 8 °C, uncertainty ±0.1 °C. Valid until 2027-06-11.'],
-        ['MKT-B201-01', 'LOT-B201', 'MKT log (ICH Q1A)', '2026-12-10T14:00Z', 'MKT 5.4 °C over 36.25 h. Tarmac peak 11.2 °C contributes 0.2 °C to MKT.'],
+        ['MKT-B201-01', 'LOT-B201', 'MKT log (ICH Q1A)', '2026-12-10T14:00Z', 'MKT 4.9 °C over 36.25 h. Tarmac peak 11.2 °C contributes 0.2 °C to MKT.'],
         ['CAL-P-20433', 'LOT-B204', 'NIST-traceable probe cert', '2026-07-02', 'Probe P-20433 uncertainty ±0.1 °C. Valid. Readings at 1-hour interval.'],
         ['MKT-B204-01', 'LOT-B204', 'MKT log (ICH Q1A)', '2026-12-11T20:00Z', 'MKT 7.6 °C over 67 h, with 25.0 h above 8 °C. Stability study allows 24 h cumulative.'],
         ['CAL-P-20451', 'LOT-B206', 'NIST-traceable probe cert', '2026-05-20', 'Probe P-20451 valid. Readings at 30-minute interval; min −0.4 °C at sample 41.'],
-        ['DEV-B206-FZ', 'LOT-B206', 'Freeze deviation log', '2026-12-12T03:20Z', 'Two readings (−0.4 °C and 0.2 °C) below the 0.5 °C freeze floor, 1.0 h. Cryo-pack gel contact suspected.'],
+        ['DEV-B206-FZ', 'LOT-B206', 'Freeze deviation log', '2026-12-12T03:20Z', 'MKT 4.3 °C stays low, but two readings (−0.4 °C and 0.2 °C) fall below the 0.5 °C freeze floor, 1.0 h. Cryo-pack gel contact suspected.'],
         ['CAL-P-20460', 'LOT-B205', 'NIST-traceable probe cert', '2025-12-01', 'Probe P-20460 certificate expired 2026-12-01. Marked invalid in the custody chain.'],
         ['GAP-B205-ANR', 'LOT-B205', 'Custody gap record', '2026-12-12T09:00Z', 'ANR-Road logger offline 1.5 h at a border queue. 24 hourly readings of 5.1 °C are unverified.'],
         ['AWB-B204-FRA', 'FRA-Tarmac', 'Airway bill and handling log', '2026-12-09T22:00Z', 'Airline hold on apron for 14 h; no active cooling. Ground handler claim open.'],
@@ -507,6 +509,9 @@ const finops = {
         ['Pin DE-West spillover', 'POD-DE02', 'EUR per hour', 'EUR 1,764/h (420M tok/h × EUR 4.20 per 1M)', 'Spillover PAYG'],
         ['Shift SE-Central spillover', 'POD-SE01', 'EUR per hour', 'EUR 336/h (80M tok/h); saves EUR 1,428/h', 'Within limits'],
         ['Batch Scope-2 carbon', 'POD-SE01', 'kgCO2 vs Pin DE-West', '−89.1% on the hourly grid basis', 'Within limits'],
+        ['Scope-2 carbon, interactive', 'POD-DE01', 'kgCO2 per hour', 'POD-DE01 interactive PTU emits 134.4 kgCO2/h (264.0 kW × PUE 1.34 × 380 g)', 'KV-cache wall'],
+        ['Scope-2 carbon, batch spillover', 'POD-DE02', 'kgCO2 per hour', 'POD-DE02 batch spillover PAYG emits 141.2 kgCO2/h (277.3 kW × PUE 1.34 × 380 g)', 'Spillover PAYG'],
+        ['Scope-2 carbon, reporting estate', 'POD-SE04', 'kgCO2 per hour', 'Four-pod reporting estate totals 355.9 kgCO2/h; POD-SE04 is Unknown, never 0', 'Unknown'],
       ],
     },
     supporting: {

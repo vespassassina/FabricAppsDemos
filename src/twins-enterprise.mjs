@@ -807,10 +807,11 @@ export function mountMtmTwin(root, facts, options = {}) {
           stageVal: totalStage,
         },
         kpis: [
-          { label: `Prior close (${mode})`, value: fmt(sum('prior')), sub: `${facts.reduce((a, r) => a + r.OpeningTonnes, 0)} t open` },
+          { label: `3-book prior close (${mode})`, value: fmt(sum('prior')), sub: `${facts.reduce((a, r) => a + r.OpeningTonnes, 0)} t open across Cocoa, Sugar, Butter` },
           { label: 'Price + FX move', value: sfmt(sum('price') + sum('fx')), sub: `Price ${sfmt(sum('price'))} · FX ${sfmt(sum('fx'))}` },
           { label: 'Volume runoff', value: sfmt(sum('volume')), sub: `${facts.reduce((a, r) => a + r.ClosingTonnes, 0)} t remaining`, alert: sum('volume') < 0 },
-          { label: `Stage MTM (${mode})`, value: fmt(totalStage), sub: `Booked close ${fmt(sum('closing'))}` },
+          // The label stays "Stage MTM" (pinned by system-twins); the sub-label names the 3-book scope against single-book Cocoa · Mar.
+          { label: `Stage MTM (${mode})`, value: fmt(totalStage), sub: `3-book total · booked 3-book close ${fmt(sum('closing'))}` },
         ],
         nodes: books,
       };

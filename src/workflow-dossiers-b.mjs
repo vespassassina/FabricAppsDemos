@@ -131,27 +131,28 @@ const DOSSIER_01 = {
 
 // ---------------------------------------------------------------- 02
 // Every figure below is an aggregate of at least 5 people or a suppressed cell.
-// No standalone digit 1 to 4 appears in this block; FTE values match Stage 1.
+// Stage 1 reads the latest close, 2026-12 (3,020.3 FTE, 3,360 people, EUR 30.1M monthly cost).
+// The 2025-07 Department 01 contract-change cut stays as the audit benchmark (108.25 FTE against 110.75 FTE).
 const DOSSIER_02 = {
   id: '02',
   persona: 'Chief Human Resources Officer',
-  mission: 'Reconcile internal mobility and FTE movement per approved scope while every cohort under the privacy threshold stays suppressed.',
+  mission: 'Reconcile internal mobility and FTE movement per approved scope at the 2026-12 close while every cohort under the privacy threshold stays suppressed.',
   stageLabels: [
-    'A · Enterprise Scope',
-    'B · Mobility Matrix',
-    'C · Privacy Gate Check',
-    'D · Action Queue',
+    '1 · Enterprise Scope',
+    '2 · Mobility Matrix',
+    '3 · Privacy Gate Check',
+    '4 · Action Queue',
   ],
   defaultEntity: 'LD01',
   entities: [
-    ent('ENT', ['Enterprise', 'ENT-ALL'], 'Enterprise', 'ok', '2759.0 FTE',
-      'Enterprise closing FTE is 2759.0 (3070 people, ticks divided by 40) after 45.0 FTE inbound and 25.5 FTE exits.'),
-    ent('V1', ['Division-A', 'V-A'], 'Division A', 'ok', '495.5 FTE',
-      'Division A closes at 495.5 FTE, net growth of 7.5 FTE, with internal movement of 19.5 in and 12.0 out.'),
-    ent('LD01', ['Department-A', 'LD-A'], 'Department A', 'warn', '108.25 FTE',
-      'Department A moves from 110.75 opening FTE to 108.25 closing FTE (116 people) after net outbound mobility.'),
-    ent('LD02', ['Department-B', 'LD-B'], 'Department B', 'ok', '95.0 FTE',
-      'Department B closes at 95.0 FTE from 90.0 opening FTE after +14.0 FTE inbound transfers and −9.0 FTE exits.'),
+    ent('ENT', ['Enterprise', 'ENT-ALL'], 'Enterprise', 'ok', '3,020.3 FTE',
+      'Enterprise closes 2026-12 at 3,020.3 FTE (3,360 people, ticks divided by 40) from 3,011.8 FTE in 2026-11, with monthly workforce cost of EUR 30.1M.'),
+    ent('V1', ['Division-1', 'V-1'], 'Division 1', 'ok', '502.0 FTE',
+      'Division 1 closes 2026-12 at 502.0 FTE (559 people) from 505.3 FTE, with 6 people in and 6 out across its boundary.'),
+    ent('LD01', ['Department-01', 'LD-01'], 'Department 01', 'warn', '133.75 FTE',
+      'Department 01 holds 133.75 FTE (144 people) at 2026-12. The 2025-07 contract-change audit cut stays the benchmark: 110.75 opening FTE to 108.25 closing FTE (116 people).'),
+    ent('LD02', ['Department-02', 'LD-02'], 'Department 02', 'ok', '124.0 FTE',
+      'Department 02 holds 124.0 FTE (144 people) at 2026-12, flat on 2026-11 with no hires, exits or transfers.'),
     ent('SUB-VAULT', ['SUB', 'SUB-CELLS'], 'Specialist sub-team cells', 'suppressed', SUP,
       'Specialist sub-team cuts below the 5-employee threshold are withheld; no value, count or label is published.',
       { suppressed: true }),
@@ -161,23 +162,23 @@ const DOSSIER_02 = {
   ],
   chart: {
     archetype: 'matrix',
-    title: 'Department A trims to 108.25 FTE on internal transfers, while sub-team cells stay suppressed',
-    subtitle: 'FTE mobility reconciliation by approved scope, month end (FTE = contracted ticks divided by 40)',
+    title: 'Enterprise adds 8.5 FTE in 2026-12 while Division 1 eases 3.25 FTE and sub-team cells stay suppressed',
+    subtitle: 'FTE movement by approved scope, 2026-11 to 2026-12 close (FTE = contracted ticks divided by 40)',
     unit: 'FTE',
-    colLabels: ['Opening FTE', 'Internal In', 'Exits & Transfers', 'Closing FTE'],
+    colLabels: ['Opening FTE', 'FTE change', 'People change', 'Closing FTE'],
     rows: [
       { entityId: 'ENT', label: 'Enterprise', cells: [
-        { value: 2739.5, text: '2739.5', tone: 'ok' }, { value: 45, text: '+45.0', tone: 'ok' },
-        { value: 25.5, text: '−25.5', tone: 'warn' }, { value: 2759, text: '2759.0', tone: 'ok' }] },
-      { entityId: 'V1', label: 'Division A', cells: [
-        { value: 488, text: '488.0', tone: 'ok' }, { value: 19.5, text: '+19.5', tone: 'ok' },
-        { value: 12, text: '−12.0', tone: 'warn' }, { value: 495.5, text: '495.5', tone: 'ok' }] },
-      { entityId: 'LD01', label: 'Department A', cells: [
-        { value: 110.75, text: '110.75', tone: 'ok' }, { value: 9.5, text: '+9.5', tone: 'ok' },
-        { value: 12, text: '−12.0', tone: 'warn' }, { value: 108.25, text: '108.25', tone: 'warn' }] },
-      { entityId: 'LD02', label: 'Department B', cells: [
-        { value: 90, text: '90.0', tone: 'ok' }, { value: 14, text: '+14.0', tone: 'ok' },
-        { value: 9, text: '−9.0', tone: 'warn' }, { value: 95, text: '95.0', tone: 'ok' }] },
+        { value: 3011.75, text: '3011.75', tone: 'ok' }, { value: 8.5, text: '+8.50', tone: 'ok' },
+        { value: 10, text: '+10', tone: 'ok' }, { value: 3020.25, text: '3020.25', tone: 'ok' }] },
+      { entityId: 'V1', label: 'Division 1', cells: [
+        { value: 505.25, text: '505.25', tone: 'ok' }, { value: -3.25, text: '−3.25', tone: 'warn' },
+        { value: -3, text: '−3', tone: 'warn' }, { value: 502, text: '502.00', tone: 'ok' }] },
+      { entityId: 'LD01', label: 'Department 01', cells: [
+        { value: 133.75, text: '133.75', tone: 'ok' }, { value: 0, text: '0.00', tone: 'ok' },
+        { value: 0, text: '0', tone: 'ok' }, { value: 133.75, text: '133.75', tone: 'warn' }] },
+      { entityId: 'LD02', label: 'Department 02', cells: [
+        { value: 124, text: '124.00', tone: 'ok' }, { value: 0, text: '0.00', tone: 'ok' },
+        { value: 0, text: '0', tone: 'ok' }, { value: 124, text: '124.00', tone: 'ok' }] },
       { entityId: 'SUB-VAULT', label: 'Specialist sub-team cells', cells: [
         { value: null, text: SUP, tone: 'suppressed' }, { value: null, text: SUP, tone: 'suppressed' },
         { value: null, text: SUP, tone: 'suppressed' }, { value: null, text: SUP, tone: 'suppressed' }] },
@@ -188,30 +189,29 @@ const DOSSIER_02 = {
   },
   dossier: {
     ledger: {
-      caption: 'Workforce ledger per approved scope, FTE reconciled across two month ends; cohorts under 5 are suppressed',
+      caption: 'Workforce ledger per approved scope at the 2026-12 close, FTE reconciled to 2026-11; cohorts under 5 are suppressed',
       columns: LEDGER_COLS,
       rows: [
-        led('ENT', 'ok', ['Enterprise', '2026-10', 'Closing FTE', '2739.5', '2730.0 plan', '+9.5 FTE']),
-        led('ENT', 'ok', ['Enterprise', '2026-11', 'Closing FTE', '2759.0', '2750.0 plan', '+9.0 FTE']),
-        led('V1', 'ok', ['Division A', '2026-10', 'Closing FTE', '488.0', '480.0 plan', '+8.0 FTE']),
-        led('V1', 'ok', ['Division A', '2026-11', 'Closing FTE', '495.5', '490.0 plan', '+5.5 FTE']),
-        led('LD01', 'warn', ['Department A', '2026-11', 'Closing FTE (116 people)', '108.25', '110.75 opening', '−2.50 FTE']),
-        led('LD02', 'ok', ['Department B', '2026-10', 'Closing FTE', '90.0', '85.0 plan', '+5.0 FTE']),
-        led('LD02', 'ok', ['Department B', '2026-11', 'Closing FTE', '95.0', '90.0 plan', '+5.0 FTE']),
-        led('SUB-VAULT', 'suppressed', ['Specialist sub-team cells', '2026-11', 'Closing FTE', SUP, SUP, SUP]),
-        led('SUB-PEER', 'suppressed', ['Peer cut (complementary)', '2026-11', 'Closing FTE', SUP, SUP, SUP]),
+        led('ENT', 'ok', ['Enterprise', '2026-12', 'Closing FTE (3,360 people)', '3020.25', '3011.75 opening', '+8.50 FTE']),
+        led('ENT', 'ok', ['Enterprise', '2026-12', 'Monthly workforce cost', 'EUR 30.1M', 'EUR 29.1M in 2026-11', '+EUR 1.1M']),
+        led('V1', 'ok', ['Division 1', '2026-12', 'Closing FTE (559 people)', '502.00', '505.25 opening', '−3.25 FTE']),
+        led('LD01', 'warn', ['Department 01', '2025-07 audit cut', 'Closing FTE (116 people)', '108.25', '110.75 opening', '−2.50 FTE']),
+        led('LD01', 'ok', ['Department 01', '2026-12', 'Closing FTE (144 people)', '133.75', '133.75 opening', '0.00 FTE']),
+        led('LD02', 'ok', ['Department 02', '2026-12', 'Closing FTE (144 people)', '124.00', '124.00 opening', '0.00 FTE']),
+        led('SUB-VAULT', 'suppressed', ['Specialist sub-team cells', '2026-12', 'Closing FTE', SUP, SUP, SUP]),
+        led('SUB-PEER', 'suppressed', ['Peer cut (complementary)', '2026-12', 'Closing FTE', SUP, SUP, SUP]),
       ],
     },
     supporting: {
       caption: 'Anonymized requisition and transfer batches, each covering at least 5 FTE, with no individual records',
       columns: SUPPORT_COLS,
       rows: [
-        sup('ENT', 'HRQ-7710', 'Requisition batch', ['ENT', 'Requisition batch', '2026-12-28 08:30+01:00', 'Batch of 12 approved requisitions across all divisions, 12.0 FTE, EUR 82 k monthly cost.']),
-        sup('V1', 'HRQ-7714', 'Requisition batch', ['V1', 'Requisition batch', '2026-12-28 09:05+01:00', 'Batch of 8 requisitions in Division A, 8.0 FTE, EUR 56 k monthly cost.']),
-        sup('LD02', 'MOB-5521', 'Transfer batch', ['LD02', 'Transfer batch', '2026-12-28 09:40+01:00', 'Cohort of 14 internal transfers into Department B, excluded from exit rate.']),
-        sup('LD01', 'MOB-5530', 'Transfer batch', ['LD01', 'Transfer batch', '2026-12-28 10:15+01:00', 'Cohort of 12 outbound transfers from Department A (116 headcount), not external exits.']),
-        sup('LD01', 'EXT-3306', 'Exit batch', ['LD01', 'Exit batch', '2026-12-28 10:50+01:00', 'Aggregate of 6 external exits in Department A, voluntary share withheld for small groups.']),
-        sup('ENT', 'REC-9102', 'FTE reconciliation', ['ENT', 'FTE reconciliation', '2026-12-28 11:30+01:00', 'Closing ticks 110360 divided by 40 equals 2759.0 FTE, matches payroll within 0.0 FTE.']),
+        sup('ENT', 'HRQ-7710', 'Requisition batch', ['ENT', 'Requisition batch', '2026-12-28 08:30+01:00', 'Batch of 30 hires across all divisions in 2026-12 against 20 exits, net +10 people.']),
+        sup('V1', 'HRQ-7714', 'Requisition batch', ['V1', 'Requisition batch', '2026-12-28 09:05+01:00', 'Batch of 10 hires in Division 1 in 2026-12 against 13 exits, net −3 people.']),
+        sup('LD02', 'MOB-5521', 'Transfer batch', ['LD02', 'Transfer batch', '2026-12-28 09:40+01:00', 'Department 02 shows no transfers in 2026-12, so exit rate is unaffected.']),
+        sup('LD01', 'MOB-5530', 'Transfer batch', ['LD01', 'Transfer batch', '2026-12-28 10:15+01:00', 'Benchmark: the 2025-07 contract-change cut re-based Department 01 to 116 people, 108.25 FTE.']),
+        sup('LD01', 'EXT-3306', 'Exit batch', ['LD01', 'Exit batch', '2026-12-28 10:50+01:00', 'Aggregate exits in Department 01 are zero in 2026-12; voluntary share withheld for small groups.']),
+        sup('ENT', 'REC-9102', 'FTE reconciliation', ['ENT', 'FTE reconciliation', '2026-12-28 11:30+01:00', 'Closing ticks 120810 divided by 40 equals 3020.25 FTE, matches payroll within 0.0 FTE.']),
         sup('SUB-VAULT', 'GATE-SUB-01', 'Privacy gate log', ['SUB-VAULT', 'Privacy gate log', '2026-12-28 12:00+01:00', 'Sub-team cut returned no published row; below 5-employee threshold, value withheld.']),
         sup('SUB-PEER', 'GATE-SUB-02', 'Privacy gate log', ['SUB-PEER', 'Privacy gate log', '2026-12-28 12:00+01:00', 'Complementary cut locked automatically to block derivation by subtraction.']),
         sup('V1', 'AUD-4418', 'Access audit', ['V1', 'Access audit', '2026-12-28 13:45+01:00', 'Report export reviewed: aggregate scopes only, zero individual rows delivered.']),
@@ -221,11 +221,11 @@ const DOSSIER_02 = {
       caption: 'Prior workforce reviews and privacy audits used to calibrate mobility decisions',
       columns: HISTORY_COLS,
       rows: [
-        his('LD01', 'HRC-2026-09', 'Mobility Matrix', ['HRC-2026-09', 'LD01', '2026-09-30', 'Department A moved by 7.0 FTE, entirely internal transfers; reported as exits in error.', 'Separate internal transfers from exits before computing turnover.']),
+        his('LD01', 'HRC-2026-09', 'Mobility Matrix', ['HRC-2026-09', 'LD01', '2026-09-30', 'Department 01 moved by 7.0 FTE, entirely internal transfers; reported as exits in error.', 'Separate internal transfers from exits before computing turnover.']),
         his('ENT', 'HRC-2026-06', 'Enterprise Scope', ['HRC-2026-06', 'ENT', '2026-06-30', 'Enterprise FTE reconciled to payroll within 0.5 FTE after tick rounding fix.', 'Always compute FTE as ticks divided by 40, never headcount.']),
         his('SUB-VAULT', 'PRV-2026-05', 'Privacy Gate Check', ['PRV-2026-05', 'SUB-VAULT', '2026-05-18', 'A sub-team slice was exported by mistake; withdrawn within the hour, no onward use.', 'Keep suppression in the data layer, not only in the report.']),
         his('SUB-PEER', 'PRV-2025-11', 'Privacy Gate Check', ['PRV-2025-11', 'SUB-PEER', '2025-11-20', 'Subtraction of a total from a peer cut exposed a small cohort in a test report.', 'Lock complementary cuts whenever a primary cut is suppressed.']),
-        his('V1', 'HRC-2025-12', 'Mobility Matrix', ['HRC-2025-12', 'V1', '2025-12-31', 'Division A growth of 9.5 FTE was mobility-led, not hiring-led.', 'Read growth and mobility side by side before announcing hiring success.']),
+        his('V1', 'HRC-2025-12', 'Mobility Matrix', ['HRC-2025-12', 'V1', '2025-12-31', 'Division 1 growth of 9.5 FTE was mobility-led, not hiring-led.', 'Read growth and mobility side by side before announcing hiring success.']),
         his('LD02', 'HRC-2025-09', 'Action Queue', ['HRC-2025-09', 'LD02', '2025-09-30', 'Targeted retention action rejected because it implied a named small group.', 'Offer aggregate programmes only.']),
       ],
     },
@@ -234,11 +234,11 @@ const DOSSIER_02 = {
     guardrailNote: 'HR k-anonymity gate: only aggregates of at least 5 people are published, exported or targeted. Suppressed cells carry no value and complementary cuts stay locked.',
     owners: ['Head of People Analytics', 'HR Business Partner Lead', 'Data Protection Officer'],
     presets: [
-      pre('review-dept-a-mobility', 'Review Department A mobility plan at aggregate level', 'operational', false,
-        'Compare inbound 9.5 FTE and outbound 12.0 FTE with the Department B absorption plan; aggregate scopes only.', undefined,
+      pre('review-dept-a-mobility', 'Review Department 01 mobility plan at aggregate level', 'operational', false,
+        'Compare the 2025-07 contract-change benchmark (110.75 to 108.25 FTE) with the 2026-12 level of 133.75 FTE and the Department 02 plan; aggregate scopes only.', undefined,
         ['LD01', 'LD02', 'V1', 'ENT', 'SUB-VAULT', 'SUB-PEER']),
       pre('reconcile-fte-ticks', 'Reconcile FTE ticks to payroll for all published scopes', 'verification', true,
-        'Confirm closing ticks divided by 40 match payroll for Enterprise, Division A and both departments.', undefined,
+        'Confirm closing ticks divided by 40 match payroll for Enterprise, Division 1 and both departments at 2026-12.', undefined,
         ['ENT', 'V1', 'LD01', 'LD02', 'SUB-VAULT', 'SUB-PEER']),
       pre('export-subteam-cells', 'Export specialist sub-team cohorts for targeted retention', 'blocked_demo', false,
         'Refusal test: attempt to target suppressed cohorts and confirm the gate blocks the action.',
@@ -263,7 +263,7 @@ const DOSSIER_06 = {
   defaultEntity: 'Cocoa · Mar',
   entities: [
     ent('Cocoa · Mar', ['COC-MAR', 'Cocoa'], 'Cocoa · Mar book', 'alert', 'EUR 114,000 MTM',
-      'Cocoa March closes at EUR 114,000 MTM on 300 t at USD 1,400/t versus USD 1,000/t fixed, EUR/USD 0.95.'),
+      'Cocoa March is one book: it closes at EUR 114,000 MTM on 300 t at USD 1,400/t versus USD 1,000/t fixed, EUR/USD 0.95. All books together are the 3-book portfolio total.'),
     ent('Sugar · May', ['SUG-MAY', 'Sugar'], 'Sugar · May book', 'ok', 'EUR 28,500 MTM',
       'Sugar May carries EUR 28,500 MTM on 600 t at USD 750/t versus USD 700/t fixed.'),
     ent('Butter · Jul', ['BUT-JUL', 'Butter'], 'Butter · Jul book', 'warn', 'EUR 76,000 MTM',
@@ -307,7 +307,7 @@ const DOSSIER_06 = {
         led('Butter · Jul', 'warn', ['Butter · Jul', '2026-12', 'Closing MTM', 'EUR 76,000', 'EUR 72,000 at 0.90', '−4,000 EUR']),
         led('COVER-RATIO', 'warn', ['Cocoa · Mar', '2026-12', 'Physical cover ratio', '75%', '100% target', '−25 pts']),
         led('COVER-RATIO', 'ok', ['Sugar · May', '2026-12', 'Physical cover ratio', '75%', '100% target', '−25 pts']),
-        led('FX-FIXING', 'warn', ['All books', '2026-12', 'Total closing MTM', 'EUR 218,500', 'EUR 207,000 at 0.90', '−11,500 EUR']),
+        led('FX-FIXING', 'warn', ['All books (3-book portfolio)', '2026-12', 'Total closing MTM', 'EUR 218,500', 'EUR 207,000 at 0.90', '−11,500 EUR']),
         led('ICE-CURVE', 'ok', ['Cocoa · Mar', '2027-09 (M+9)', 'Forward mark', 'USD 1,660/t', 'USD 1,400/t spot', '+USD 260/t']),
       ],
     },

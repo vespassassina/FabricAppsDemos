@@ -6,20 +6,25 @@ const row = (name, value, detail, display = value, extra = {}) => ({ name, value
 const field = (name, options, initial = 0) => ({ name, options, initial });
 const view = (title, metrics, rows, chart = 'bars', more = {}) => ({ title, metrics, rows, chart, ...more });
 
-function ledger([unit, period]) {
+// 2026-11 group close in EUR k. Units sum to the producer walk: plan 4,820 (EUR 4.82M),
+// income and fees net -117, payroll and operating net -89, signed actual 4,614 (EUR 4.61M), gap -206.
+// The 50% recovery basis adds back half of the -115 Income step (+57) and is a scenario, never booked.
+function ledger([unit, basis]) {
   const books = [
-    ['Nordic', 100, 60, 110, 78], ['Central', 85, 44, 90, 45], ['West', 70, 52, 66, 54],
+    ['Nordic', 2000, -60, -40, 30], ['Central', 1700, -35, -30, 17], ['West', 1120, -22, -19, 10],
   ].filter((_, i) => !unit || unit === i + 1);
   const total = col => sum(books.map(b => b[col]));
-  const plan = total(1) - total(2);
-  const fees = total(3) - total(1) + period * books.length * 2;
-  const costs = total(2) - total(4);
-  const actual = plan + fees + costs;
-  return view('Contribution bridge · €k', [['Actual', actual], ['Gap', actual - plan], ['vs plan', pct(actual - plan, plan)]], [
-    row('Plan', plan, `Budget fees ${total(1)} less operating costs ${total(2)}.`),
-    row('Fees', fees, books.map(b => `${b[0]} · ${b[1]} → ${b[3] + period * 2}`).join(' / ')),
-    row('Operating costs', costs, books.map(b => `${b[0]} · ${b[2]} → ${b[4]}`).join(' / ')),
-    row('Actual', actual, `${plan} + (${fees}) + (${costs}) = ${actual} €k.`),
+  const plan = total(1);
+  const income = total(2) + basis * total(4);
+  const costs = total(3);
+  const actual = plan + income + costs;
+  const scope = unit ? books[0][0] : 'Group';
+  const headline = !unit && !basis ? ' · plan EUR 4.82M, signed actual EUR 4.61M, gap -EUR 206k' : basis ? ' · 50% recovery scenario, not booked' : '';
+  return view(`${scope} 2026-11 close · EUR k${headline}`, [['Actual', actual], ['Gap', actual - plan], ['vs plan', pct(actual - plan, plan)]], [
+    row('Plan', plan, `Approved plan EBITDA ${plan} EUR k.`),
+    row('Income, fees, rebates', income, books.map(b => `${b[0]} · ${b[2] + basis * b[4]}`).join(' / ')),
+    row('Payroll, operating, costs', costs, books.map(b => `${b[0]} · ${b[3]}`).join(' / ')),
+    row('Actual', actual, `${plan} + (${income}) + (${costs}) = ${actual} EUR k.`),
   ], 'bridge');
 }
 
@@ -46,7 +51,8 @@ function people([scope, month, measure], workforce, scopes, months) {
         : `${names[i]} · ${notes[i]}`, i === 0 || i === 5 ? n : signed(n))),
     };
   };
-  const rows = records.slice(Math.max(0, month - 11), month + 1).map(r => {
+  // Trailing seven closes (six months back plus the selected one); the latest close 2026-12 is the default.
+  const rows = records.slice(Math.max(0, month - 6), month + 1).map(r => {
     const amount = r[key];
     return row(r.month, typeof amount === 'number' ? amount : null,
       `Opening ${r.Open} · hires ${r.Hire} · exits ${r.Exit} · in ${r.In} · out ${r.Out} · closing ${r.Close}. Closing FTE ${fte(r.ClosingTicks)}. Base ${cost(r.Base)} · charges ${cost(r.Charges)} · overtime ${cost(r.Overtime)} · total ${cost(r.Cost)}.`,
@@ -161,6 +167,8 @@ function building([floor, time], facts) {
   return view('Room energy · 15 min', [['Vacant', `${vacant} kWh`], ['Share of known', pct(vacant,vacant+energy('Occupied'))], ['Unknown', `${energy('Unknown')} kWh`]], rows, 'floor');
 }
 
+// Campus wards: East, West, North, South hold 83 staffed beds with 6 blocked at 09:00.
+// North is Unknown at 09:00 (missing submission), never zero, so the campus total stays incomplete.
 function wards([hour, denominator], facts) {
   const rows = facts.filter(r => r.Hour===hour).map(({Ward:name,Occupied:used,Staffed:staffed,Blocked:blocked}) => {
     if (used === null) return row(name,null,'Submission missing. Select 08:00 for the last complete census.', 'Missing');
@@ -208,6 +216,8 @@ import { computeApparentMva, computeUsableBessMwh, evaluateLotEligibility, evalu
 import { evaluateTower, computeTurnCpm, AVIATION_T417_TASKS } from './v12-data.mjs';
 import { evaluateFinopsPlan, evaluateMarkdownPlan } from './v15-data.mjs';
 
+// Display names for retail stores (v15-data RETAIL_STORES); the raw store IDs stay the join keys.
+const STORE_LABELS = { 'STR-01': 'STR-01 Flagship-North', 'STR-02': 'STR-02 Hub-Central', 'STR-03': 'STR-03 Store-West', 'STR-04': 'STR-04 Store-Harbor' };
 function retailMarkdown([moveIdx, surgeIdx]) {
   const isReallocate = moveIdx === 0;
   const markdownPct = moveIdx === 1 ? 30 : 0;
@@ -216,7 +226,7 @@ function retailMarkdown([moveIdx, surgeIdx]) {
   const clearance30 = evaluateMarkdownPlan({ markdownPct: 30, reallocate: false, stressPct });
   const vsClearance30 = plan.displayedNetEur - clearance30.displayedNetEur;
   const rows = plan.stores.map(s => row(
-    s.storeId,
+    STORE_LABELS[s.storeId] ?? s.storeId,
     s.auditState === 'Unknown' ? null : s.usableExportable,
     s.auditState === 'Unknown'
       ? `${s.label} · RFID audit ${s.rfidAuditAgeDays} d (> 30 d limit). Withheld as Unknown; never exported.`
@@ -230,6 +240,9 @@ function retailMarkdown([moveIdx, surgeIdx]) {
   ], rows, 'bars');
 }
 
+// Scope-2 attribution at 380 gCO2/kWh, PUE 1.34 in DE-West: POD-DE01 (Interactive PTU, 264.0 kW) is 134.4 kgCO2/h;
+// POD-DE02 (Batch Spillover PAYG, 277.3 kW) is 141.2 kgCO2/h, the Pin DE-West batch baseline.
+// The four-pod reporting estate totals 355.9 kgCO2/h in the Pin DE-West baseline while POD-SE04 stays Unknown (silent PDU), never 0.
 function finopsQuota([policyIdx, stressIdx]) {
   const batchRouting = ['shift-se', 'pin-de', 'force-se'][policyIdx] ?? 'shift-se';
   const contextCeiling = ['32k', '64k', '16k'][stressIdx] ?? '32k';
@@ -349,11 +362,11 @@ export function scenario(id, facts = []) {
   const hours = name => from(name,'Hour',0,h => `${String(h).padStart(2,'0')}:00`);
   const bind = (fn,...fields) => [indices => fn(indices.map((i,j) => fields[j].values?.[i] ?? i),facts),...fields];
   switch(id) {
-    case '01': return bind(ledger, field('Unit',['All units','Nordic','Central','West'],1), field('Close',['May','June']));
+    case '01': return bind(ledger, field('Unit',['All units','Nordic','Central','West'],0), field('Basis',['Signed 2026-11','50% recovery scenario']));
     case '02': {
       const months = unique('month');
       const scopes = facts.filter(r => r.month===months[0]);
-      return bind(v => people(v,facts,scopes,months),field('Scope',scopes.map(r => r.label),scopes.findIndex(r => r.path === 'LD01')),field('Month',months,months.indexOf('2025-07')),field('Measure',['FTE','People','Cost']));
+      return bind(v => people(v,facts,scopes,months),field('Scope',scopes.map(r => r.label),scopes.findIndex(r => r.path === 'LD01')),field('Month',months,months.length - 1),field('Measure',['FTE','People','Cost']));
     }
     case '03': return bind(incidents,from('Line','Line'),field('Lookback',['15 minutes','5 minutes']));
     case '04': return bind(plant,hours('Replay · CET'),field('Rank by',['OEE','Rejects']));
