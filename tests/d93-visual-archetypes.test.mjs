@@ -60,7 +60,7 @@ test('D93.3: tokens.css adds only --serif and scoped geometry overrides', () => 
   const tokens = stripComments(read('tokens.css'));
   assert.match(tokens, /:root\s*\{[^}]*--serif:\s*Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;/);
   assert.ok(hasDecl(tokens, '[data-archetype="executive"]', /--card:\s*2px;[^}]*--ctl-radius:\s*2px;[^}]*--tight:\s*2px/));
-  assert.ok(hasDecl(tokens, '[data-archetype="commercial"]', /--card:\s*16px;[^}]*--ctl-radius:\s*var\(--pill\);[^}]*--tight:\s*8px/));
+  assert.ok(hasDecl(tokens, '[data-archetype="commercial"]', /--card:\s*2px;[^}]*--ctl-radius:\s*2px;[^}]*--tight:\s*2px/));
   assert.ok(hasDecl(tokens, '[data-archetype="institutional"]', /--card:\s*4px;[^}]*--ctl-radius:\s*4px;[^}]*--tight:\s*2px/));
   const declared = [...tokens.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map(m => m[1]);
   const archetypeBlocks = [...tokens.matchAll(/\[data-archetype[^{]*\{([^}]*)\}/g)].map(m => m[1]).join('');
@@ -96,36 +96,30 @@ test('D93.3: executive rules in gallery.css and industry.css', () => {
   assert.ok(hasDecl(g, `${ex} .tw-dash-table thead th`, /2px solid var\(--ink\)/));
 });
 
-test('D93.3: commercial rules', () => {
+test('D93.3: commercial rules (D98 folio accent)', () => {
   const g = read('gallery.css');
   const i = read('industry.css');
   const co = '[data-archetype="commercial"]';
-  assert.ok(hasDecl(g, `${co} .tw-kpi`, /border-radius:\s*12px/));
-  assert.ok(hasDecl(g, `${co} .tw-kpi`, /color-mix\(in srgb, var\(--action\) 5%, var\(--surface\)\)/));
-  assert.ok(hasDecl(i, `${co} .ip-board-kpi`, /border-radius:\s*12px/));
-  assert.ok(hasDecl(g, `${co} .tw-dash-tabs`, /border-radius:\s*var\(--pill\)/));
-  assert.ok(hasDecl(g, `${co} .wf-stage-tabs`, /border-radius:\s*var\(--pill\)/));
-  assert.ok(hasDecl(g, `${co} .tw-dash-tab[aria-selected="true"]`, /background:\s*var\(--surface\);[^}]*color:\s*var\(--action\)/));
+  assert.ok(hasDecl(g, `${co} .tw-dash-surface`, /border-block-start:\s*3px solid var\(--action\)/));
+  assert.ok(hasDecl(i, `${co} .ip-board-panel`, /border-block-start:\s*3px solid var\(--action\)/));
+  assert.ok(hasDecl(g, `${co} .tw-dash-tab[aria-selected="true"]`, /inset 0 -3px 0 var\(--action\)/));
+  assert.ok(hasDecl(i, `${co} [data-pbi-page][aria-pressed="true"]`, /inset 0 -3px 0 var\(--action\)/));
   assert.ok(hasDecl(g, `${co} .tw-dash-table`, /padding-block:\s*var\(--sm\)/));
-  assert.ok(hasDecl(g, 'article[data-archetype="commercial"] .primary', /border-radius:\s*var\(--pill\)/));
+  assert.ok(hasDecl(g, 'article[data-archetype="commercial"] .primary', /border-radius:\s*2px/));
 });
 
-test('D93.3: institutional rules', () => {
+test('D93.3: institutional rules (D98 dossier folio)', () => {
   const g = read('gallery.css');
   const i = read('industry.css');
   const ins = '[data-archetype="institutional"]';
-  assert.ok(hasDecl(g, `${ins} .tw-kpi`, /inset 4px 0 0 var\(--action\)/));
-  assert.ok(hasDecl(g, `${ins} .tw-kpi.is-alert`, /inset 4px 0 0 var\(--comparison\)/));
-  assert.ok(hasDecl(i, `${ins} .ip-board-kpi`, /inset 4px 0 0 var\(--action\)/));
   assert.ok(hasDecl(i, `${ins} .ip-finding`, /inset 4px 0 0 var\(--action\)/));
-  assert.ok(hasDecl(g, `${ins} .cover-compact`, /inset 4px 0 0 var\(--action\), var\(--shadow-sm\)/));
+  assert.ok(hasDecl(g, `${ins} .cover-compact`, /inset 4px 0 0 var\(--action\)/));
   assert.ok(hasDecl(g, 'article[data-archetype="institutional"] .card-body', /inset 4px 0 0 var\(--action\)/));
   assert.ok(hasDecl(g, `${ins} .exp-id-badge`, /font-family:\s*var\(--mono\)/));
   assert.ok(hasDecl(g, `${ins} .tw-dash-provenance`, /font-family:\s*var\(--mono\)/));
-  assert.ok(hasDecl(g, `${ins} .tw-dash-tab`, /border-radius:\s*4px 4px 0 0/));
   assert.ok(hasDecl(g, `${ins} .tw-dash-tabs`, /border-bottom:\s*2px solid var\(--border-strong\)/));
-  assert.ok(hasDecl(g, `${ins} .tw-dash-table`, /border-inline:\s*1px solid var\(--border-subtle\)/));
-  assert.ok(hasDecl(i, `${ins} .ip-scroll`, /border-inline:\s*1px solid var\(--border-subtle\)/));
+  assert.ok(hasDecl(g, '.tw-dash-table', /border-inline:\s*0/));
+  assert.ok(hasDecl(i, '.ip-scroll', /border-inline:\s*0/));
 });
 
 test('D93.3: no raw colours or undeclared tokens in D93 CSS, no hover underline on controls', () => {
@@ -161,22 +155,18 @@ test('D93.5: executive serif reaches cover and panel headings, chrome is 2px rec
     /border-color:\s*var\(--border-strong\);\s*background:\s*var\(--surface\);\s*color:\s*var\(--ink\)/));
 });
 
-test('D93.5: institutional chrome is 4px and Report tabs are folder-index tabs', () => {
+test('D93.5: institutional chrome is 4px and Report tabs use D98 underline folio tabs', () => {
   const g = read('gallery.css');
   const i = read('industry.css');
   const ins = 'main[data-archetype="institutional"]';
   assert.ok(hasDecl(g, `${ins} ${CHROME}`, /border-radius:\s*4px/));
   assert.ok(hasDecl(i, `${ins} .ip-pbi-tabs`, /border-bottom:\s*2px solid var\(--border-strong\)/));
-  assert.ok(hasDecl(i, `${ins} [data-pbi-page]`, /border-radius:\s*4px 4px 0 0;[^}]*border-bottom:\s*none;[^}]*background:\s*var\(--canvas\)/));
-  assert.ok(hasDecl(i, `${ins} [data-pbi-page][aria-pressed="true"]`,
-    /background:\s*var\(--surface\);[^}]*color:\s*var\(--ink\);[^}]*border-color:\s*var\(--border-strong\);[^}]*inset 0 3px 0 var\(--action\)/));
+  assert.ok(hasDecl(i, `${ins} [data-pbi-page][aria-pressed="true"]`, /inset 0 -3px 0 var\(--action\)/));
 });
 
-test('D93.5: commercial dash tabs shrink-wrap but workflow stage tabs span the rail', () => {
+test('D93.5: commercial dash tabs and workflow stage tabs use D98 flush underline rules', () => {
   const g = read('gallery.css');
   const co = 'main[data-archetype="commercial"]';
-  const dash = bodies(g, `${co} .tw-dash-tabs`);
-  assert.ok(dash.some(b => /inline-size:\s*fit-content/.test(b) && /border-radius:\s*var\(--pill\)/.test(b)));
   const stageRules = stripComments(g).matchAll(/([^{}]+)\{([^{}]*)\}/g);
   for (const m of stageRules) {
     if (m[1].includes(`${co} .wf-stage-tabs`)) {
@@ -184,8 +174,7 @@ test('D93.5: commercial dash tabs shrink-wrap but workflow stage tabs span the r
       assert.doesNotMatch(m[1], /\.tw-dash-tabs/, 'stage tabs rule must not share a selector with dash tabs');
     }
   }
-  assert.ok(hasDecl(g, `${co} .wf-stage-tabs`, /border-radius:\s*16px/));
-  assert.ok(hasDecl(g, `${co} .wf-stage-tabs`, /border-radius:\s*var\(--pill\)/));
+  assert.ok(hasDecl(g, `${co} .tw-dash-tab[aria-selected="true"]`, /inset 0 -3px 0 var\(--action\)/));
 });
 
 test('D93.5: hard invariants in the D93 sections (no !important, no em dashes)', () => {

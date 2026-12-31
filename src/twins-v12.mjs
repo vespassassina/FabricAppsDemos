@@ -74,9 +74,9 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '19',
     surfaceMode: 'dashboard',
-    dashKicker: 'REINSURANCE TREATY · CAT XL LAYER STACK & HOURS CLAUSE BOARD',
+    dashKicker: 'EXHIBIT 1 · CAT XL TREATY LAYER STACK',
     dashProvenance: ({ state }) => `CAT-XL-2026 · ${state.stepLabel} · Zero Writeback`,
-    cadTitle: 'CAT XL TREATY LAYER STACK, HOURS CLAUSE & UNKNOWN SURGE GATE',
+    cadTitle: 'CAT XL treaty layer stack, hours clause & unknown surge gate',
     cadSubtitle: 'Hours Clause · Inuring Quota Share · Aggregate & Reinstatement · Unknown Surge Veil',
     taxonomyLabel: 'Treaty & Peril Ontology',
     sliderLabel: 'Treaty year 2026 (single event window)',
@@ -262,7 +262,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
           summary: `Under the ${clauseH} h hours clause (${t.occurrences.length} occurrence${t.occurrences.length === 1 ? '' : 's'}), total ceded recovery is ${t.totalCededEurM.toFixed(2)} EUR m less ${t.reinstatementPremEurM.toFixed(2)} EUR m reinstatement premium (${t.netBenefitEurM.toFixed(2)} EUR m net benefit).`,
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: `CAT-XL-2026 TREATY TOWER EROSION & ATTACHMENT STACK (${clauseH}H CLAUSE)`,
+            title: `CAT-XL-2026 treaty tower erosion & attachment stack (${clauseH}h clause)`,
             subtitle: 'Ordered top-down L4 → L1 → Retention; hatched bars denote Unknown unmodelled surge exposure',
             items: stackBars,
             selectedId,
@@ -287,7 +287,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
           summary: 'Switching between the 168 h and 72 h hours clause tests whether multi-wave windstorm losses aggregate into one retention or split across two.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: `NET SUBJECT LOSS BY OCCURRENCE WINDOW (${clauseH}H CLAUSE)`,
+            title: `Net subject loss by occurrence window (${clauseH}h clause)`,
             subtitle: 'Net of QS-30 inuring quota share · each occurrence faces a fresh 50 EUR m retention',
             items: occCols,
             selectedId,
@@ -311,7 +311,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
           summary: 'CRESTA zone bordereau completeness and unmodelled storm-surge sign-off gate.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'CRESTA ZONE EXPOSURE & GEOCODE VERIFICATION (EUR M)',
+            title: 'CRESTA zone exposure & geocode verification (EUR m)',
             subtitle: 'Hatched zones carry unverified geocodes or unmodelled coastal storm surge',
             items: zoneBars,
             selectedId,

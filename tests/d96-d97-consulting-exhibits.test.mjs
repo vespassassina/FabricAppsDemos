@@ -30,7 +30,7 @@ function rowsFor(id) {
   return entry.rows.map(r => Object.fromEntries(entry.fields.map((f, i) => [f.name, r[i]])));
 }
 
-test('D96: dead .surface-switch, #cards.is-matrix, and .arch-matrix CSS rules are removed, README is clean, and sw.mjs is v1.11.0', () => {
+test('D96: dead .surface-switch, #cards.is-matrix, and .arch-matrix CSS rules are removed, README is clean, and sw.mjs is v1.11.0+', () => {
   const galleryCss = stripComments(read('src/gallery.css'));
   assert.doesNotMatch(galleryCss, /\.surface-switch\b/, 'gallery.css must remove dead .surface-switch selectors');
   assert.doesNotMatch(galleryCss, /#cards\.is-matrix\b/, 'gallery.css must remove dead #cards.is-matrix selector');
@@ -40,7 +40,7 @@ test('D96: dead .surface-switch, #cards.is-matrix, and .arch-matrix CSS rules ar
   assert.doesNotMatch(readme, /Home Architecture Matrix/i, 'README.md must remove stale Home Architecture Matrix copy');
 
   const sw = read('src/sw.mjs');
-  assert.match(sw, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.11\.0'/, 'sw.mjs CACHE_NAME must bump to v1.11.0');
+  assert.match(sw, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.(?:1[1-9]|[2-9]\d)\.\d+'/, 'sw.mjs CACHE_NAME must be v1.11.0 or newer');
 });
 
 test('D97.1: waterfall() applies McKinsey // broken-axis zoom when minTotal > 0 and floatSpan < 0.45 * maxTotal, and omits break otherwise', () => {

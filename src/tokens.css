@@ -80,7 +80,7 @@
 [data-theme="dark"] [data-id="22"] { --canvas: #091918; --surface: #112826; --ink: #E8FBF7; --action: #5DF0CE; --comparison: #95BEFF; }
 /* D93: archetype geometry. Technical experiences keep the root values. */
 [data-archetype="executive"] { --card: 2px; --ctl-radius: 2px; --tight: 2px; }
-[data-archetype="commercial"] { --card: 16px; --ctl-radius: var(--pill); --tight: 8px; }
+[data-archetype="commercial"] { --card: 2px; --ctl-radius: 2px; --tight: 2px; }
 [data-archetype="institutional"] { --card: 4px; --ctl-radius: 4px; --tight: 2px; }
 :root.reduced { --quick: 0ms; }
 @media (prefers-reduced-motion: reduce) {

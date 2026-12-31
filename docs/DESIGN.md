@@ -1,5 +1,97 @@
 # Home and shared interaction design
 
+## D98 | v1.12.0 End-to-End McKinsey / BCG Executive Folio Across All 9 Business Experiences
+
+Approved 2026-12-30 ([D98](DECISIONS.md), `scope=all_9_business`, `delegation=approve_opus_and_sonnet`, `releaseAndDeploy=push_and_deploy_all`, `f64Action=keep_active`, branch `feat/d98-v1-12-0-mckinsey-executive-reports`, target `v1.12.0`). Owner feedback after `v1.11.0`: "much better, do the mckinsey treatment to all exevutive reports", with a dark-mode screenshot of `#/executive/explore` at `scrollY=720` that still reads as a web app. `D98` carries the `D97` exhibit register end-to-end through `Explore` Stages 1-4, Companion Schedules, the Scope Index, Connected `01` (`briefing.mjs`), `Board`, `Report`, `Detail` and `Guide` headers on the 9 business experiences. Readers: `coder`, `tester`, `reviewer` and `qa`.
+
+### Scope
+
+| Archetype | IDs | Folio accent |
+|---|---|---|
+| `executive` | `01`, `02`, `06`, `19` | Classic Boardroom Ink Folio |
+| `commercial` | `12`, `21` | Merchandising Economics Folio |
+| `institutional` | `10`, `11`, `13` | Public & Clinical Dossier Folio |
+| `technical` | `03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22` | Out of scope, unchanged (includes dashboards `07`, `15` and all `11` 3D twins) |
+
+- JS: export `BUSINESS_FOLIO_IDS` from `src/catalogue.mjs`, derived from `ARCHETYPE_BY_ID` as every ID whose archetype is not `technical` (frozen, exactly the 9 IDs above, never a hand-typed second list). Business-only behaviour checks `BUSINESS_FOLIO_IDS.includes(id)` or `archetypeFor(id) !== 'technical'`.
+- CSS: scope with `main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"])` (shared folio grammar) or a single archetype selector (accents). Never write `data-archetype="technical"` in any CSS file.
+
+### Diagnosed defects
+
+| # | Defect | Fix section |
+|---|---|---|
+| 1 | Five stacked chrome boxes (`.cover-compact`, `.wf-rail`, `.tw-command-deck`, `.tw-exec-summary`, `2x2` `.tw-kpis`) push Exhibit 1 to `y = 830px` at `1440x900` and `1366x768` | `D98.1` |
+| 2 | ALL-CAPS `.tw-dash-title` and SVG titles, dashed `.tw-dash-period` / `.tw-dash-provenance` pills, tinted `.tw-dash-takeaway` alert, cyan or peach total pillars (`tone` on `isTotal` in `01, 06, 12, 21`), `rx="3"` / `rx="4"` bars, monospace `.tw-dash-pill` badges | `D98.2` |
+| 3 | Companion, Scope Index (6 large stacked `[data-node-row]` cards), Stages 2-4 and Connected `01` keep SaaS card chrome | `D98.3` |
+| 4 | `D93` `commercial` (16px bento, capsule tabs, tinted 12px KPI boxes) and `institutional` (folder-index tabs, vertical spreadsheet borders) read as SaaS, not folio | `D98.4` |
+
+### D98.1 Folio masthead and above-the-fold hierarchy (`src/twin-stage.mjs`, `src/workflow-workbench.mjs`, `src/gallery.css`)
+
+Stage 1 order on the 9 business experiences, top to bottom (DOM order, so reading and focus order match the visual order; no CSS `order` reshuffle):
+
+1. **Masthead** `.cover-compact`: one compact folio line (kicker, serif `h1`, ID reference) with no tall padding.
+2. **Folio tab bar** `.wf-rail`: flush editorial tabs on a single `1px` base hairline; active stage carries the archetype underline (`D98.4`). No segmented container, no fill, no shadow. Every tab keeps `min-height: var(--target)`.
+3. **Dateline** `[data-tw-exec-summary="true"]`: stays visible (`visual-gate.mjs` Pass 10 `Boolean(exec && isVis(exec))`) as a single-line running head (`var(--caption)`, transparent background, bottom `1px solid var(--border-subtle)`). Long text truncates with `text-overflow: ellipsis` and keeps the full string in `title`; never hidden.
+4. **KPI strip** `.tw-kpis`: unboxed hairline columns, `4` across in one row at `>= 900px`, `2x2` from `600px` to `899px`, `1` column below `600px`. Values in `var(--serif)` with `tabular-nums`; columns separated by `border-inline-start: 1px solid var(--border-subtle)` (first has none); no card background tint, radius or shadow. `.is-alert` keeps `border-block-start: 3px solid var(--comparison)` and its text label.
+5. **Exhibit parameter bar** `.tw-command-deck`: slider, mode buttons and `details[data-tw-compare-camera="true"]` (`Compare scenarios`) in one wrapping inline row of compact hairline controls (`min-height: var(--target)`), no box background, no `120px` two-row height.
+6. **Exhibit spread** `.tw-stage-split` with Exhibit 1 (`.tw-dash-surface`) and Exhibit 2 (`D98.3`).
+
+Fold budget: the top edge of `.tw-dash-surface` sits at `y <= 360px` (document coordinates, `scrollY = 0`) at `1440x900` and `1366x768` on all 9 business experiences, light and dark. If a route cannot meet it without hiding a required control, the implementer reports the measured value to the developer; no control is hidden or removed to pass.
+
+### D98.2 Exhibit 1 surface, action titles, bridge anchors and booktabs tables
+
+- **Kicker and title:** `.tw-dash-kicker` reads `EXHIBIT 1 · <DOMAIN KICKER>` (uppercase tracked caption). `.tw-dash-title` and `.tw-dash-svg-title` are sentence case in `var(--serif)` (`Group consolidation & variance bridge · 2026-11`). Remove `text-transform: uppercase` from these titles in the business scope; where the source string itself is authored in capitals for the 9 IDs, rewrite the string in sentence case (acronyms such as `MTM`, `KPI`, `EBITDA` stay upper). Technical title strings are not edited.
+- **Metadata:** `.tw-dash-period` and `.tw-dash-provenance` render as inline folio metadata: `border: 0`, transparent background, separated by a `1px solid var(--border-subtle)` inline divider or `·`. No dashed or boxed pills. `institutional` keeps `var(--mono)` on `.tw-dash-provenance` (`D98.4`).
+- **Action title:** `.tw-dash-takeaway` is a McKinsey action title: lead sentence in `var(--serif)`, transparent background, no `inset 2px 0 0 var(--action)` bar, bottom `1px solid var(--border-subtle)` hairline. Keeps any existing `role` and text.
+- **Bridge anchors (`renderDashBridgeSvg`):** a pillar with `isTotal: true` always gets tone `neutral` (deep ink in light, neutral slate in dark), ignoring any `c.tone`. Remove `tone: 'action' | 'warn'` from `isTotal` steps in the `01`, `06`, `12` and `21` scenario data. `--action` and `--comparison` stay reserved for intermediate favourable and adverse steps. The coder confirms with a test that `07` and `15` have no `isTotal` pillar whose rendering changes; if one does, report before merging.
+- **Corners:** `renderDashBarsSvg`, `renderDashColumnsSvg` (`src/twin-stage.mjs`) and Stage 2 `bars` (`src/workflow-workbench.mjs`) emit `rx="1"`. This closes an unimplemented `D97.5` rule already approved for all 2D charts.
+- **Status text:** `.tw-dash-pill` in the business scope is typographic status text: `var(--sans)`, `border: 0`, transparent fill, semantic ink weight plus a small leading indicator glyph or `2px` inline rule in the semantic token. The word (`Adverse`, `Favourable`, `Locked (< 5)`, `Excluded (>30d)`) always remains, so colour is never the only signal.
+- **Surface:** `.tw-dash-surface` has a top `3px` folio rule (accent per `D98.4`), no outer box border, `var(--shadow-xs)` or none. `.tw-dash-table` keeps the `D97.3` booktabs table (`border-top: 2px solid var(--ink)`, row hairlines, `border-inline: 0`, `nowrap` headers and numbers).
+
+### D98.3 Supporting schedule, Scope Index, Stages 2-4 and Connected `01`
+
+- **Two-column spread:** `.tw-stage-split[data-tw-split="companion"]` keeps Exhibit 1 and `[data-tw-companion="true"]` side by side at `>= 1280px` (`visual-gate.mjs` Pass 10 `cr.left >= sr.right - 4`), columns `minmax(0, 1.55fr) minmax(0, 1fr)` (or `minmax(0, 1fr) var(--sheet)`). The right column is `Exhibit 2 · Supporting schedule` (or `Exhibit 2 · Rehearsal`): `.tw-companion`, `.tw-desk-card` and `.tw-companion-card` get the top `3px` folio rule, serif heading, hairline toolbar and a booktabs `.tw-desk-ledger`. Below `1280px` the spread stacks, Exhibit 1 first.
+- **Scope Index:** `.tw-side` becomes two parts side by side at `>= 1100px`, stacked below: (a) `Scope index` (taxonomy label as a tracked caption, `.tw-node-list` as a compact `2` to `3` column grid of hairline index rows: label left, figure right, no card fill or shadow); (b) `Selected line item` (`.tw-inspector` as a hairline `<dl>` appendix note with a `Source:` line). Every `[data-node-row]` stays a visible `button` with a `>= 44x44 px` hit area, `aria-pressed` selection and a visible `:focus-visible` ring (`tests/d92-ui-dashboards.test.mjs`, `visual-gate.mjs` Pass 7 and 8). Selection is shown by an accent inline-start rule plus weight, not fill alone.
+- **Stages 2-4** (`src/workflow-workbench.mjs`, `src/gallery.css`): `Analyze`, `Rehearse` and `Decide` cards (`.wf-card`) carry kickers `EXHIBIT 2`, `EXHIBIT 3` and `EXHIBIT 4`, a top `3px` folio rule, `var(--serif)` `h3`, booktabs `.wf-table`, an editorial `.wf-entity-strip` (inline hairline index, no chips with fill) and `.wf-decide-form` as a quiet ruled form (labels above, hairline inputs, ink primary). Stage 2 waterfalls draw `is-start` and `is-total` bars as neutral ink anchors.
+- **Connected `01`** (`mountBriefing`, `src/briefing.mjs`, `.fb*` in `src/gallery.css`): serif headline figures with `tabular-nums`, hairline month and unit slicers, booktabs variance rows and `.variance-pill` as typographic status text (as `.tw-dash-pill`). Preserve every hook: `#fb-month`, `.fb-refresh`, `[data-export-briefing="01"]`, `.fb-status`, `.fb-body`, `.fb-pick[data-kind]`, `.variance-pill`. Style changes only; no change to data, fetch or export logic.
+- **Board, Report, Detail and Guide headers:** `.ip-board-panel`, `.industry` and Guide `.cover` take the same folio rule, serif display heading and flush underline tabs per `D98.4`. All `D97.3` and `D97.4` DOM and content rules stay.
+
+### D98.4 One folio grammar, three accents (narrowly supersedes parts of `D93`)
+
+Shared by all 9 business experiences:
+
+- `var(--serif)` on `h1`, `h2`, `.tw-dash-title`, `.tw-dash-svg-title`, `.tw-kpi-val`, `.ip-board-kpi-val`, `.ip-board-panel h2`, `.tw-companion h3`, `.tw-desk-title`, `.wf-card h3` and Home `article h3`.
+- Top `3px` folio rule on `.tw-dash-surface`, `.tw-desk-card`, `.tw-companion-card`, `.ip-board-panel` and `.wf-card`.
+- Unboxed hairline KPI columns (`.tw-kpis`, `.ip-board-kpis`), flush underline tabs (`.tw-dash-tab`, `[data-pbi-page]`, `.wf-stage-tabs`, `.wf-rail`), open booktabs tables with `border-inline: 0`.
+
+| Accent | `executive` (`01, 02, 06, 19`) | `commercial` (`12, 21`) | `institutional` (`10, 11, 13`) |
+|---|---|---|---|
+| Geometry tokens | `--card: 2px; --ctl-radius: 2px; --tight: 2px` (unchanged) | `--card: 2px; --ctl-radius: 2px; --tight: 2px` (was `16px / var(--pill) / 8px`) | `--card: 4px; --ctl-radius: 4px; --tight: 2px` (unchanged; keeps the dossier's slightly softer corner) |
+| Folio top rule | `3px solid var(--ink)` | `3px solid var(--action)` | `3px solid var(--ink)` |
+| Active tab | `inset 0 -3px 0 var(--ink)` | `inset 0 -3px 0 var(--action)` | `inset 0 -3px 0 var(--action)` |
+| Primary CTA | solid `--ink` on `--surface` | solid `--ink`, `2px` corners (was capsule) | solid `--ink`, `4px` corners |
+| Signature | Ink ledger, ink underline | Action-coloured exhibit rules, airier ledger (`padding-block: var(--sm)` kept) | `inset 4px 0 0 var(--action)` dossier spine on `.cover-compact`, `.ip-finding`, Home `article .card-body`; `var(--mono)` on `.exp-id-badge` and `.tw-dash-provenance`; `2px solid var(--border-strong)` tab-track base rule |
+
+Superseded `D93` rules (business scope only):
+
+- `commercial`: `16px` card radius, `var(--pill)` control radius and capsule buttons (Home `Open` included), `8px` tight radius, `12px` tinted KPI boxes (`color-mix(... 5% ...)`), recessed pill-track `.tw-dash-tabs` and `.wf-stage-tabs` (`border-radius: var(--pill)` and `16px`), `--surface` filled active capsule. Replaced by the shared grammar and commercial accent.
+- `institutional`: folder-index tabs (`border-radius: 4px 4px 0 0`, `inset 0 3px 0 var(--action)`, canvas-filled inactive `[data-pbi-page]`), vertical cell borders (`border-inline: 1px solid var(--border-subtle)` on `.tw-dash-table` and `.ip-scroll`, also kept by `D97.3`), and the spine on `.tw-kpi` and `.ip-board-kpi` (KPIs become hairline columns; `.is-alert` uses the `3px` comparison top rule).
+- Everything else in `D93` stays, including the archetype map, `--serif`, executive rules, institutional spine on `.cover-compact`, `.ip-finding` and Home `.card-body`, mono references, the `2px` / `4px` chrome radius on `CHROME`, and the technical exclusion.
+
+### Hard invariants
+
+- Zero new `--*` custom properties; archetype blocks reassign only `--card`, `--ctl-radius` and `--tight`. Zero raw `#hex`, `rgb()`, `rgba()`, `hsl()`, `hsla()` outside `src/tokens.css`; zero inline `style`, `style.setProperty` and `!important`; zero em dashes in code, copy and docs.
+- Zero CSS targeting `data-archetype="technical"`. Technical routes (`03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22`) render identically to `v1.11.0` except the `rx="1"` corner already approved by `D97.5`.
+- All `D97` invariants hold: `.ip-ask.nextElementSibling === .ip-depth`, `.ip-ask` -> `.ip-depth` -> `.ip-ctls` -> `.ip-out`, `.ip-board-kpi-val <= 28` characters, `.ip-board-export-note`, Board KPI copy restrictions, `//` broken-axis rules.
+- Every control `>= 44x44 px` with a visible focus ring; Stage 1 primary visible controls `<= 32` (`D89b`); companion side by side at `>= 1280px`; SVG text `>= 10.6px` desktop and `>= 9.5px` mobile; WCAG AA `>= 4.5:1` in both themes on all `451` `visual-gate.mjs` routes, including status text, `.tw-dash-period` metadata and `--action` underlines on `--surface`. If an accent fails contrast, the implementer reports it; no colour substitution.
+- `src/sw.mjs` fallback `CACHE_NAME = 'fabric-demos-static-v1.12.0'`.
+
+### Acceptance checks
+
+- `powershell.exe -NoProfile -File .\scripts\check.ps1` green, with `tests/d93-visual-archetypes.test.mjs` updated only for the superseded assertions listed in [D98](DECISIONS.md) and a new `tests/d98-business-folio.test.mjs`: `BUSINESS_FOLIO_IDS` equals the 9 IDs; Stage 1 DOM order per `D98.1` for the 9 IDs and unchanged for `07` and `15`; no ALL-CAPS dashboard title (`>= 4` letters, excluding listed acronyms) on the 9 IDs; `isTotal` bridge pillars render `is-neutral`; `rx="1"` in the three renderers; Connected `01` hooks present; shared folio selectors present; no `technical` selector; `CACHE_NAME` value.
+- `visual-gate.mjs` over all `451` routes, plus a fold measurement of `.tw-dash-surface` top `<= 360px` at `1440x900` and `1366x768` on the 9 IDs.
+- `qa` screenshots of `01`, `12` and `10` (`explore`, `board`, `report`) and `07` (technical control) at `1366x768` light and `1920x1080` dark; the three accents stay distinguishable in greyscale and the four `D93` registers remain distinct.
+
 ## D96 & D97 | v1.11.0 Classic McKinsey / BCG Editorial Exhibits & Gallery Hygiene
 
 Approved 2026-12-30 (owner scope: `exhibitStyle=mckinsey_editorial_folio`, `surfaceScope=all_report_and_2d_charts`, `releaseAndDeploy=push_and_deploy_all`, `f64Action=keep_active`, branch `feat/d96-v1-11-0-consulting-reports`, target `v1.11.0`). `D97` restyles every `Report`, `Detail` and `Board` surface across all `22` experiences plus the 2D `Explore` dashboard and analytical charts as Classic McKinsey / BCG editorial exhibits. `D96` removes dead Home CSS and stale `README.md` copy left after `D95`. The `11` 3D spatial twins (`SPATIAL_3D_IDS`) are out of scope and stay unchanged. Readers: `coder`, `tester`, `reviewer` and `qa`.

@@ -1,6 +1,14 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.11.0 (`D96` & `D97` · Classic McKinsey / BCG Consulting Exhibits & Gallery Hygiene)
+## Current status | 2026-12-30 · v1.12.0 (`D98` · End-to-End McKinsey / BCG Business Folio)
+
+`D98` extends the McKinsey / BCG consulting folio across all `9` non-technical business experiences (`executive`: `01, 02, 06, 19`; `commercial`: `12, 21`; `institutional`: `10, 11, 13`) across `Explore` Stages `1`-`4`, `Report`, `Detail`, `Board`, `Guide`, and Connected `01` `mountBriefing`, while keeping all `13` `technical` experiences (`03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22`) unchanged:
+
+| Wave | Focus | Target in `v1.12.0` |
+|---|---|---|
+| `D98` End-to-end business folio (`01, 02, 06, 10, 11, 12, 13, 19, 21`) | `BUSINESS_FOLIO_IDS` (`src/catalogue.mjs`), Stage 1 editorial fold (`dateline -> KPI strip -> parameter bar -> 2-column exhibit spread`, `<= 360px` at `1440x900` & `1366x768`), neutral `isTotal` bridge pillars (`is-neutral`), crisp `rx="1"` bars/columns/gantt/matrix, `.tw-hierarchy-col` index + `<dl>` spec sheet, `EXHIBIT 1..4` kickers & sentence-case titles across all `9` business experiences, 3 practice accents (`executive`, `commercial`, `institutional`), Connected `01` `.fb` folio, and `fabric-demos-static-v1.12.0` fallback cache | `tests/d98-business-folio.test.mjs` & `tests/d93-visual-archetypes.test.mjs` (`21/21`), `check.ps1` exit `0`, `visual-gate.mjs` `451` routes `0` findings, `qa` light & dark verified, `reviewer` `CLOSE`, `v1.12.0` tag, GitHub Pages + `23/23` Fabric WebApps live (`F64` `Active`) |
+
+## Previous status | 2026-12-30 · v1.11.0 (`D96` & `D97` · Classic McKinsey / BCG Consulting Exhibits & Gallery Hygiene)
 
 `D97` transforms `Report`, `Detail`, `Board`, and `Explore` 2D analytical charts across all `22` experiences into Classic McKinsey / BCG editorial consulting exhibits (`EXHIBIT` kicker, serif action title, `640px` `//` broken-axis waterfall bridges, solid charcoal-slate totals + focal highlights, booktabs hairline tables, concise `<= 28`-char Board KPI headlines, and `Source:` provenance footnotes), while `D96` removes dead `.surface-switch` / `.arch-matrix` CSS and updates `README.md`:
 

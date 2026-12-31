@@ -502,10 +502,59 @@
   display: grid;
   gap: var(--md);
 }
-/* D93: v1.10.0 Distinct Visual Archetypes Beyond Hue. Board, Report and Detail surfaces.
+/* D93: v1.10.0 + D98 v1.12.0 McKinsey / BCG Executive Folio on Board, Report and Detail surfaces.
    Tokens only; technical experiences have no rules here by design. */
 
-/* executive: Boardroom Folio */
+/* Shared business-folio surfaces across executive, commercial, and institutional */
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .industry,
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-board-panel {
+  border-radius: 0;
+  box-shadow: none;
+  border-inline: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+main[data-archetype="executive"] .ip-board-kpi,
+main[data-archetype="commercial"] .ip-board-kpi,
+main[data-archetype="institutional"] .ip-board-kpi {
+  background: var(--surface);
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding-block: var(--xs);
+}
+main[data-archetype="executive"] .ip-board-kpi:first-child,
+main[data-archetype="commercial"] .ip-board-kpi:first-child,
+main[data-archetype="institutional"] .ip-board-kpi:first-child {
+  border-inline-start: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-pbi-tabs {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  gap: var(--md);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-scroll {
+  border: 0;
+  border-radius: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-scroll thead th {
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 2px solid var(--ink);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-scroll :is(th, td) {
+  border-top: 1px solid var(--border-subtle);
+  border-inline: 0;
+}
+
+/* executive: C-Suite Boardroom Folio */
 main[data-archetype="executive"] .industry h1,
 main[data-archetype="executive"] .ip-board-panel h2,
 main[data-archetype="executive"] .ip-board-kpi-val {
@@ -514,17 +563,7 @@ main[data-archetype="executive"] .ip-board-kpi-val {
 main[data-archetype="executive"] .industry,
 main[data-archetype="executive"] .ip-board-panel {
   border-block-start: 3px solid var(--ink);
-  box-shadow: var(--shadow-xs);
 }
-main[data-archetype="executive"] .ip-board-kpi {
-  background: var(--surface);
-  border: 0;
-  border-inline-start: 1px solid var(--border-subtle);
-  border-radius: 0;
-  box-shadow: none;
-  padding-block: var(--xs);
-}
-main[data-archetype="executive"] .ip-board-kpi:first-child { border-inline-start: 0; }
 main[data-archetype="executive"] [data-pbi-page] {
   background: transparent;
   border-color: transparent;
@@ -544,57 +583,47 @@ main[data-archetype="executive"] [data-pbi-page][aria-pressed="true"] {
   font-weight: 700;
   box-shadow: inset 0 -3px 0 var(--ink);
 }
-main[data-archetype="executive"] .ip-scroll {
-  border: 0;
-  border-radius: 0;
-}
-main[data-archetype="executive"] .ip-scroll thead th {
-  background: var(--surface);
-  color: var(--ink);
-  font: var(--caption);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  border-bottom: 2px solid var(--ink);
-}
-main[data-archetype="executive"] .ip-scroll :is(th, td) { border-top: 1px solid var(--border-subtle); }
 
-/* commercial: Retail Studio */
-main[data-archetype="commercial"] .ip-board-kpi {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--shadow-xs);
-  background: color-mix(in srgb, var(--action) 5%, var(--surface));
+/* commercial: Commercial Strategy Practice Folio */
+main[data-archetype="commercial"] .industry h1,
+main[data-archetype="commercial"] .ip-board-panel h2,
+main[data-archetype="commercial"] .ip-board-kpi-val {
+  font-family: var(--serif);
 }
+main[data-archetype="commercial"] .industry,
 main[data-archetype="commercial"] .ip-board-panel {
-  border-radius: 16px;
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-xs);
-}
-main[data-archetype="commercial"] .ip-pbi-tabs {
-  background: var(--canvas);
-  padding: var(--xs);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--pill);
-  inline-size: fit-content;
-  max-inline-size: 100%;
+  border-block-start: 3px solid var(--action);
 }
 main[data-archetype="commercial"] [data-pbi-page] {
-  border-radius: var(--pill);
-  border-color: transparent;
   background: transparent;
+  border-color: transparent;
+  border-radius: 0;
   color: var(--secondary);
 }
+main[data-archetype="commercial"] [data-pbi-page]:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--border-strong);
+}
 main[data-archetype="commercial"] [data-pbi-page][aria-pressed="true"] {
-  background: var(--surface);
+  background: transparent;
+  border-color: transparent;
   color: var(--action);
   font-weight: 700;
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-xs);
+  box-shadow: inset 0 -3px 0 var(--action);
 }
-main[data-archetype="commercial"] .ip-scroll :is(th, td) { padding-block: var(--md); }
 
-/* institutional: Dossier */
+/* institutional: Public-Sector Policy Brief */
+main[data-archetype="institutional"] .industry h1,
+main[data-archetype="institutional"] .ip-board-panel h2,
+main[data-archetype="institutional"] .ip-board-kpi-val {
+  font-family: var(--serif);
+}
+main[data-archetype="institutional"] .industry,
+main[data-archetype="institutional"] .ip-board-panel {
+  border-block-start: 2px solid var(--ink);
+}
 main[data-archetype="institutional"] .ip-board-kpi,
 main[data-archetype="institutional"] .ip-finding {
   box-shadow: inset 4px 0 0 var(--action);
@@ -603,23 +632,29 @@ main[data-archetype="institutional"] .ip-finding {
   padding-inline-start: var(--md);
 }
 main[data-archetype="institutional"] .ip-pbi-tabs {
-  gap: var(--xs);
-  padding-bottom: 0;
   border-bottom: 2px solid var(--border-strong);
 }
 main[data-archetype="institutional"] [data-pbi-page] {
-  border-radius: 4px 4px 0 0;
-  border-bottom: none;
-  background: var(--canvas);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  color: var(--secondary);
+}
+main[data-archetype="institutional"] [data-pbi-page]:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--border-strong);
 }
 main[data-archetype="institutional"] [data-pbi-page][aria-pressed="true"] {
-  background: var(--surface);
+  background: transparent;
+  border-color: transparent;
   color: var(--ink);
-  border-color: var(--border-strong);
-  box-shadow: inset 0 3px 0 var(--action);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--action);
 }
 main[data-archetype="institutional"] .ip-scroll :is(th, td) {
-  border-inline: 1px solid var(--border-subtle);
+  border-inline: 0;
 }
 
 .ip-pbi-visuals {

@@ -827,9 +827,9 @@ export function mountHospitalTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '10',
     surfaceMode: 'dashboard',
-    dashKicker: 'CLINICAL CAPACITY · WARD BED DENOMINATOR & CENSUS GATE',
+    dashKicker: 'EXHIBIT 1 · CLINICAL WARD CAPACITY & CENSUS',
     dashProvenance: ({ state }) => `Ward-Grain Only · ${state.complete ? '4/4 Wards Reporting' : '3/4 Wards (North Missing)'}`,
-    cadTitle: 'CLINICAL WARD CAPACITY · USABLE VS BLOCKED BEDS & CENSUS GATE',
+    cadTitle: 'Clinical ward capacity · usable vs blocked beds & census gate',
     cadSubtitle: 'Aggregate Ward Grain Only · East · West · North · South · Missing Census Veil',
     taxonomyLabel: 'Clinical Campus Bed Ontology',
     sliderLabel: 'Hourly ward census cut',
@@ -917,7 +917,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
           ? ` · transfer-corridor balance: ${hot.row.Ward} → ${cool.row.Ward}`
           : '';
         svg.append(
-          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `WARD BED BAY MATRIX & USABLE OCCUPANCY · CAMPUS ${state.campusPct.toUpperCase()}`),
+          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `Ward bed bay matrix & usable occupancy · campus ${state.campusPct}`),
           makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, `Each ward displays 6 proportional bed-bay clusters (Occupied, Spare, Blocked, or Hatched Missing)${transferNote}`),
         );
 
@@ -948,7 +948,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
               y: String(ry + 2),
               width: '64',
               height: '24',
-              rx: '4',
+              rx: '1',
               'data-bed-wing': n.row.Ward,
               'data-bed-state': stateKind,
             }));
@@ -959,7 +959,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
                 y: String(ry + 2),
                 width: '64',
                 height: '24',
-                rx: '4',
+                rx: '1',
                 fill: `url(#${hatchId})`,
               }));
             }
@@ -1044,7 +1044,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
           summary: 'Comparing Usable (Staffed minus Blocked), Staffed, and Physical denominators prevents overstating free clinical capacity.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'USABLE BED POOL BY CLINICAL WING (STAFFED MINUS BLOCKED)',
+            title: 'Usable bed pool by clinical wing (staffed minus blocked)',
             subtitle: 'Isolation and maintenance closures reduce bookable ward capacity prior to occupancy calculation',
             items: usableCols,
             selectedId,
@@ -1066,7 +1066,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
           summary: 'Hourly ward telemetry health and ward-grain privacy verification.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'HOURLY CENSUS FEED COMPLETENESS BY WING (%)',
+            title: 'Hourly census feed completeness by wing (%)',
             subtitle: 'Hatched row indicates late ward feed blocking hospital-wide aggregation',
             items: gateBars,
             selectedId,
@@ -1177,9 +1177,9 @@ export function mountSustainmentTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '11',
     surfaceMode: 'dashboard',
-    dashKicker: 'DEFENCE SUSTAINMENT · CONSUMABLE RUNWAY & QA GATE BOARD',
+    dashKicker: 'EXHIBIT 1 · SUSTAINMENT CONSUMABLE RUNWAY',
     dashProvenance: ({ state }) => `Day 1 → Day ${state.day} · Non-Combat Class IX · No Writeback`,
-    cadTitle: 'QUARTERMASTER CONSUMABLE RUNWAY & RECEIPT QA ACCEPTANCE BOARD',
+    cadTitle: 'Quartermaster consumable runway & receipt QA acceptance',
     cadSubtitle: 'Fictional Non-Combat Stores · Linen · Gloves · Saline · Day 1..4 Runway',
     taxonomyLabel: 'NATO Stock Class IX Housekeeping',
     sliderLabel: 'Sustainment forecast day',
@@ -1312,7 +1312,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
           summary: `Through Day ${state.day}, ${state.nodes.filter(n => n.net < 0).length} of ${state.nodes.length} housekeeping lines breach zero floor (${state.includeSched ? 'with scheduled Day-2 receipts included' : 'when unaccepted Day-2 receipts are held at QA'}).`,
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: `PROJECTED DAY-${state.day} CLOSING BALANCE BY CONSUMABLE LINE (UNITS)`,
+            title: `Projected Day-${state.day} closing balance by consumable line (units)`,
             subtitle: state.includeSched
               ? `Includes +${schedPerLine} units/line scheduled Day-2 convoy receipt`
               : 'Stress test: excludes unaccepted Day-2 receipts to expose raw stockout risk',
@@ -1339,7 +1339,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
           summary: 'Scheduled inbound deliveries sit behind a 4-day receipt-gate until physical QA inspection releases them into bookable stock.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'DAY-2 SCHEDULED CONVOY RELEASE STATUS (UNITS)',
+            title: 'Day-2 scheduled convoy release status (units)',
             subtitle: 'Toggle stress mode above to hold all inbound pallets in QA quarantine',
             items: qaCols,
             selectedId,
@@ -1362,7 +1362,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
           summary: 'Cumulative ward & depot drawdowns across Linen, Gloves, and Saline.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: `CUMULATIVE CONSUMPTION THROUGH DAY ${state.day} (UNITS)`,
+            title: `Cumulative consumption through Day ${state.day} (units)`,
             subtitle: 'Deterministic daily burn schedule across non-combat medical housekeeping stores',
             items: burnBars,
             selectedId,
@@ -1453,9 +1453,9 @@ export function mountPalafabricTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '13',
     surfaceMode: 'dashboard',
-    dashKicker: 'BITEMPORAL CIVIC AUDIT · RECORDED-AT KNOWLEDGE CUT BOARD',
+    dashKicker: 'EXHIBIT 1 · BITEMPORAL CIVIC NOTICE AUDIT',
     dashProvenance: ({ state }) => `Knowledge Cut ${state.cut} CET · Event vs Recorded Time`,
-    cadTitle: 'CIVIC SERVICE RECONCILIATION & BITEMPORAL NOTICE LINEAGE BOARD',
+    cadTitle: 'Civic service reconciliation & bitemporal notice lineage',
     cadSubtitle: 'Library · Reading Room · Archives · Bookmobile · Event vs Recorded Time',
     taxonomyLabel: 'Civic Service & Evidence Graph',
     sliderLabel: 'Recorded-at knowledge cut',
@@ -1577,7 +1577,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
           summary: `At the ${state.cut} CET recorded-time cutoff, ${state.nodes.reduce((s, n) => s + n.row.Offers, 0)} service offers require human review while Archives remains explicitly Unknown (0 notices).`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: `CIVIC SERVICE POSTURE AT ${state.cut} CET RECORDED-TIME CUT`,
+            title: `Civic service posture at ${state.cut} CET recorded-time cut`,
             subtitle: 'Conflicting independent notices are preserved side-by-side; zero notices render hatched Unknown',
             items: statusCols,
             selectedId,
@@ -1601,7 +1601,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
           summary: 'Copies of an existing notice do not count as independent corroboration; genuine conflicts hold competing offers for clerk review.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: `COMPETING SERVICE OFFERS HELD FOR REVIEW (${state.cut} CET)`,
+            title: `Competing service offers held for review (${state.cut} CET)`,
             subtitle: 'Library holds 2 contested offers in both cuts; Reading room resolves after 10:15 N21 v2 withdrawal',
             items: offerBars,
             selectedId,
@@ -1622,7 +1622,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
           summary: 'Bitemporal audit ledger contrasting the 09:30 CET snapshot against the 10:30 CET post-withdrawal cut.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'QUEUED REVIEW OFFERS BY SERVICE',
+            title: 'Queued review offers by service',
             subtitle: 'Select any service to inspect its version and copy lineage in the Civic Correction Desk below',
             items: offerBars,
             selectedId,

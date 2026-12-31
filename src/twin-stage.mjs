@@ -2,6 +2,7 @@
 // and domain ontology workbench built on src/cad3d.mjs. Token-pure; zero raw colours.
 
 import { applySvgScaleFloor, createCadRig, bindEvent, createSpatialActions, createStressControl } from './cad3d.mjs';
+import { BUSINESS_FOLIO_IDS } from './catalogue.mjs';
 import { parseScenarioQuery } from './url-state.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1012,7 +1013,7 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
     }
 
     const isSel = Boolean(c.id && c.id === selectedId);
-    const tone = c.suppressed || c.unknown ? 'muted' : (c.tone ?? (c.isTotal ? 'neutral' : c.v1 >= c.v0 ? 'action' : 'warn'));
+    const tone = c.suppressed || c.unknown ? 'muted' : (c.isTotal ? 'neutral' : (c.tone ?? (c.v1 >= c.v0 ? 'action' : 'warn')));
     const gAttrs = {
       class: `tw-dash-mark is-${tone}${isSel ? ' is-selected' : ''}`,
       ...(c.id ? { 'data-node-id': c.id } : {}),
@@ -1056,7 +1057,7 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: topY.toFixed(1),
         width: barW.toFixed(1),
         height: h.toFixed(1),
-        rx: '3',
+        rx: '1',
         fill: hatchUrl,
       }));
     }
@@ -1155,7 +1156,7 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
     const g = makeSvg('g', gAttrs);
     g.append(
       makeSvg('text', { class: 'tw-dash-cat', x: '16', y: String(y + 15) }, truncLabel(it.label, 23)),
-      makeSvg('rect', { class: 'tw-dash-track', x: String(trackX), y: String(y + 4), width: String(trackW), height: '16', rx: '3' }),
+      makeSvg('rect', { class: 'tw-dash-track', x: String(trackX), y: String(y + 4), width: String(trackW), height: '16', rx: '1' }),
     );
     if (it.suppressed || it.unknown) {
       const supBarAttrs = {
@@ -1164,12 +1165,12 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: String(y + 4),
         width: String(Math.round(trackW * 0.36)),
         height: '16',
-        rx: '3',
+        rx: '1',
         ...(it.shortfallAttr ? { 'data-sustainment-shortfall': it.shortfallAttr } : {}),
       };
       g.append(
         makeSvg('rect', supBarAttrs),
-        makeSvg('rect', { class: 'tw-hatch-veil', x: String(trackX), y: String(y + 4), width: String(Math.round(trackW * 0.36)), height: '16', rx: '3', fill: hatchUrl }),
+        makeSvg('rect', { class: 'tw-hatch-veil', x: String(trackX), y: String(y + 4), width: String(Math.round(trackW * 0.36)), height: '16', rx: '1', fill: hatchUrl }),
       );
     } else {
       const v = Number(it.value) || 0;
@@ -1181,7 +1182,7 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: String(y + 4),
         width: w.toFixed(1),
         height: '16',
-        rx: '3',
+        rx: '1',
       };
       if (it.shortfallAttr) barAttrs['data-sustainment-shortfall'] = it.shortfallAttr;
       g.append(makeSvg('rect', barAttrs));
@@ -1279,7 +1280,7 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
       y: topY.toFixed(1),
       width: barW.toFixed(1),
       height: h.toFixed(1),
-      rx: '3',
+      rx: '1',
     }));
     if (it.suppressed || it.unknown) {
       g.append(makeSvg('rect', {
@@ -1288,7 +1289,7 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: topY.toFixed(1),
         width: barW.toFixed(1),
         height: h.toFixed(1),
-        rx: '3',
+        rx: '1',
         fill: hatchUrl,
       }));
     }
@@ -1444,6 +1445,7 @@ export function mountTwinWorkbench(root, spec) {
   const notifyScenario = () => ambient.onScenarioChange?.({ step: stepIndex, mode, stress }, defaultScenario, exploreSchema);
 
   const isDashboard = spec.surfaceMode === 'dashboard';
+  const isBusinessFolio = BUSINESS_FOLIO_IDS.includes(String(id ?? ''));
   let activeDashTab = 0;
 
   const uid = `tw-${id}-${Math.random().toString(36).slice(2, 7)}`;
@@ -1451,6 +1453,7 @@ export function mountTwinWorkbench(root, spec) {
     class: 'tw-root',
     'data-twin-id': id,
     ...(isDashboard ? { 'data-surface-mode': 'dashboard' } : {}),
+    ...(isBusinessFolio ? { 'data-folio-mode': 'business' } : {}),
     tabindex: '0',
     'aria-label': isDashboard ? `${cadTitle} executive dashboard` : `${cadTitle} 3D system twin`,
   });
@@ -1859,7 +1862,6 @@ export function mountTwinWorkbench(root, spec) {
   const wallTitle = makeEl('h3', { class: 'tw-side-title' }, taxonomyLabel);
   const nodeList = makeEl('div', { class: 'tw-node-list', role: 'listbox', 'aria-label': taxonomyLabel });
   const inspector = makeEl('div', { class: 'tw-inspector', 'aria-live': 'polite' });
-  sideCol.append(wallTitle, nodeList, inspector);
 
   let currentState = null;
 
@@ -2008,7 +2010,13 @@ export function mountTwinWorkbench(root, spec) {
   });
 
   // Side-by-side split: the companion is a sibling of the workspace inside one grid host.
-  sideCol.append(pinDeltaEl, scenarioSlotsEl, wallTitle, nodeList, inspector);
+  if (isBusinessFolio) {
+    const scopeCol = makeEl('div', { class: 'tw-hierarchy-col' });
+    scopeCol.append(wallTitle, nodeList);
+    sideCol.append(pinDeltaEl, scenarioSlotsEl, scopeCol, inspector);
+  } else {
+    sideCol.append(pinDeltaEl, scenarioSlotsEl, wallTitle, nodeList, inspector);
+  }
 
   const hasCompanion = typeof spec.renderCompanion === 'function';
   const stageSplit = makeEl('div', { class: 'tw-stage-split', 'data-tw-split': hasCompanion ? 'companion' : 'solo' });
@@ -2019,13 +2027,23 @@ export function mountTwinWorkbench(root, spec) {
     stageSplit.append(companionHost);
   }
 
-  section.append(
-    execSummaryEl,
-    commandDeck,
-    ...(streamEl ? [streamEl] : []),
-    kpiStrip,
-    stageSplit,
-  );
+  if (isBusinessFolio) {
+    section.append(
+      execSummaryEl,
+      kpiStrip,
+      commandDeck,
+      ...(streamEl ? [streamEl] : []),
+      stageSplit,
+    );
+  } else {
+    section.append(
+      execSummaryEl,
+      commandDeck,
+      ...(streamEl ? [streamEl] : []),
+      kpiStrip,
+      stageSplit,
+    );
+  }
 
   function pickNode(nid) {
     if (!currentState?.nodes?.some(n => n.id === nid)) return;
@@ -2220,9 +2238,11 @@ export function mountTwinWorkbench(root, spec) {
     }
 
     {
+      const kickerText = `Executive Headline · ${currentState.stepLabel ?? step.label}`;
       const headline = kpisToShow.slice(0, 3).map(k => `${k.label}: ${k.value}`).join(' · ');
+      execSummaryEl.setAttribute('title', `${kickerText} · ${headline}`);
       execSummaryEl.replaceChildren(
-        makeEl('span', { class: 'tw-exec-kicker' }, `Executive Headline · ${currentState.stepLabel ?? step.label}`),
+        makeEl('span', { class: 'tw-exec-kicker' }, kickerText),
         makeEl('span', { class: 'tw-exec-metrics' }, headline),
       );
     }

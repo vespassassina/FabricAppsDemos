@@ -47,9 +47,9 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '21',
     surfaceMode: 'dashboard',
-    dashKicker: 'MERCHANDISING ECONOMICS · MARKDOWN LADDER & BOPIS ALLOCATION BOARD',
+    dashKicker: 'EXHIBIT 1 · MERCHANDISING MARKDOWN & ALLOCATION',
     dashProvenance: ({ state }) => `${state.stepLabel.split(' · ')[0]} · RFID 30d Gate · Zero POS Writeback`,
-    cadTitle: 'OMNI-CHANNEL MARKDOWN LADDER, BOPIS RINGFENCE & CANNIBALISATION BOARD',
+    cadTitle: 'Omnichannel markdown ladder, BOPIS ringfence & cannibalisation',
     cadSubtitle: 'BOPIS Safety Ringfence · Inter-Store Reallocation Shuttle · Sibling Cannibalisation Halo',
     taxonomyLabel: 'Merchandising & Store Ontology',
     sliderLabel: 'Seasonal trading cut',
@@ -225,7 +225,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
           summary: `Active merchandising plan delivers ${fmtEur(plan.displayedNetEur)} net contribution (${signedEur(plan.liftVsHoldEur)} vs Hold), accounting for sibling STYLE-402 cannibalisation and inter-store shuttle drag.`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
-            title: `SEASONAL NET CONTRIBUTION WATERFALL · ${plan.reallocate ? 'REALLOCATE 140U' : `MARKDOWN -${plan.markdownPct}%`}`,
+            title: `Seasonal net contribution waterfall · ${plan.reallocate ? 'Reallocate 140u' : `Markdown -${plan.markdownPct}%`}`,
             subtitle: `Hold ${fmtEur(holdBase)} → Net ${fmtEur(plan.displayedNetEur)} (${plan.cannibalisationHalo === 'naive' ? 'Naive SKU-only basis' : 'True net after sibling halo & returns'})`,
             steps: bridgeSteps,
             selectedId,
@@ -250,7 +250,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
           summary: 'Exportable inventory deducts BOPIS reservations and display minimums first; Store-Harbor (STR-04) is excluded with a 47-day overdue RFID cycle count.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'EXPORTABLE UNITS AFTER BOPIS RINGFENCE & 30-DAY RFID GATE',
+            title: 'Exportable units after BOPIS ringfence & 30-day RFID gate',
             subtitle: 'Hatched row marks STR-04 (RFID count 47 d > 30 d ceiling: Unknown, never exportable)',
             items: poolBars,
             selectedId,
@@ -274,7 +274,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
           summary: 'Head-to-head economics contrasting Hold, −30% Chain-Wide Clearance, and 140-unit Inter-Store Reallocation.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'NET SEASONAL CONTRIBUTION BY MERCHANDISING STRATEGY (EUR)',
+            title: 'Net seasonal contribution by merchandising strategy (EUR)',
             subtitle: 'Reallocate 140u outperforms −30% clearance by +EUR 2,184 on true omnichannel net basis',
             items: stratCols,
             selectedId,

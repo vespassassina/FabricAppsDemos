@@ -196,9 +196,9 @@ export function mountExecutiveTwin(root, options = {}) {
   return mountTwinWorkbench(root, {
     id: '01',
     surfaceMode: 'dashboard',
-    dashKicker: 'EXECUTIVE BRIEFING · IAS 1 CONSOLIDATION WORKBENCH',
+    dashKicker: 'EXHIBIT 1 · IAS 1 MONTHLY CONSOLIDATION',
     dashProvenance: () => `Direct Lake · Run ${close.runId} · Read-only`,
-    cadTitle: `GROUP CONSOLIDATION & VARIANCE BRIDGE · ${close.month}`,
+    cadTitle: `Group consolidation & variance bridge · ${close.month}`,
     cadSubtitle: `Run ${close.runId} · 4 Regions · 16 Units · 6 Account Families (EUR)`,
     taxonomyLabel: 'IAS 1 Consolidation Hierarchy',
     sliderLabel: 'Close consolidation stage',
@@ -504,7 +504,7 @@ export function mountExecutiveTwin(root, options = {}) {
           summary: `${close.month} Group consolidation walks from ${moneyEur(state.planTotal)} baseline to ${moneyEur(state.currentActual)} actual (${signedEur(state.runningGap)} net variance across ${state.postedCount}/${state.familyNodes.length} posted account families).`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
-            title: `IAS 1 PLAN-TO-ACTUAL VARIANCE BRIDGE · ${close.month}`,
+            title: `IAS 1 plan-to-actual variance bridge · ${close.month}`,
             subtitle: `Baseline ${formatCompactMoney(state.planTotal)} → Actual ${formatCompactMoney(state.currentActual)} (${formatCompactMoney(state.runningGap, { signed: true })} net gap · datum-line aligned)`,
             steps: bridgeSteps,
             selectedId,
@@ -529,7 +529,7 @@ export function mountExecutiveTwin(root, options = {}) {
           summary: 'Regional variance concentration across North, South, East, and West headquarters, isolating one-off partner charges from recurring margin performance.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'REGIONAL VARIANCE CONTRIBUTION VS BASELINE (EUR)',
+            title: 'Regional variance contribution vs baseline (EUR)',
             subtitle: 'Signed variance across 4 regional headquarters · East Partner carries account 6490 one-off charge',
             items: regBars,
             selectedId,
@@ -553,7 +553,7 @@ export function mountExecutiveTwin(root, options = {}) {
           summary: 'Absolute posted volume and cumulative walk balance by IAS 1 account family. Select any family to inspect its underlying reconciliation rule.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'POSTED ACTUAL MAGNITUDE BY ACCOUNT FAMILY',
+            title: 'Posted actual magnitude by account family',
             subtitle: 'Absolute actual volume across revenue and operating cost families',
             items: magCols,
             selectedId,
@@ -575,7 +575,7 @@ export function mountExecutiveTwin(root, options = {}) {
           summary: 'Close stage completion, snapshot lineage, and read-only Direct Lake posture for board sign-off.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'CLOSE STAGE POSTING COMPLETION (%)',
+            title: 'Close stage posting completion (%)',
             subtitle: `${state.postedCount} of ${state.familyNodes.length} IAS 1 account families posted in current walk stage`,
             items: closeBars,
             selectedId,
@@ -608,9 +608,9 @@ export function mountHrTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '02',
     surfaceMode: 'dashboard',
-    dashKicker: 'WORKFORCE REPORTING · ISO 30414 PRIVACY-SAFE BOARD',
+    dashKicker: 'EXHIBIT 1 · ISO 30414 WORKFORCE CENSUS',
     dashProvenance: ({ state }) => `ISO 30414 · n >= 5 enforced · ${state.stepLabel.split(' · ')[0]}`,
-    cadTitle: 'ISO 30414 WORKFORCE CENSUS & PRIVACY-SAFE MOBILITY BOARD',
+    cadTitle: 'ISO 30414 workforce census & privacy-safe mobility',
     cadSubtitle: 'ISO 30414 · 3 Regions · 6 Divisions · Small-Group Suppression (< 5)',
     taxonomyLabel: 'Approved Reporting Hierarchy (n >= 5)',
     sliderLabel: 'Reporting month',
@@ -808,7 +808,7 @@ export function mountHrTwin(root, facts, options = {}) {
           summary: `Enterprise census stands at ${(state.ent.ClosingTicks / 40).toFixed(1)} FTE (${state.ent.Close.toLocaleString('en-GB')} headcount) across approved reporting scopes, with sub-5 specialist slices masked at the semantic layer.`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'APPROVED CLOSING FTE BY REPORTING SCOPE & PRIVACY GATE',
+            title: 'Approved closing FTE by reporting scope & privacy gate',
             subtitle: `${state.scopeNodes.length} publishable aggregates (n >= 5) plus hatched suppression gate for sub-team cuts (< 5)`,
             items: fteCols,
             selectedId,
@@ -832,7 +832,7 @@ export function mountHrTwin(root, facts, options = {}) {
           summary: 'Internal lateral transfers in and out of each division or region are tracked separately so career mobility never inflates external turnover.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'NET INTERNAL LATERAL MOBILITY BY SCOPE (PEOPLE)',
+            title: 'Net internal lateral mobility by scope (people)',
             subtitle: 'Inbound minus outbound internal transfers (transfer-pulse) · excluded from external exit rate',
             items: mobilityBars,
             selectedId,
@@ -855,7 +855,7 @@ export function mountHrTwin(root, facts, options = {}) {
           summary: `Total monthly employer cost of ${moneyEur(state.ent.Cost)} reconciled against exact 40-tick FTE capacity across ${state.ent.Days} calendar days.`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: 'MONTHLY EMPLOYER COST BY APPROVED SCOPE (EUR)',
+            title: 'Monthly employer cost by approved scope (EUR)',
             subtitle: 'Aggregate payroll and employer charges across publishable organizational units',
             items: costCols,
             selectedId,
@@ -878,7 +878,7 @@ export function mountHrTwin(root, facts, options = {}) {
           summary: 'Small-group disclosure threshold (n >= 5) and complementary-slice differencing guards verified across all organizational drill paths.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'CONTRIBUTOR COUNT VS DISCLOSURE MINIMUM (N >= 5)',
+            title: 'Contributor count vs disclosure minimum (n >= 5)',
             subtitle: 'Every published unit exceeds n = 5; specialist sub-team slices remain masked',
             items: govBars,
             selectedId,
@@ -1006,9 +1006,9 @@ export function mountMtmTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '06',
     surfaceMode: 'dashboard',
-    dashKicker: 'COMMODITY TREASURY · DAILY MTM ATTRIBUTION BOARD',
+    dashKicker: 'EXHIBIT 1 · COMMODITY TREASURY & MTM ATTRIBUTION',
     dashProvenance: ({ state }) => `3 Delivery Books · Reporting ${state.mode} · Mark-to-Market`,
-    cadTitle: 'COMMODITY FORWARD BOOKS & DAILY MTM ATTRIBUTION BRIDGE',
+    cadTitle: 'Commodity forward books & daily MTM attribution bridge',
     cadSubtitle: 'Cocoa · Sugar · Cocoa Butter · Exact Price → FX → Volume Attribution',
     taxonomyLabel: 'Commodity Delivery Books',
     sliderLabel: 'MTM attribution stage',
@@ -1168,7 +1168,7 @@ export function mountMtmTwin(root, facts, options = {}) {
           summary: `3-book mark-to-market walks cleanly from ${state.fmt(t.prior)} prior close through Price (${state.sfmt(t.price)}), FX (${state.sfmt(t.fx)}), and Volume (${state.sfmt(t.volume)}) to ${state.fmt(t.closing)} booked close.`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
-            title: `3-BOOK DAILY MTM ATTRIBUTION WATERFALL (${state.mode})`,
+            title: `3-book daily MTM attribution waterfall (${state.mode})`,
             subtitle: `${leadBook ? `${leadBook.row.Book} mark USD ${leadBook.row.MarkUSD}/t · ` : ''}Prior + Price + FX + Volume reconciles to Closing before rounding`,
             steps: bridgeSteps,
             selectedId,
@@ -1194,7 +1194,7 @@ export function mountMtmTwin(root, facts, options = {}) {
           summary: 'Closing revaluation and market quote comparison across Cocoa, Sugar, and Butter forward contracts.',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: `BOOKED CLOSING MTM BY COMMODITY BOOK (${state.mode})`,
+            title: `Booked closing MTM by commodity book (${state.mode})`,
             subtitle: 'Click any commodity column or row to inspect its contract price and FX translation basis',
             items: bookCols,
             selectedId,
@@ -1217,7 +1217,7 @@ export function mountMtmTwin(root, facts, options = {}) {
           summary: 'Physical delivery consumption reduces open forward tonnes without implying realised cash settlement.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: 'CLOSING OPEN CONTRACT VOLUME BY DELIVERY BOOK (TONNES)',
+            title: 'Closing open contract volume by delivery book (tonnes)',
             subtitle: 'Remaining open physical tonnage after factory roasting and conching intake',
             items: runoffBars,
             selectedId,
@@ -1259,9 +1259,9 @@ export function mountRetailTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '12',
     surfaceMode: 'dashboard',
-    dashKicker: 'COMMERCIAL FINANCE · OMNICHANNEL MARGIN WORKBENCH',
+    dashKicker: 'EXHIBIT 1 · OMNICHANNEL CONTRIBUTION ECONOMICS',
     dashProvenance: ({ state }) => `Mature 30d Cohort · Campaign ${state.mode} · EUR`,
-    cadTitle: 'OMNICHANNEL GROSS-TO-CONTRIBUTION WATERFALL & COHORT LEDGER',
+    cadTitle: 'Omnichannel gross-to-contribution waterfall & cohort ledger',
     cadSubtitle: 'Mature 30-Day Return Cohort · Store vs Delivery vs Collection (EUR)',
     taxonomyLabel: 'Channel & Cost Allocation Nodes',
     sliderLabel: 'Category and channel slice',
@@ -1420,22 +1420,22 @@ export function mountRetailTwin(root, facts, options = {}) {
         'aria-label': `Category net revenue mosaic for ${r.Channel} (${state.mode})`,
         'data-retail-mosaic': 'categories',
       });
-      svg.append(makeSvg('text', { class: 'tw-desk-svg-title', x: '12', y: '18' }, `POSITIVE NET REVENUE MOSAIC · ${r.Channel.toUpperCase()} (${state.mode.toUpperCase()})`));
+      svg.append(makeSvg('text', { class: 'tw-desk-svg-title', x: '12', y: '18' }, `Net revenue mosaic \u00b7 ${r.Channel} (${state.mode})`));
       let curX = 12;
       const totalW = 436;
       posSlices.forEach((c, idx) => {
         const gap = idx < posSlices.length - 1 ? 6 : 0;
-        const w = Math.max(64, Math.round((c.netRev / totalPosNet) * (totalW - (posSlices.length - 1) * 6)));
+        const w = Math.max(82, Math.round((c.netRev / totalPosNet) * (totalW - (posSlices.length - 1) * 6)));
         const tileG = makeSvg('g', {
           class: `tw-mosaic-tile${c.contrib < 0 ? ' is-warn' : ' is-ok'}${c.Category === r.Category ? ' is-selected' : ''}`,
           'data-mosaic-cat': c.Category,
           'data-net-cents': String(c.netRev),
         });
         tileG.append(
-          makeSvg('rect', { class: 'tw-mosaic-rect', x: String(curX), y: '28', width: String(w), height: '94', rx: '5' }),
-          makeSvg('text', { class: 'tw-desk-svg-label', x: String(Math.round(curX + w / 2)), y: '58', 'text-anchor': 'middle' }, c.Category),
-          makeSvg('text', { class: 'tw-desk-svg-meta', x: String(Math.round(curX + w / 2)), y: '80', 'text-anchor': 'middle' }, `Net ${moneyEur(c.netRev)}`),
-          makeSvg('text', { class: 'tw-desk-svg-meta', x: String(Math.round(curX + w / 2)), y: '102', 'text-anchor': 'middle' }, `${signedEur(c.contrib)} (${c.marginPct})`),
+          makeSvg('rect', { class: 'tw-mosaic-rect', x: String(curX), y: '28', width: String(w), height: '94', rx: '1' }),
+          makeSvg('text', { class: 'tw-desk-svg-label', x: String(Math.round(curX + w / 2)), y: '56', 'text-anchor': 'middle' }, c.Category),
+          makeSvg('text', { class: 'tw-desk-svg-meta', x: String(Math.round(curX + w / 2)), y: '78', 'text-anchor': 'middle' }, `Net ${formatCompactMoney(c.netRev)}`),
+          makeSvg('text', { class: 'tw-desk-svg-meta', x: String(Math.round(curX + w / 2)), y: '100', 'text-anchor': 'middle' }, w < 116 ? formatCompactMoney(c.contrib, { signed: true }) : `${formatCompactMoney(c.contrib, { signed: true })} (${c.marginPct})`),
         );
         svg.append(tileG);
         curX += w + gap;
@@ -1468,7 +1468,7 @@ export function mountRetailTwin(root, facts, options = {}) {
       const receipt = makeEl('div', { class: 'tw-retail-receipt', 'data-retail-receipt': 'paper' });
       receipt.append(
         makeEl('div', { class: 'tw-receipt-head' },
-          makeEl('strong', {}, `SIGNED CONTRIBUTION RECEIPT · ${r.Category.toUpperCase()}`),
+          makeEl('strong', {}, `Signed contribution receipt · ${r.Category}`),
           makeEl('span', {}, `${r.Channel} · ${state.mode} · Mature 30d cohort`),
         ),
       );
@@ -1565,7 +1565,7 @@ export function mountRetailTwin(root, facts, options = {}) {
           summary: `${r.Category} · ${r.Channel} (${state.mode}) walks from ${moneyEur(r.Gross)} gross sales to ${signedEur(state.contrib)} net contribution (${state.marginPct} margin) after 30-day cohort returns and pre-filter order fulfilment.`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
-            title: `GROSS-TO-CONTRIBUTION WATERFALL · ${r.Category.toUpperCase()} · ${r.Channel.toUpperCase()} (${state.mode.toUpperCase()})`,
+            title: `Gross-to-contribution waterfall · ${r.Category} · ${r.Channel} (${state.mode})`,
             subtitle: `Gross ${formatCompactMoney(r.Gross)} → Net ${formatCompactMoney(state.netRev)} → Contribution ${formatCompactMoney(state.contrib, { signed: true })} (${state.marginPct})`,
             steps: bridgeSteps,
             selectedId,
@@ -1590,7 +1590,7 @@ export function mountRetailTwin(root, facts, options = {}) {
           summary: 'Signed contribution comparison across Store, Delivery, and Collection lanes, isolating 30-day return-loop refunds and grading costs.',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
-            title: `CHANNEL CONTRIBUTION & 30D RETURN-LOOP COMPARISON · ${r.Category.toUpperCase()}`,
+            title: `Channel contribution & 30d return-loop comparison · ${r.Category}`,
             subtitle: 'Click any channel bar or row to inspect promotional discount vs delivery and return handling drag',
             items: chanBars,
             selectedId,
@@ -1614,7 +1614,7 @@ export function mountRetailTwin(root, facts, options = {}) {
           summary: `Category net revenue and margin-rate guard across ${r.Channel} (${state.mode}), preserving non-positive net slices outside area geometry.`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
-            title: `CATEGORY NET REVENUE COHORT · ${r.Channel.toUpperCase()} (${state.mode.toUpperCase()})`,
+            title: `Category net revenue cohort · ${r.Channel} (${state.mode})`,
             subtitle: '60% shared service and multi-line order delivery split prior to channel filtering',
             items: cohortCols,
             selectedId,

@@ -29,6 +29,11 @@ export function archetypeFor(id) {
   return ARCHETYPE_BY_ID[id];
 }
 
+// D98: the 9 non-technical business folio experiences (executive, commercial, institutional).
+export const BUSINESS_FOLIO_IDS = Object.freeze(
+  Object.keys(ARCHETYPE_BY_ID).filter(id => ARCHETYPE_BY_ID[id] !== 'technical'),
+);
+
 /** @type {Experience[]} */
 export const catalogue = [
   {

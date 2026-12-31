@@ -3,6 +3,7 @@
 //   1. Observe & Triage -> 2. Analyze & Evidence -> 3. Rehearse & Stress-Test -> 4. Decide & Queue
 // Strict CSP & token discipline: zero markup string injection, zero inline style attributes, zero raw hex colours.
 
+import { BUSINESS_FOLIO_IDS } from './catalogue.mjs';
 import { WORKFLOW_DOSSIERS_A } from './workflow-dossiers-a.mjs';
 import { WORKFLOW_DOSSIERS_B } from './workflow-dossiers-b.mjs';
 import { WORKFLOW_DOSSIERS_C } from './workflow-dossiers-c.mjs';
@@ -213,6 +214,8 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
   );
   root.append(defs);
 
+  const rectRx = BUSINESS_FOLIO_IDS.includes(String(dossier.id)) ? '1' : '4';
+
   const bindHit = (g, entityId, labelText) => {
     g.setAttribute('tabindex', '0');
     g.setAttribute('role', 'button');
@@ -322,9 +325,10 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
       } else {
         g.append(svg('rect', { x: bx, y: top, width: r1(barW), height: r1(h), rx: '1', class: `wf-svg-bar is-${it.kind}` }));
       }
+      const maxWfChars = items.length >= 7 ? 11 : 14;
       g.append(
         svg('text', { x: cx, y: Math.max(18, top - 7), 'text-anchor': 'middle', class: 'wf-svg-val' }, it.display),
-        svg('text', { x: cx, y: yBot + 22, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, 14)),
+        svg('text', { x: cx, y: yBot + 22, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, maxWfChars)),
       );
       bindHit(g, it.entityId, `${it.label}: ${it.display}`);
       root.append(g);
@@ -375,7 +379,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
           y: by,
           width: r1(barW + 8),
           height: r1(Math.max(4, yBot - by)),
-          rx: '4',
+          rx: '1',
           class: 'wf-svg-baseline',
         }));
       }
@@ -389,7 +393,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
             y: uy,
             width: r1(barW),
             height: uh,
-            rx: '4',
+            rx: '1',
             fill: `url(#${hatchId})`,
             class: 'wf-svg-unknown-bar',
           }),
@@ -404,7 +408,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
             y: ay,
             width: r1(barW),
             height: r1(ah),
-            rx: '4',
+            rx: '1',
             class: `wf-svg-bar is-${it.status ?? 'ok'}`,
           }),
           svg('text', { x: cx, y: Math.max(18, ay - 7), 'text-anchor': 'middle', class: 'wf-svg-val' }, it.display),
@@ -536,7 +540,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
           y: ry + 5,
           width: r1(Math.max(8, px - sx)),
           height: '16',
-          rx: '4',
+          rx: rectRx,
           class: 'wf-svg-baseline',
         }),
       );
@@ -548,7 +552,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
           y: ry + 5,
           width: r1(Math.max(18, ux - sx)),
           height: '16',
-          rx: '4',
+          rx: rectRx,
           fill: `url(#${hatchId})`,
           class: 'wf-svg-unknown-bar',
         }));
@@ -559,7 +563,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
           y: ry + 5,
           width: r1(Math.max(8, ax - sx)),
           height: '16',
-          rx: '4',
+          rx: rectRx,
           class: `wf-svg-bar is-${lane.status ?? 'ok'}`,
         }));
       }
@@ -607,7 +611,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
           y: ry + 3,
           width: cw,
           height: String(Math.max(22, rowH - 6)),
-          rx: '4',
+          rx: rectRx,
           fill: isSpecial ? `url(#${hatchId})` : undefined,
           class: isSpecial ? 'wf-svg-unknown-bar' : `wf-svg-cell is-${cell.tone ?? 'ok'}`,
         }),
@@ -660,11 +664,13 @@ export function mountWorkflowWorkbench(host, {
     exportedMarkdown: '',
   };
 
+  const isBusinessFolio = BUSINESS_FOLIO_IDS.includes(String(entry?.id ?? dossier.id ?? ''));
   const shell = el('div', {
     class: 'wf-shell',
     'data-wf-id': dossier.id,
     'data-wf-mode': state.mode,
     'data-wf-stage': state.stage,
+    ...(isBusinessFolio ? { 'data-folio-mode': 'business' } : {}),
   });
 
   // 1. Compact Guided Operator Rail (.wf-rail)
@@ -833,6 +839,7 @@ export function mountWorkflowWorkbench(host, {
   const chartCard = el('article', { class: 'wf-card wf-chart-card' },
     el('header', { class: 'wf-card-head' },
       el('div', {},
+        ...(isBusinessFolio ? [el('span', { class: 'wf-exhibit-kicker' }, 'EXHIBIT 2 · ANALYTICAL BREAKDOWN')] : []),
         el('span', { class: 'wf-section-kicker' }, `Analytical view · ${{ waterfall: 'Variance bridge', bars: 'Comparison', line: 'Trajectory', curve: 'Trajectory', scatter: 'Risk vs impact', gantt: 'Timeline', matrix: 'Reconciliation matrix' }[dossier.chart.archetype] ?? 'Comparison'}`),
         el('h3', { class: 'wf-card-title' }, dossier.chart.title),
         el('p', { class: 'wf-card-sub' }, dossier.chart.subtitle),
@@ -1012,6 +1019,7 @@ export function mountWorkflowWorkbench(host, {
     class: 'wf-card wf-rehearse-desk',
     'data-wf-rehearse-desk': 'true',
   },
+    ...(isBusinessFolio ? [el('span', { class: 'wf-exhibit-kicker' }, 'EXHIBIT 3 · SCENARIO REHEARSAL')] : []),
     el('span', { class: 'wf-section-kicker' }, 'Rehearse'),
     el('h3', { class: 'wf-card-title' }, 'Domain counterfactual rehearsal'),
     el('p', { class: 'wf-card-sub' }, 'Move the lever to stress the Stage 1 twin, then compare against the baseline snapshot.'),
@@ -1294,6 +1302,7 @@ export function mountWorkflowWorkbench(host, {
     liveBannerDecide,
     el('article', { class: 'wf-card wf-decide-card' },
       el('header', { class: 'wf-card-head' },
+        ...(isBusinessFolio ? [el('span', { class: 'wf-exhibit-kicker' }, 'EXHIBIT 4 · DECISION RECORD')] : []),
         el('span', { class: 'wf-section-kicker' }, 'Session-only decision & action queue (zero Fabric operational writes)'),
         el('h3', { class: 'wf-card-title' }, `${entry.title} · Operator Decision Staging`),
         el('p', { class: 'wf-card-sub' }, dossier.decisions.guardrailNote),

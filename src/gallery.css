@@ -5692,45 +5692,571 @@ svg.tw-dash-svg[viewBox] text {
   }
 }
 
-/* D93: v1.10.0 Distinct Visual Archetypes Beyond Hue. Layers on the base rules above through
-   [data-archetype] scopes. Tokens only; technical experiences have no rules here by design. */
+/* D93: v1.10.0 + D98 v1.12.0 McKinsey / BCG Executive Folio Across All 9 Business Experiences.
+   Layers on the base rules above through [data-archetype] scopes.
+   Tokens only; technical experiences have no rules here by design. */
 
-/* executive: Boardroom Folio (serif display, ink rules, unboxed columns, flush tabs, tailored buttons) */
-main[data-archetype="executive"] h1,
-main[data-archetype="executive"] h2,
-main[data-archetype="executive"] .cover.cover-compact h1,
-main[data-archetype="executive"] .exp-hero-main h1,
-main[data-archetype="executive"] .tw-companion h3,
-main[data-archetype="executive"] .tw-dash-title,
-main[data-archetype="executive"] .tw-kpi-val,
-article[data-archetype="executive"] h3 {
+/* Shared business-folio layout, compact fold budget, and unboxed editorial exhibits */
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) {
+  padding-block-start: 2px;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) > nav,
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-wrap > nav {
+  padding-bottom: 2px;
+  margin-bottom: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-wrap {
+  gap: 2px;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact {
+  margin-bottom: 0;
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact > div:last-child {
+  padding: 2px var(--md);
+  gap: 1px;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact h1,
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-main h1 {
   font-family: var(--serif);
+  font-size: clamp(1.1rem, 1.4vw, 1.35rem);
+  line-height: 1.15;
 }
-main[data-archetype="executive"] :is(.cover-compact, .tw-dash-surface) {
-  border-block-start: 3px solid var(--ink);
-  box-shadow: var(--shadow-xs);
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact .exp-question {
+  font: var(--caption);
+  color: var(--secondary);
+  margin: 0;
 }
-main[data-archetype="executive"] .tw-controls,
-main[data-archetype="executive"] .wf-rail {
+@media (width >= 1100px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:has(.exp-stepper-rail) {
+    padding-block: 0;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--sm);
+    max-width: none;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:not(:has(.exp-stepper-rail)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--md);
+    row-gap: 2px;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:not(:has(.exp-stepper-rail)) .exp-hero-main {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: none;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:not(:has(.exp-stepper-rail)) .exp-hero-meta {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact .exp-question {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 56ch;
+  }
+}
+
+/* Compact 1-row Stage Index rail on business folios */
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] {
+  margin-block: 0 var(--lg);
+  gap: var(--xs);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-rail {
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 2px var(--sm);
+  gap: 4px;
+}
+@media (width >= 1100px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-rail {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--md);
+    padding: 0 var(--sm);
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-stage-tabs {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sm);
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-rail-meta {
+    grid-column: 2;
+    grid-row: 1;
+    flex-wrap: nowrap;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-mission {
+    display: none;
+  }
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-focus-chip {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding-inline: var(--xs);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-focus-badge {
+  border-radius: 2px;
+}
+
+/* Stage 1 Folio: unboxed root, single-line dateline, 4-column figure strip, quiet parameter bar */
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-root[data-folio-mode="business"] {
+  margin: 0 0 var(--lg);
+  padding: 0;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-exec-summary {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: var(--sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px var(--xs) 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stream {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xs) var(--sm);
+  padding: 2px var(--xs);
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stream-badge {
+  padding: 1px var(--xs);
+  font: var(--micro);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-exec-kicker {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--action);
+  flex-shrink: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-exec-metrics {
+  font: var(--caption);
+  color: var(--secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
   background: var(--surface);
   border: 0;
   border-block: 1px solid var(--border-subtle);
   border-radius: 0;
-  box-shadow: none;
 }
-main[data-archetype="executive"] .tw-companion,
-main[data-archetype="executive"] .tw-stage-card {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 2px;
+@media (width < 900px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-main[data-archetype="executive"] .tw-kpi {
+@media (width < 560px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi {
   background: var(--surface);
   border: 0;
   border-inline-start: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding-block: var(--xs);
+  padding: 3px var(--md);
+  gap: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi-val {
+  line-height: 1.08;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi:first-child {
+  border-inline-start: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-command-deck {
+  padding: 0 var(--xs);
+  gap: 2px var(--md);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+@media (width >= 1100px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-command-deck {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stress-bar {
+  padding: 2px 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-controls {
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: var(--xs) var(--sm);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stage-card {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: var(--xs);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-surface {
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--md) var(--lg);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-chart-box {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: var(--xs) 0 var(--sm);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-provenance {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font: var(--micro);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-tabs {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 0;
+  gap: var(--md);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-table-wrap {
+  border: 0;
+  border-radius: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-table :is(th, td) {
+  border-inline: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-table thead th {
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 2px solid var(--ink);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-pill {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-weight: 600;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-legend {
+  padding: var(--xs) 0;
+  background: transparent;
+  border: 0;
+}
+
+/* Exhibit 2 Companion Spread & Editorial Scope Appendix */
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-companion {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-companion > :first-child {
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--md) var(--lg);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-companion > :first-child::before {
+  content: "EXHIBIT 2 \00b7  ANALYTICAL SPREAD";
+  display: block;
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--action);
+  margin-bottom: var(--xs);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-desk-pane, .tw-retail-receipt, .tw-desk-compare) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--sm) 0 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-desk-row, .tw-desk-item, .tw-desk-ev) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--xs) 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-desk-stat-btn {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-desk-stat-btn.is-active {
+  border-color: var(--action);
+  box-shadow: inset 3px 0 0 var(--action);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-desk-svg {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-side {
+  background: var(--surface);
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--md) var(--lg);
+  gap: var(--md);
+}
+@media (width >= 960px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: start;
+  }
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-pin-delta, .tw-scenario-slots) {
+    grid-column: 1 / -1;
+  }
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-hierarchy-col {
+  display: grid;
+  gap: var(--xs);
+  min-width: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-side-title {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  margin: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-list {
+  display: grid;
+  gap: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  max-height: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-badge {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-row {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--xs) var(--sm);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-row:hover {
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-node-row.is-selected, .tw-node-row[aria-selected="true"]) {
+  background: color-mix(in srgb, var(--action) 8%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--action);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-inspector {
+  background: transparent;
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 0 var(--md);
+}
+@media (width < 960px) {
+  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-inspector {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border-subtle);
+    padding: var(--sm) 0 0;
+  }
+}
+
+/* Stages 2, 3, and 4 Exhibit Folios */
+.wf-exhibit-kicker {
+  display: block;
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--action);
+  margin-bottom: 2px;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-live-banner {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 2px var(--xs);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-card {
+  background: var(--surface);
+  border: 0;
+  border-block-start: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--md) var(--lg);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-card-title {
+  font-family: var(--serif);
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-chart-scroll {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] :is(.wf-delta-card, .wf-queue-item, .wf-export-pre, .wf-dossier-tab, .wf-filter-chip, .wf-mode-btn, .wf-next-btn, .wf-action-btn) {
+  border-radius: 2px;
+  box-shadow: none;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-table :is(th, td) {
+  border-inline: 0;
+}
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-table thead th {
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* Connected 01 Finance Close Briefing (.fb) folio surface */
+main[data-archetype="executive"] .fb-totals {
+  gap: 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+main[data-archetype="executive"] .fb-totals > div {
+  background: var(--surface);
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-archetype="executive"] .fb-totals > div:first-child {
+  border-inline-start: 0;
+}
+main[data-archetype="executive"] .fb-totals strong {
+  font-family: var(--serif);
+}
+main[data-archetype="executive"] :is(.fb-row, .fb-cell, .fb-detail) {
+  border-radius: 0;
+  box-shadow: none;
+  border-inline: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+main[data-archetype="executive"] .fb-bar {
+  border-radius: 1px;
+}
+main[data-archetype="executive"] .fb .fb-chip {
+  border-radius: 2px;
+}
+
+/* executive: C-Suite Boardroom Folio (serif display, 3px ink rules, flush ink tabs, tailored buttons) */
+main[data-archetype="executive"] h1,
+main[data-archetype="executive"] h2,
+main[data-archetype="executive"] .cover.cover-compact h1,
+main[data-archetype="executive"] .exp-hero-main h1,
+main[data-archetype="executive"] .tw-companion h3,
+main[data-archetype="executive"] .tw-companion-head strong,
+main[data-archetype="executive"] .tw-desk-title,
+main[data-archetype="executive"] .tw-dash-title,
+main[data-archetype="executive"] .tw-kpi-val,
+article[data-archetype="executive"] h3 {
+  font-family: var(--serif);
+}
+main[data-archetype="executive"] :is(.cover.cover-compact, .tw-dash-surface, .tw-companion > :first-child) {
+  border-block-start: 3px solid var(--ink);
+}
+main[data-archetype="executive"] .tw-kpi {
+  border-inline-start: 1px solid var(--border-subtle);
 }
 main[data-archetype="executive"] .tw-kpi:first-child { border-inline-start: 0; }
 main[data-archetype="executive"] .tw-kpi.is-alert {
@@ -5785,6 +6311,10 @@ main[data-archetype="executive"] .chip[aria-current="page"]:hover {
 main[data-archetype="executive"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
   border-radius: 2px;
 }
+main[data-archetype="executive"] .tw-dash-table thead th {
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink);
+}
 main[data-archetype="executive"] .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"]) {
   border-color: var(--border-strong);
   background: var(--surface);
@@ -5804,16 +6334,6 @@ main[data-archetype="executive"] button:not(.primary):not(.rh-primary):not(.chip
   background: color-mix(in srgb, var(--ink) 6%, var(--surface));
   border-color: var(--ink);
 }
-main[data-archetype="executive"] .tw-dash-table-wrap { border: 0; border-radius: 0; }
-main[data-archetype="executive"] .tw-dash-table thead th {
-  background: var(--surface);
-  color: var(--ink);
-  font: var(--caption);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  border-bottom: 2px solid var(--ink);
-}
 article[data-archetype="executive"] {
   --card: 2px;
   --ctl-radius: 2px;
@@ -5831,67 +6351,83 @@ article[data-archetype="executive"] .photo span {
   font-family: var(--serif);
 }
 
-/* commercial: Retail Studio (bento cards, capsule controls, airy ledger) */
-main[data-archetype="commercial"] .tw-kpi {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--shadow-xs);
-  background: color-mix(in srgb, var(--action) 5%, var(--surface));
+/* commercial: Commercial Strategy Practice Folio (serif display, 3px action rules, flush action tabs, 2px geometry) */
+main[data-archetype="commercial"] h1,
+main[data-archetype="commercial"] h2,
+main[data-archetype="commercial"] .tw-companion h3,
+main[data-archetype="commercial"] .tw-companion-head strong,
+main[data-archetype="commercial"] .tw-desk-title,
+main[data-archetype="commercial"] .tw-dash-title,
+main[data-archetype="commercial"] .tw-kpi-val,
+article[data-archetype="commercial"] h3 {
+  font-family: var(--serif);
 }
-main[data-archetype="commercial"] :is(.tw-node-row, .tw-dash-surface) {
-  border-radius: 16px;
+main[data-archetype="commercial"] .cover.cover-compact,
+main[data-archetype="commercial"] .tw-dash-surface,
+main[data-archetype="commercial"] .tw-companion > :first-child,
+main[data-archetype="commercial"] .wf-shell[data-folio-mode="business"] .wf-card {
+  border-block-start: 3px solid var(--action);
 }
-main[data-archetype="commercial"] .tw-companion > * {
-  background: var(--surface);
-  border-radius: 12px;
+main[data-archetype="commercial"] .tw-dash-table :is(th, td) {
+  padding-block: var(--sm);
 }
-main[data-archetype="commercial"] .tw-dash-tabs {
-  background: var(--canvas);
-  padding: var(--xs);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--pill);
-  inline-size: fit-content;
-  max-inline-size: 100%;
-}
-main[data-archetype="commercial"] .wf-stage-tabs {
-  background: var(--canvas);
-  padding: var(--xs);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-}
-@media (width >= 720px) {
-  main[data-archetype="commercial"] .wf-stage-tabs { border-radius: var(--pill); }
+main[data-archetype="commercial"] .tw-kpi.is-alert {
+  border-block-start: 3px solid var(--comparison);
 }
 main[data-archetype="commercial"] .tw-dash-tab,
 main[data-archetype="commercial"] .wf-stage-tab {
-  border-radius: var(--pill);
-  border-color: transparent;
   background: transparent;
+  border-color: transparent;
+  border-radius: 0;
   color: var(--secondary);
+}
+main[data-archetype="commercial"] .tw-dash-tab:hover,
+main[data-archetype="commercial"] .wf-stage-tab:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--border-strong);
 }
 main[data-archetype="commercial"] .tw-dash-tab.is-active,
 main[data-archetype="commercial"] .tw-dash-tab[aria-selected="true"],
 main[data-archetype="commercial"] .wf-stage-tab.is-active {
-  background: var(--surface);
+  background: transparent;
+  border-color: transparent;
   color: var(--action);
   font-weight: 700;
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-xs);
+  box-shadow: inset 0 -3px 0 var(--action);
 }
-main[data-archetype="commercial"] .tw-dash-table :is(th, td) { padding-block: var(--sm); }
-main[data-archetype="commercial"] .tw-dash-pill { border-radius: var(--pill); }
+main[data-archetype="commercial"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
+  border-radius: 2px;
+}
 article[data-archetype="commercial"] {
-  --card: 16px;
-  --ctl-radius: var(--pill);
+  --card: 2px;
+  --ctl-radius: 2px;
+  border-block-start: 3px solid var(--action);
 }
-article[data-archetype="commercial"] .primary { border-radius: var(--pill); }
+article[data-archetype="commercial"] .primary {
+  border-radius: 2px;
+}
 article[data-archetype="commercial"] .photo span {
   clip-path: none;
-  border-radius: var(--pill);
-  padding-inline: var(--md);
+  border-radius: 0;
+  font-family: var(--serif);
 }
 
-/* institutional: Dossier (spine callouts, mono references, folder-index tabs, ruled registers) */
+/* institutional: Public-Sector Policy Brief (serif exhibits, mono references, 4px spine callouts, flush action tabs) */
+main[data-archetype="institutional"] h1,
+main[data-archetype="institutional"] h2,
+main[data-archetype="institutional"] .tw-companion h3,
+main[data-archetype="institutional"] .tw-companion-head strong,
+main[data-archetype="institutional"] .tw-desk-title,
+main[data-archetype="institutional"] .tw-dash-title,
+main[data-archetype="institutional"] .tw-kpi-val,
+article[data-archetype="institutional"] h3 {
+  font-family: var(--serif);
+}
+main[data-archetype="institutional"] :is(.tw-dash-surface, .tw-companion > :first-child) {
+  border-block-start: 2px solid var(--ink);
+}
 main[data-archetype="institutional"] .tw-kpi {
   box-shadow: inset 4px 0 0 var(--action);
 }
@@ -5899,7 +6435,7 @@ main[data-archetype="institutional"] .tw-kpi.is-alert {
   box-shadow: inset 4px 0 0 var(--comparison);
 }
 main[data-archetype="institutional"] .cover-compact {
-  box-shadow: inset 4px 0 0 var(--action), var(--shadow-sm);
+  box-shadow: inset 4px 0 0 var(--action);
 }
 main[data-archetype="institutional"] .exp-id-badge,
 main[data-archetype="institutional"] .tw-dash-provenance {
@@ -5909,28 +6445,34 @@ main[data-archetype="institutional"] .tw-dash-provenance {
 main[data-archetype="institutional"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
   border-radius: 4px;
 }
-main[data-archetype="institutional"] .tw-dash-tabs,
-main[data-archetype="institutional"] .wf-stage-tabs {
-  gap: var(--xs);
-  padding-bottom: 0;
+main[data-archetype="institutional"] .tw-dash-tabs {
   border-bottom: 2px solid var(--border-strong);
 }
 main[data-archetype="institutional"] .tw-dash-tab,
 main[data-archetype="institutional"] .wf-stage-tab {
-  border-radius: 4px 4px 0 0;
-  border-bottom: none;
-  background: var(--canvas);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  color: var(--secondary);
+}
+main[data-archetype="institutional"] .tw-dash-tab:hover,
+main[data-archetype="institutional"] .wf-stage-tab:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--border-strong);
 }
 main[data-archetype="institutional"] .tw-dash-tab.is-active,
 main[data-archetype="institutional"] .tw-dash-tab[aria-selected="true"],
 main[data-archetype="institutional"] .wf-stage-tab.is-active {
-  background: var(--surface);
+  background: transparent;
+  border-color: transparent;
   color: var(--ink);
-  border-color: var(--border-strong);
-  box-shadow: inset 0 3px 0 var(--action);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--action);
 }
 main[data-archetype="institutional"] .tw-dash-table :is(th, td) {
-  border-inline: 1px solid var(--border-subtle);
+  border-inline: 0;
 }
 article[data-archetype="institutional"] {
   --card: 4px;
@@ -5942,5 +6484,5 @@ article[data-archetype="institutional"] .photo span {
   border-radius: 2px;
   font-family: var(--mono);
 }
-article[data-archetype="institutional"] .primary { border-radius: 4px; }
+article[data-archetype="institutional"] .primary { border-radius: 2px; }
 
