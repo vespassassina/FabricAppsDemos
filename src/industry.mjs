@@ -1,6 +1,8 @@
 // Mounts one industry page. The controls stay in place while the finding, visual and evidence are redrawn,
 // so keyboard focus survives a change. Data comes from the model passed in; nothing is substituted here.
 import { esc } from './insights.mjs';
+import { isReportFolioSurface } from './catalogue.mjs';
+import { formatFolioKpiValue } from './twin-stage.mjs';
 import { getWorkflowDossier } from './workflow-workbench.mjs';
 import { controlsFor, pages } from './industry-pages.mjs';
 import { table } from './industry-visuals.mjs';
@@ -18,6 +20,35 @@ import { pageNames, renderExperienceHero } from './shell.mjs';
 import { parseScenarioQuery } from './url-state.mjs';
 
 export { downloadSafeCsv, serializeSafeCsv };
+
+const FINDING_LEAD_SPLIT_RE = /^([\s\S]{23,}?[.!?])(\s+)(?=[A-Z0-9\u20ac\u00a3$])([\s\S]+)$/;
+
+// D99.3 two-tier editorial takeaway formatter: splits multi-sentence prose into a serif lead + sans supporting detail.
+export function renderFinding(el, text, prefix = 'ip-finding') {
+  if (!el || typeof el.replaceChildren !== 'function') return el;
+  const raw = String(text ?? '');
+  const doc = el.ownerDocument ?? (typeof document !== 'undefined' ? document : null);
+  const mk = (tag, cls, body) => {
+    if (doc && typeof doc.createElement === 'function') {
+      const node = doc.createElement(tag);
+      node.className = cls;
+      node.textContent = body;
+      return node;
+    }
+    return makeDomEl(tag, { class: cls }, body);
+  };
+  const match = FINDING_LEAD_SPLIT_RE.exec(raw);
+  if (match) {
+    el.replaceChildren(
+      mk('strong', `${prefix}-lead`, match[1]),
+      match[2],
+      mk('span', `${prefix}-sub`, match[3]),
+    );
+  } else {
+    el.replaceChildren(mk('strong', `${prefix}-lead`, raw));
+  }
+  return el;
+}
 
 const BRIEFING_GUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const cleanMdText = val => String(val ?? '')
@@ -247,8 +278,10 @@ function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
     finding.append(pbi);
   }
 
-  // Wrap the scroll region inside a dedicated right-hand workbench column alongside toolbar + inspector.
-  const workbench = makeDomEl('div', { class: 'ip-workbench' });
+  const isBusinessFolio = isReportFolioSurface(entry.id, view);
+
+  // Wrap the scroll region inside a dedicated right-hand workbench column on spatial pages,
+  // or keep .ip-scroll + Export CSV directly in single-column .ip-out with secondary tools in a closed drawer on business folios.
   const bar = makeDomEl('div', { class: 'ip-evidence-bar', role: 'region', 'aria-label': 'Evidence table tools' });
   const filterInput = makeDomEl('input', {
     type: 'search',
@@ -266,7 +299,11 @@ function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
     class: 'btn-ghost ip-export-btn',
     'data-export-csv': 'workbench',
   }, 'Export CSV');
-  bar.append(filterInput, countBadge, clearFilterBtn, exportCsvBtn);
+  if (isBusinessFolio) {
+    bar.append(filterInput, countBadge, clearFilterBtn);
+  } else {
+    bar.append(filterInput, countBadge, clearFilterBtn, exportCsvBtn);
+  }
 
   const numericCols = new Set();
   headCells.forEach((th, colIdx) => {
@@ -470,10 +507,24 @@ function enhanceWorkbench(out, { entry, view, spec, state, model, result }) {
 
   const queryInspector = createQueryInspector(entry, view, spec.name, state, 'workbench');
 
-  // Replace scroll in out with the composite workbench container (bar + scroll + inspector + query).
-  if (typeof scroll.after === 'function') scroll.after(workbench);
-  else out.append(workbench);
-  workbench.append(bar, scroll, inspector, queryInspector);
+  if (isBusinessFolio) {
+    const exportRow = makeDomEl('div', { class: 'ip-export-row' });
+    exportRow.append(exportCsvBtn);
+    const drawer = makeDomEl('details', { class: 'ip-workbench-drawer' });
+    const drawerBench = makeDomEl('div', { class: 'ip-workbench' });
+    drawerBench.append(bar, inspector, queryInspector);
+    drawer.append(
+      makeDomEl('summary', { class: 'ip-workbench-summary' }, 'Evidence tools'),
+      drawerBench,
+    );
+    if (typeof scroll.after === 'function') scroll.after(exportRow, drawer);
+    else out.append(exportRow, drawer);
+  } else {
+    const workbench = makeDomEl('div', { class: 'ip-workbench' });
+    if (typeof scroll.after === 'function') scroll.after(workbench);
+    else out.append(workbench);
+    workbench.append(bar, scroll, inspector, queryInspector);
+  }
   renderInspector();
 }
 
@@ -543,11 +594,12 @@ export async function mountIndustry(host, entry, view, model, options = {}) {
     const exhibitKicker = `EXHIBIT 1 · ${String(spec.name ?? view).toUpperCase()}`;
     out.innerHTML = `<div class="ip-exhibit-head">
       <span class="ip-exhibit-kicker">${esc(exhibitKicker)}</span>
-      <p class="ip-finding" role="status"><strong>${esc(result.finding)}</strong></p>
+      <p class="ip-finding" role="status">${esc(result.finding)}</p>
     </div>
       <figure class="ip-fig">${result.svg}</figure>
       <div class="ip-scroll" role="region" tabindex="0" aria-label="Evidence table">${table(`${spec.name} · ${state.join(' · ')}`, result.head, result.rows)}</div>
       <footer class="ip-exhibit-foot">Source: ${esc(model.source)} · ${esc(result.period)}</footer>`;
+    renderFinding(out.querySelector?.('.ip-finding'), result.finding, 'ip-finding');
     enhanceWorkbench(out, { entry, view, spec, state, model, result });
     applySvgScaleFloor(out);
   };
@@ -639,10 +691,26 @@ export async function mountBoard(host, entry, model, options = {}) {
     .replace(/Direct Lake/gi, 'Live workspace')
     .replace(/evidence rows/gi, 'tracked items')
     .replace(/Decision records/gi, 'scenarios');
+  const isBusinessFolio = isReportFolioSurface(entry.id, 'board');
+  const truncSub = (s, max = 64) => {
+    const clean = cleanBoardText(s).replace(/\s+/g, ' ').trim();
+    if (!clean) return 'Current snapshot';
+    if (clean.length <= max) return clean;
+    const cut = clean.slice(0, max - 1);
+    const sp = cut.lastIndexOf(' ');
+    return `${(sp >= 20 ? cut.slice(0, sp) : cut).replace(/[,:;·-]+$/, '').trim()}…`;
+  };
   const compactBoardKpi = (rawLabel, rawVal, rawSub) => {
     const label = cleanBoardText(rawLabel);
     let val = cleanBoardText(rawVal).replace(/\s+/g, ' ').trim() || 'Current view';
     let sub = cleanBoardText(rawSub).replace(/\s+/g, ' ').trim();
+    // D101.3: a period value carrying a qualifier keeps the period as the figure and moves the qualifier to the sub line.
+    const periodSplit = /^(\d{4}-(?:Q\d|\d{2}))\s*·\s*([^·]+?)(?:\s*·.*)?$/.exec(val);
+    if (periodSplit) {
+      // The period echo in the old sub and the narrative tail of the value both drop; the qualifier is the sub line.
+      val = periodSplit[1];
+      sub = periodSplit[2];
+    }
     if (val.length > 28 && val.includes('·')) {
       const parts = val.split(/\s*·\s*/).filter(Boolean);
       let acc = parts[0] ?? val;
@@ -653,14 +721,14 @@ export async function mountBoard(host, entry, model, options = {}) {
       }
       const rest = parts.slice(kept).join(' · ');
       val = acc;
-      if (rest && !sub.includes(rest)) sub = sub ? `${rest} · ${sub}` : rest;
+      if (!isBusinessFolio && rest && !sub.includes(rest)) sub = sub ? `${rest} · ${sub}` : rest;
     }
     if (val.length > 28) {
       const parenIdx = val.indexOf('(');
       if (parenIdx > 4 && parenIdx <= 28) {
         const extra = val.slice(parenIdx).trim();
         val = val.slice(0, parenIdx).trim();
-        if (extra && !sub.includes(extra)) sub = sub ? `${extra} · ${sub}` : extra;
+        if (!isBusinessFolio && extra && !sub.includes(extra)) sub = sub ? `${extra} · ${sub}` : extra;
       }
     }
     if (val.length > 28) {
@@ -668,33 +736,55 @@ export async function mountBoard(host, entry, model, options = {}) {
       const cut = val.slice(0, 27);
       const sp = cut.lastIndexOf(' ');
       val = `${(sp >= 12 ? cut.slice(0, sp) : cut).replace(/[,:;·-]+$/, '').trim()}…`;
-      if (!sub.includes(full)) sub = sub ? `${full} · ${sub}` : full;
+      if (!isBusinessFolio && !sub.includes(full)) sub = sub ? `${full} · ${sub}` : full;
     }
-    return [label, val, sub || 'Current snapshot'];
+    return [label, val, isBusinessFolio ? truncSub(sub, 64) : (sub || 'Current snapshot')];
   };
   const detailValue = (res) => res.period || `${res.rows.length} tracked items`;
+  const reportSubFor = (res, st) => isBusinessFolio
+    ? `${st.filter(Boolean).join(' · ') || 'Latest cut'} · ${res.rows.length} ${res.rows.length === 1 ? 'cohort' : 'cohorts'}`
+    : res.finding;
+  const detailSubFor = (res, st) => isBusinessFolio
+    ? `${st.filter(Boolean).join(' · ') || 'Audit grain'} · ${res.rows.length} tracked items`
+    : res.finding;
   const kpiSpecs = [
-    [reportName, reportRes.period || reportRes.rows?.[0]?.[0] || 'Current view', reportRes.finding],
-    [detailName, detailValue(detailRes), detailRes.finding],
+    [reportName, reportRes.period || reportRes.rows?.[0]?.[0] || 'Current view', reportSubFor(reportRes, reportState)],
+    [detailName, detailValue(detailRes), detailSubFor(detailRes, detailState)],
     [
       focusEnt ? `Focus · ${focusEnt.label}` : 'Primary variance',
       focusEnt?.badge || (leadDec ? formatComparison(leadDec).gap : reportRes.period) || 'Current view',
-      focusEnt?.metric || focusEnt?.summary || (leadDec?.evidence ?? detailRes.finding),
+      isBusinessFolio
+        ? (focusEnt?.metric || (leadDec ? `${leadDec.metric} · ${leadDec.period}` : `${model.source}`))
+        : (focusEnt?.metric || focusEnt?.summary || (leadDec?.evidence ?? detailRes.finding)),
     ],
     [
       'Governance & action',
       dossier?.decisions?.gateSummary ? 'Session rehearsal gated' : (preset0?.owner || `${unknownCount > 0 ? 'Unknowns preserved' : 'Verified snapshot'}`),
-      preset0?.label || dossier?.mission || entry.question || 'Read-only review',
+      isBusinessFolio
+        ? (preset0?.label || 'Read-only synthetic snapshot · Zero writeback')
+        : (preset0?.label || dossier?.mission || entry.question || 'Read-only review'),
     ],
   ].map(([label, val, sub]) => compactBoardKpi(label, val, sub));
   const kpiCards = [];
+  // D100.3: folio KPI values render compact; the exact figure stays in title and in the Markdown export.
+  const paintKpiVal = (card, raw) => {
+    const shown = formatFolioKpiValue(raw);
+    card.raw = raw;
+    card.valEl.textContent = shown;
+    // D101.3: phrase cells wrap at a smaller size; metric cells stay on one line.
+    card.valEl.setAttribute('data-kpi-kind', /\s/.test(shown) || shown.length > 10 ? 'phrase' : 'metric');
+    if (shown !== raw) card.valEl.setAttribute('title', raw);
+    else card.valEl.removeAttribute?.('title');
+  };
   for (const [label, val, sub] of kpiSpecs) {
-    const valEl = makeDomEl('strong', { class: 'ip-board-kpi-val' }, val);
+    const valEl = makeDomEl('strong', { class: 'ip-board-kpi-val' });
     const subEl = makeDomEl('small', { class: 'ip-board-kpi-sub' }, sub);
     const card = makeDomEl('div', { class: 'ip-board-kpi' });
     const labelEl = makeDomEl('span', { class: 'ip-board-kpi-label' }, label);
     card.append(labelEl, valEl, subEl);
-    kpiCards.push({ labelEl, valEl, subEl });
+    const entryCard = { labelEl, valEl, subEl, raw: val };
+    paintKpiVal(entryCard, val);
+    kpiCards.push(entryCard);
     kpiStrip.append(card);
   }
   const boardToolbar = makeDomEl('div', { class: 'ip-board-toolbar chips', role: 'toolbar', 'aria-label': 'Executive briefing actions' });
@@ -712,7 +802,7 @@ export async function mountBoard(host, entry, model, options = {}) {
       period: latestReportRes.period || reportState.join(' · '),
       source: model.source,
       kpis: [
-        ...kpiCards.map(c => ({ label: c.labelEl.textContent, value: c.valEl.textContent, detail: c.subEl.textContent })),
+        ...kpiCards.map(c => ({ label: c.labelEl.textContent, value: c.raw, detail: c.subEl.textContent })),
       ],
       findings: [latestReportRes.finding, latestDetailRes.finding],
       decisionRows,
@@ -737,9 +827,8 @@ export async function mountBoard(host, entry, model, options = {}) {
       makeDomEl('a', { class: 'chip', href }, `Open ${title} →`),
     );
     const slicerBar = makeDomEl('div', { class: 'ip-board-slicers', role: 'group', 'aria-label': `${title} slicers` });
-    const findingStrong = makeDomEl('strong', {}, initialRes.finding);
     const finding = makeDomEl('p', { class: 'ip-board-finding' });
-    finding.append(findingStrong);
+    renderFinding(finding, initialRes.finding, 'ip-board-finding');
     const fig = makeDomEl('figure', { class: 'ip-fig' });
     fig.innerHTML = initialRes.svg;
     const foot = makeDomEl('footer', { class: 'ip-exhibit-foot' }, `Source: ${model.source} · ${initialRes.period}`);
@@ -761,18 +850,18 @@ export async function mountBoard(host, entry, model, options = {}) {
         try {
           const nextRes = await spec.run(model, state);
           if (seq !== runSeq) return;
-          findingStrong.textContent = nextRes.finding;
+          renderFinding(finding, nextRes.finding, 'ip-board-finding');
           fig.innerHTML = nextRes.svg;
           foot.textContent = `Source: ${model.source} · ${nextRes.period}`;
           if (kpiIdx === 0) {
             latestReportRes = nextRes;
-            const [, nextVal, nextSub] = compactBoardKpi(reportName, nextRes.period || 'Current view', nextRes.finding);
-            kpiCards[0].valEl.textContent = nextVal;
+            const [, nextVal, nextSub] = compactBoardKpi(reportName, nextRes.period || 'Current view', reportSubFor(nextRes, state));
+            paintKpiVal(kpiCards[0], nextVal);
             kpiCards[0].subEl.textContent = nextSub;
           } else if (kpiIdx === 1) {
             latestDetailRes = nextRes;
-            const [, nextVal, nextSub] = compactBoardKpi(detailName, detailValue(nextRes), nextRes.finding);
-            kpiCards[1].valEl.textContent = nextVal;
+            const [, nextVal, nextSub] = compactBoardKpi(detailName, detailValue(nextRes), detailSubFor(nextRes, state));
+            paintKpiVal(kpiCards[1], nextVal);
             kpiCards[1].subEl.textContent = nextSub;
           }
         } catch {
@@ -995,7 +1084,16 @@ export async function mountBoard(host, entry, model, options = {}) {
   const exportNote = makeDomEl('p', { class: 'ip-board-export-note', 'data-board-export-note': 'true' },
     `Export specification (${entry.id}_Report): 3 pages · ${visualCount} visuals · session-only executive pack`);
   pbiSection.append(pbiHead, tabBar, pbiStage, exportNote);
-  root.append(pbiSection, createQueryInspector(entry, 'board', 'Executive Board', [reportRes.period], 'board'));
+  if (isBusinessFolio) {
+    const pbiDrawer = makeDomEl('details', { class: 'ip-pbi-drawer' });
+    pbiDrawer.append(
+      makeDomEl('summary', { class: 'ip-pbi-summary' }, 'Power BI report pack'),
+      pbiSection,
+    );
+    root.append(pbiDrawer, createQueryInspector(entry, 'board', 'Executive Board', [reportRes.period], 'board'));
+  } else {
+    root.append(pbiSection, createQueryInspector(entry, 'board', 'Executive Board', [reportRes.period], 'board'));
+  }
 
   host.replaceChildren(root);
 }

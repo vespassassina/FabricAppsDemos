@@ -222,7 +222,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
       return [
         {
           label: 'Margin Bridge',
-          summary: `Active merchandising plan delivers ${fmtEur(plan.displayedNetEur)} net contribution (${signedEur(plan.liftVsHoldEur)} vs Hold), accounting for sibling STYLE-402 cannibalisation and inter-store shuttle drag.`,
+          summary: `The active plan delivers ${fmtEur(plan.displayedNetEur)} net contribution (${signedEur(plan.liftVsHoldEur)} vs Hold) after sibling cannibalisation and shuttle drag`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
             title: `Seasonal net contribution waterfall · ${plan.reallocate ? 'Reallocate 140u' : `Markdown -${plan.markdownPct}%`}`,
@@ -247,7 +247,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
         },
         {
           label: 'Ringfence & RFID Gate',
-          summary: 'Exportable inventory deducts BOPIS reservations and display minimums first; Store-Harbor (STR-04) is excluded with a 47-day overdue RFID cycle count.',
+          summary: 'Exportable stock nets BOPIS reservations and display minimums; Store-Harbor is excluded for a 47-day overdue RFID count',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Exportable units after BOPIS ringfence & 30-day RFID gate',
@@ -271,7 +271,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
         },
         {
           label: 'Strategy Comparison',
-          summary: 'Head-to-head economics contrasting Hold, −30% Chain-Wide Clearance, and 140-unit Inter-Store Reallocation.',
+          summary: 'Hold, a 30% chain-wide clearance and a 140-unit inter-store reallocation differ in net economics',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Net seasonal contribution by merchandising strategy (EUR)',
@@ -300,7 +300,7 @@ export function mountMarkdownTwin(root, _facts, options = {}) {
         attr: 'data-retail-desk',
         value: 'markdown',
         label: 'Markdown ladder and inter-store allocation desk',
-        title: 'Markdown Ladder & Inter-Store Allocation Desk',
+        title: 'Markdown ladder: price cuts and inter-store allocation',
         hint: 'BOPIS ringfence · sibling cannibalisation halo · overdue RFID gate',
       });
 

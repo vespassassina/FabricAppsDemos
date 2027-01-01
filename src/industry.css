@@ -143,6 +143,12 @@
 .ip-sort-glyph { font-style: normal; font-size: .78em; color: var(--secondary); }
 .ip-scroll thead th[aria-sort="ascending"] .ip-sort-glyph,
 .ip-scroll thead th[aria-sort="descending"] .ip-sort-glyph { color: var(--action); }
+/* D101.5: the sort glyph shows only on hover, focus or an active sort. The visible rule precedes the rest rule; selector weight keeps it winning. */
+.ip-scroll thead th:hover .ip-sort-glyph,
+.ip-scroll thead th:focus-within .ip-sort-glyph,
+.ip-scroll thead th[aria-sort="ascending"] .ip-sort-glyph,
+.ip-scroll thead th[aria-sort="descending"] .ip-sort-glyph { opacity: 1; }
+.ip-sort-glyph { opacity: 0; }
 .ip-scroll tbody tr { cursor: pointer; }
 .ip-scroll tbody tr:hover { background: color-mix(in srgb, var(--action) 5%, var(--surface)); }
 .ip-scroll tbody tr.is-selected {
@@ -502,56 +508,289 @@
   display: grid;
   gap: var(--md);
 }
-/* D93: v1.10.0 + D98 v1.12.0 McKinsey / BCG Executive Folio on Board, Report and Detail surfaces.
+.ip-finding-lead,
+.ip-board-finding-lead {
+  display: block;
+  font: var(--section);
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.ip-finding-sub,
+.ip-board-finding-sub {
+  display: block;
+  margin-top: var(--xs);
+  font: var(--body);
+  font-family: var(--sans);
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--secondary);
+}
+.ip-export-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* D93: v1.10.0 + D98 v1.12.0 + D99 v1.13.0 McKinsey Editorial Distillation on Board, Report and Detail surfaces.
    Tokens only; technical experiences have no rules here by design. */
 
-/* Shared business-folio surfaces across executive, commercial, and institutional */
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .industry,
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-board-panel {
+/* D99.1 Single-column 74rem reading column and unboxed folio surfaces */
+main[data-report-surface="folio"],
+main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) {
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: clamp(var(--lg), 4vw, var(--xxl));
+}
+main[data-report-surface="folio"] .industry {
+  background: transparent;
+  border: 0;
   border-radius: 0;
   box-shadow: none;
+  padding: 0;
+  gap: var(--xl);
+}
+main[data-report-surface="folio"] .ip-view {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] .ip-ask {
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  max-width: 68ch;
+}
+main[data-report-surface="folio"] .ip-ctls {
+  gap: var(--xs) var(--xl);
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+main[data-report-surface="folio"] .ip-ctls .chip {
+  border-color: transparent;
+  background: transparent;
+  color: var(--secondary);
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: var(--sm);
+}
+main[data-report-surface="folio"] .ip-ctls .chip:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+main[data-report-surface="folio"] .ip-ctls .chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+main[data-report-surface="folio"] .ip-out {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lg);
+  padding: var(--lg) 0;
+  background: transparent;
+  border: 0;
+  border-block-start: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] .ip-exhibit-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  gap: var(--xs);
+}
+main[data-report-surface="folio"] .ip-fig {
+  position: static;
+}
+main[data-report-surface="folio"] .ip-svg .ip-gd {
+  stroke: color-mix(in srgb, var(--border-subtle) 32%, transparent);
+}
+main[data-report-surface="folio"] :is(.ip-finding-lead, .ip-board-finding-lead) {
+  font-family: var(--serif);
+  font-size: clamp(1.125rem, 1.4vw, 1.3125rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  max-width: 68ch;
+}
+main[data-report-surface="folio"] :is(.ip-finding-sub, .ip-board-finding-sub) {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--secondary);
+  max-width: 68ch;
+}
+main[data-report-surface="folio"] .ip-scroll {
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+main[data-report-surface="folio"] .ip-scroll table {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+main[data-report-surface="folio"] .ip-scroll thead th {
+  background: var(--surface);
+  color: var(--secondary);
+  font: var(--micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-top: 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+main[data-report-surface="folio"] .ip-scroll :is(th, td) {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle);
   border-inline: 0;
-  border-bottom: 1px solid var(--border-subtle);
+}
+main[data-report-surface="folio"] .ip-board {
+  gap: var(--xxl);
+}
+main[data-report-surface="folio"] .ip-board-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xl);
+  background: transparent;
+  border: 0;
+}
+@media (width < 900px) {
+  main[data-report-surface="folio"] .ip-board-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lg);
+  }
+}
+@media (width < 560px) {
+  main[data-report-surface="folio"] .ip-board-kpis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--md);
+  }
 }
 main[data-archetype="executive"] .ip-board-kpi,
 main[data-archetype="commercial"] .ip-board-kpi,
 main[data-archetype="institutional"] .ip-board-kpi {
-  background: var(--surface);
+  background: transparent;
   border: 0;
-  border-inline-start: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding-block: var(--xs);
+  padding: var(--xs) 0;
+  gap: 2px;
 }
-main[data-archetype="executive"] .ip-board-kpi:first-child,
-main[data-archetype="commercial"] .ip-board-kpi:first-child,
-main[data-archetype="institutional"] .ip-board-kpi:first-child {
-  border-inline-start: 0;
+main[data-report-surface="folio"] .ip-board-kpi-label {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-pbi-tabs {
+main[data-report-surface="folio"] .ip-board-kpi-val {
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+main[data-report-surface="folio"] .ip-board-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--xxl) + var(--sm));
+}
+main[data-report-surface="folio"] :is(.ip-board-panel, .ip-board-decision) {
+  background: transparent;
+  border: 0;
+  border-block-start: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--lg) 0;
+  gap: var(--lg);
+}
+main[data-report-surface="folio"] .ip-board-decision h2 {
+  font-family: var(--serif);
+}
+main[data-report-surface="folio"] .ip-board-dec-head > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm) var(--md);
+}
+main[data-report-surface="folio"] .ip-board-decision select {
+  width: auto;
+  max-width: 16rem;
+}
+main[data-report-surface="folio"] .ip-pbi-preview {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--lg) 0;
+}
+main[data-report-surface="folio"] .ip-pbi-vcard {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--sm) 0;
+}
+main[data-report-surface="folio"] details.ip-depth {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] :is(details.ip-workbench-drawer, details.ip-pbi-drawer, details.ip-query-inspector) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] :is(details.ip-workbench-drawer, details.ip-pbi-drawer, details.ip-depth, details.ip-query-inspector) > summary {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--xs) 0;
+  font: var(--label);
+  font-weight: 600;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] :is(details.ip-workbench-drawer, details.ip-pbi-drawer, details.ip-depth, details.ip-query-inspector) > summary:hover,
+main[data-report-surface="folio"] :is(details.ip-workbench-drawer, details.ip-pbi-drawer, details.ip-depth, details.ip-query-inspector)[open] > summary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+main[data-report-surface="folio"] details.ip-workbench-drawer[open] {
+  display: grid;
+  gap: var(--md);
+}
+main[data-report-surface="folio"] .ip-inspector {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--md) 0 0;
+}
+main[data-report-surface="folio"] .ip-pbi-tabs {
   background: transparent;
   padding: 0;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
-  gap: var(--md);
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-scroll {
-  border: 0;
-  border-radius: 0;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-scroll thead th {
-  background: var(--surface);
-  color: var(--ink);
-  font: var(--micro);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-bottom: 2px solid var(--ink);
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .ip-scroll :is(th, td) {
-  border-top: 1px solid var(--border-subtle);
-  border-inline: 0;
+  gap: var(--lg);
 }
 
 /* executive: C-Suite Boardroom Folio */
@@ -560,9 +799,9 @@ main[data-archetype="executive"] .ip-board-panel h2,
 main[data-archetype="executive"] .ip-board-kpi-val {
   font-family: var(--serif);
 }
-main[data-archetype="executive"] .industry,
+main[data-archetype="executive"] .ip-out,
 main[data-archetype="executive"] .ip-board-panel {
-  border-block-start: 3px solid var(--ink);
+  border-block-start: 2px solid var(--ink);
 }
 main[data-archetype="executive"] [data-pbi-page] {
   background: transparent;
@@ -574,7 +813,7 @@ main[data-archetype="executive"] [data-pbi-page]:hover {
   background: transparent;
   border-color: transparent;
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--border-strong);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
 }
 main[data-archetype="executive"] [data-pbi-page][aria-pressed="true"] {
   background: transparent;
@@ -590,9 +829,9 @@ main[data-archetype="commercial"] .ip-board-panel h2,
 main[data-archetype="commercial"] .ip-board-kpi-val {
   font-family: var(--serif);
 }
-main[data-archetype="commercial"] .industry,
-main[data-archetype="commercial"] .ip-board-panel {
-  border-block-start: 3px solid var(--action);
+main[data-archetype="commercial"] .ip-ctls .chip[aria-pressed="true"] {
+  color: var(--action);
+  box-shadow: inset 0 -2px 0 var(--action);
 }
 main[data-archetype="commercial"] [data-pbi-page] {
   background: transparent;
@@ -604,7 +843,7 @@ main[data-archetype="commercial"] [data-pbi-page]:hover {
   background: transparent;
   border-color: transparent;
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--border-strong);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
 }
 main[data-archetype="commercial"] [data-pbi-page][aria-pressed="true"] {
   background: transparent;
@@ -620,19 +859,19 @@ main[data-archetype="institutional"] .ip-board-panel h2,
 main[data-archetype="institutional"] .ip-board-kpi-val {
   font-family: var(--serif);
 }
-main[data-archetype="institutional"] .industry,
+main[data-archetype="institutional"] .ip-out,
 main[data-archetype="institutional"] .ip-board-panel {
   border-block-start: 2px solid var(--ink);
 }
-main[data-archetype="institutional"] .ip-board-kpi,
-main[data-archetype="institutional"] .ip-finding {
-  box-shadow: inset 4px 0 0 var(--action);
+main[data-archetype="institutional"] .ip-ctls .chip[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--action);
 }
 main[data-archetype="institutional"] .ip-finding {
+  box-shadow: inset 4px 0 0 var(--action);
   padding-inline-start: var(--md);
 }
 main[data-archetype="institutional"] .ip-pbi-tabs {
-  border-bottom: 2px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-subtle);
 }
 main[data-archetype="institutional"] [data-pbi-page] {
   background: transparent;
@@ -644,7 +883,7 @@ main[data-archetype="institutional"] [data-pbi-page]:hover {
   background: transparent;
   border-color: transparent;
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--border-strong);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
 }
 main[data-archetype="institutional"] [data-pbi-page][aria-pressed="true"] {
   background: transparent;
@@ -661,4 +900,232 @@ main[data-archetype="institutional"] .ip-scroll :is(th, td) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: var(--sm);
+}
+
+/* D100.3 / D100.4: quiet Evidence tools drawer and one-line board KPI numerals. */
+main[data-report-surface="folio"] details.ip-workbench-drawer,
+main[data-report-surface="folio"] details.it-arch-drawer {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] :is(summary.ip-workbench-summary, summary.it-arch-summary) {
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: var(--label);
+  font-weight: 600;
+  color: var(--secondary);
+  cursor: pointer;
+}
+main[data-report-surface="folio"] .ip-board-kpi-val {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* D101: McKinsey publication polish. One white briefing sheet, one shared inner margin,
+   square underline controls, quiet chrome and focal-only exhibits. Tokens only. */
+
+/* D101.1: the unified sheet. Mobile is flush; from 900px it floats as a paper sheet. */
+main[data-report-surface="folio"] {
+  background: var(--surface);
+  max-width: 74rem;
+  margin-inline: auto;
+  margin-block: 0;
+  padding: clamp(24px, 2vw, 32px) clamp(20px, 4vw, 56px) clamp(32px, 3.5vw, 48px);
+}
+@media (width >= 900px) {
+  main[data-report-surface="folio"] {
+    margin-block: var(--xl) var(--xxl);
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    box-shadow: 0 12px 32px -16px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+}
+:root[data-theme="dark"] main[data-report-surface="folio"] {
+  box-shadow: none;
+}
+
+/* D101.1: every container inside the sheet shares the sheet margin, so h1, KPIs, Exhibit titles
+   and the companion line up on one left edge. The :root prefix outranks older island rules. */
+:root main[data-report-surface="folio"] .exp-hero-wrap,
+:root main[data-report-surface="folio"] .cover-compact,
+:root main[data-report-surface="folio"] .wf-rail,
+:root main[data-report-surface="folio"] .tw-root,
+:root main[data-report-surface="folio"] .tw-dash-surface,
+:root main[data-report-surface="folio"] [data-tw-companion="true"],
+:root main[data-report-surface="folio"] .tw-desk-card,
+:root main[data-report-surface="folio"] .tw-companion-card,
+:root main[data-report-surface="folio"] .wf-card,
+:root main[data-report-surface="folio"] .industry,
+:root main[data-report-surface="folio"] .ip-out,
+:root main[data-report-surface="folio"] .ip-board-panel,
+:root main[data-report-surface="folio"] .ip-board-decision,
+:root main[data-report-surface="folio"] .ip-pbi-drawer,
+:root main[data-report-surface="folio"] .wf-entity-strip,
+:root main[data-report-surface="folio"] .wf-tech-drawer,
+:root main[data-report-surface="folio"] .fb {
+  padding-inline: 0;
+  max-width: none;
+  background: transparent;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] :is(.exp-hero, .tw-stage-wrap, .wf-shell, .ip-head, .ip-depth, .ip-board) {
+  padding-inline: 0;
+  margin-inline: 0;
+}
+/* The institutional spine inset is replaced by the sheet margin on folio routes. */
+:root main[data-report-surface="folio"] :is(.cover, .cover.cover-compact),
+:root main[data-report-surface="folio"] .cover-compact {
+  box-shadow: none;
+  padding-inline: 0;
+  padding-inline-start: 0;
+}
+
+/* D101.2: square underline controls. Active underline rules above stay in force. */
+:root main[data-report-surface="folio"] .wf-stage-tab,
+:root main[data-report-surface="folio"] .wf-mode-btn,
+:root main[data-report-surface="folio"] .tw-dash-tab,
+:root main[data-report-surface="folio"] .tw-mode-btn,
+:root main[data-report-surface="folio"] .tw-desk-chip-row > button,
+:root main[data-report-surface="folio"] .tw-desk-toolbar button,
+:root main[data-report-surface="folio"] .ip-ctls .chip,
+:root main[data-report-surface="folio"] .ip-pbi-tab,
+:root main[data-report-surface="folio"] .wf-entity-pill,
+:root main[data-report-surface="folio"] .wf-dossier-tab,
+:root main[data-report-surface="folio"] .wf-filter-btn,
+:root main[data-report-surface="folio"] .wf-filter-chip {
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* D101.2: the compare camera is a quiet text disclosure; its body shows only when open. */
+:root main[data-report-surface="folio"] details.tw-compare-camera > summary {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+  color: var(--secondary);
+}
+:root main[data-report-surface="folio"] .tw-compare-camera-body {
+  border: 0;
+  border-block-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  position: static;
+}
+
+/* D101.2: rail persona and focus chips stay in the DOM but leave the sheet. */
+:root main[data-report-surface="folio"] .wf-rail-meta .wf-persona-pill,
+:root main[data-report-surface="folio"] .wf-rail-meta .wf-focus-chip {
+  display: none;
+}
+
+/* D101.2: quiet header controls on report folios. */
+body:has(main[data-report-surface="folio"]) header #switcher-btn,
+body:has(main[data-report-surface="folio"]) header #settings {
+  background: transparent;
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--border) 35%, transparent);
+}
+
+/* D101.2: unboxed appendices. */
+:root main[data-report-surface="folio"] .wf-entity-strip,
+:root main[data-report-surface="folio"] details.wf-tech-drawer,
+:root main[data-report-surface="folio"] summary.wf-tech-drawer-summary {
+  border: 0;
+  border-block-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 0;
+}
+:root main[data-report-surface="folio"] .wf-next-btn {
+  background: transparent;
+  border: 0;
+  color: var(--action);
+  padding-inline: 0;
+  min-height: var(--target);
+}
+:root main[data-report-surface="folio"] .wf-card:has(.wf-exhibit-kicker) .wf-section-kicker {
+  display: none;
+}
+:root main[data-report-surface="folio"] .wf-rehearse-lead {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+}
+
+/* D101.3: grid children may shrink, so a long figure never overlaps its neighbour. */
+.tw-kpi,
+.ip-board-kpi {
+  min-width: 0;
+}
+main[data-report-surface="folio"] .ip-board-kpi-val[data-kpi-kind="phrase"] {
+  font-size: clamp(1.125rem, 1.35vw, 1.35rem);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* D101.4: flat legend swatches, plain status tags, square chart bars, sans tabular figures. */
+main[data-report-surface="folio"] .tw-leg::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+  border: 0;
+}
+main[data-report-surface="folio"] .tw-leg-muted::before {
+  border: 1px dashed var(--border);
+}
+main[data-report-surface="folio"] .tw-desk-rehearsal-badge,
+main[data-report-surface="folio"] .tw-desk-unknown {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] .tw-desk-unknown {
+  font-weight: 600;
+}
+main[data-report-surface="folio"] svg.ip-svg rect[class*="bar"],
+main[data-report-surface="folio"] svg.tw-desk-svg rect[class*="bar"] {
+  rx: 0;
+  ry: 0;
+}
+main[data-report-surface="folio"] td[data-num="true"],
+main[data-report-surface="folio"] th[data-num="true"],
+main[data-report-surface="folio"] .tw-desk-ledger .is-num {
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+main[data-report-surface="folio"] .tw-dash-row.is-selected,
+main[data-report-surface="folio"] tr.tw-dash-row[aria-selected="true"],
+main[data-report-surface="folio"] .tw-node-row.is-selected,
+main[data-report-surface="folio"] .tw-node-row[aria-selected="true"],
+main[data-report-surface="folio"] .tw-desk-ledger tr.is-selected,
+main[data-report-surface="folio"] .tw-desk-ledger tr[aria-selected="true"],
+main[data-report-surface="folio"] .ip-scroll tbody tr.is-selected,
+main[data-report-surface="folio"] .ip-scroll tbody tr[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ink) 4.5%, var(--surface));
+  box-shadow: none;
+}
+
+/* D101.5: the report view label is redundant with the Exhibit kicker; the question reads as a quiet lead. */
+main[data-report-surface="folio"] p.ip-view {
+  display: none;
+}
+main[data-report-surface="folio"] h2.ip-ask {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--secondary);
+  line-height: 1.5;
 }

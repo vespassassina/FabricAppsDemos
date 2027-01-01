@@ -2,7 +2,7 @@
 // Keeps mutable HTML and deployment bindings network-first while serving
 // static JS bundles, stylesheets, icons, and WebP covers cache-first.
 
-const CACHE_NAME = 'fabric-demos-static-v1.12.0';
+const CACHE_NAME = 'fabric-demos-static-v1.15.0';
 const PRECACHE_URLS = [
   './tokens.css',
   './gallery.css',

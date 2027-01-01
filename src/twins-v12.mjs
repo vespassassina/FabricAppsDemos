@@ -259,7 +259,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
       return [
         {
           label: 'Treaty Layer Stack',
-          summary: `Under the ${clauseH} h hours clause (${t.occurrences.length} occurrence${t.occurrences.length === 1 ? '' : 's'}), total ceded recovery is ${t.totalCededEurM.toFixed(2)} EUR m less ${t.reinstatementPremEurM.toFixed(2)} EUR m reinstatement premium (${t.netBenefitEurM.toFixed(2)} EUR m net benefit).`,
+          summary: `The ${clauseH} h clause (${t.occurrences.length} occurrence${t.occurrences.length === 1 ? '' : 's'}) yields ${t.netBenefitEurM.toFixed(2)} EUR m net after ${t.reinstatementPremEurM.toFixed(2)} EUR m reinstatement premium`,
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: `CAT-XL-2026 treaty tower erosion & attachment stack (${clauseH}h clause)`,
@@ -284,7 +284,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
         },
         {
           label: 'Occurrences & Clause',
-          summary: 'Switching between the 168 h and 72 h hours clause tests whether multi-wave windstorm losses aggregate into one retention or split across two.',
+          summary: 'The 168 h or 72 h hours clause decides whether windstorm waves aggregate into one retention or two',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: `Net subject loss by occurrence window (${clauseH}h clause)`,
@@ -308,7 +308,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
         },
         {
           label: 'CRESTA & Unknown Gate',
-          summary: 'CRESTA zone bordereau completeness and unmodelled storm-surge sign-off gate.',
+          summary: 'CRESTA bordereau completeness is open until the unmodelled storm-surge gate is signed off',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'CRESTA zone exposure & geocode verification (EUR m)',
@@ -339,7 +339,7 @@ export function mountReinsuranceTwin(root, _facts, options = {}) {
       });
       const head = makeEl('div', { class: 'tw-companion-head' });
       head.append(
-        makeEl('strong', {}, 'Treaty Aggregation & Reinstatement Desk'),
+        makeEl('strong', {}, 'Treaty layers: aggregation and reinstatement by event'),
         makeEl('span', { class: 'tw-companion-hint' }, 'Session-only rehearsal · clause, stress and layer ledger'),
       );
       wrap.append(head);

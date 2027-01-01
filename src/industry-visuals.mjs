@@ -36,8 +36,21 @@ function breakPair(x1, x2, yTopBreak, yBotBreak, tilt = 3) {
     line(x1, yBotBreak + tilt, x2, yBotBreak - tilt, 'ip-axis-break');
 }
 
+// D101.5: when at least three numeric rows all carry the same focal class (all bar-c or all bar-a), only the
+// row furthest from its mark (or from zero) keeps it; ties go to the first row. Mixed and hatched rows are untouched.
+export function demoteUniformFocalRows(rows) {
+  const numeric = rows.filter(r => r.value != null);
+  if (numeric.length < 3) return rows;
+  const focal = numeric[0].cls;
+  if ((focal !== 'bar-c' && focal !== 'bar-a') || !numeric.every(r => r.cls === focal)) return rows;
+  const distance = r => (r.mark != null ? Math.abs(r.value - r.mark) : Math.abs(r.value));
+  const keeper = numeric.reduce((best, r) => (distance(r) > distance(best) ? r : best), numeric[0]);
+  return rows.map(r => (r.value == null || r === keeper ? r : { ...r, cls: 'bar-n' }));
+}
+
 // Horizontal bars. Row: { label, value|null, text, cls, mark }. A null value is drawn hatched as unknown.
-export function hbars(rows, label, { min = 0, max } = {}) {
+export function hbars(inputRows, label, { min = 0, max } = {}) {
+  const rows = demoteUniformFocalRows(inputRows);
   const high = max ?? Math.max(1, ...rows.flatMap(r => [r.value ?? 0, r.mark ?? 0]));
   const low = Math.min(min, ...rows.map(r => r.value ?? 0));
   const x = scale(low, high, 184, 464);
@@ -56,6 +69,32 @@ export function hbars(rows, label, { min = 0, max } = {}) {
     return out;
   }).join('');
   return frame(rows.length * step + 14, label, body + line(zero, 4, zero, rows.length * step + 8, 'ip-ax'));
+}
+
+// Vertical bars. Row: { label, value|null, text, cls, mark }; same focal-only demotion as hbars.
+export function vbars(inputRows, label, { min = 0, max, digits = 1 } = {}) {
+  const rows = demoteUniformFocalRows(inputRows);
+  const high = max ?? Math.max(1, ...rows.flatMap(r => [r.value ?? 0, r.mark ?? 0]));
+  const low = Math.min(min, ...rows.map(r => r.value ?? 0));
+  const top = 32;
+  const bottom = 150;
+  const y = scale(low, high, bottom, top);
+  const slot = 560 / Math.max(1, rows.length);
+  const bw = Math.min(48, slot * 0.64);
+  const body = rows.map((row, i) => {
+    const left = 40 + i * slot + (slot - bw) / 2;
+    const cx = left + bw / 2;
+    let out = text(cx, bottom + 16, row.label, 'ip-s', 'middle');
+    if (row.value == null) {
+      out += hatch(left, bottom - 36, bw, 36) + text(cx, bottom - 42, row.text ?? 'Unknown', 'ip-v', 'middle');
+    } else {
+      out += rect(left, Math.min(y(0), y(row.value)), bw, Math.abs(y(row.value) - y(0)), row.cls ?? 'bar-a');
+      if (row.mark != null) out += line(left - 4, y(row.mark), left + bw + 4, y(row.mark), 'ip-mk');
+      out += text(cx, Math.min(y(0), y(row.value)) - 5, row.text ?? fmt(row.value, digits), 'ip-v', 'middle');
+    }
+    return out;
+  }).join('');
+  return frame(196, label, body + line(36, y(0), 40 + slot * rows.length + 4, y(0), 'ip-ax'));
 }
 
 // Waterfall. Step: { label, value, total }. Totals rise from baseline; when totals dwarf variance steps,

@@ -38,7 +38,7 @@ function renderHrDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-hr-desk', value: 'mobility', label: 'Mobility and privacy gate desk',
-    title: 'Mobility & Privacy Gate Desk', hint: 'FTE schedule shift vs headcount movement · k-anonymity masks < 5',
+    title: 'Workforce mobility: FTE shift vs headcount, small cohorts masked', hint: 'FTE schedule shift vs headcount movement · k-anonymity masks < 5',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   const audit = makeEl('button', {
@@ -501,7 +501,7 @@ export function mountExecutiveTwin(root, options = {}) {
       return [
         {
           label: 'Executive Overview',
-          summary: `${close.month} Group consolidation walks from ${moneyEur(state.planTotal)} baseline to ${moneyEur(state.currentActual)} actual (${signedEur(state.runningGap)} net variance across ${state.postedCount}/${state.familyNodes.length} posted account families).`,
+          summary: `Group actuals land ${signedEur(state.runningGap)} against the ${moneyEur(state.planTotal)} plan, with ${state.postedCount}/${state.familyNodes.length} account families posted`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
             title: `IAS 1 plan-to-actual variance bridge · ${close.month}`,
@@ -526,7 +526,7 @@ export function mountExecutiveTwin(root, options = {}) {
         },
         {
           label: 'Regional Matrix',
-          summary: 'Regional variance concentration across North, South, East, and West headquarters, isolating one-off partner charges from recurring margin performance.',
+          summary: 'Regional variance concentrates in one-off partner charges, separate from recurring margin performance',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Regional variance contribution vs baseline (EUR)',
@@ -550,7 +550,7 @@ export function mountExecutiveTwin(root, options = {}) {
         },
         {
           label: 'Account Drill',
-          summary: 'Absolute posted volume and cumulative walk balance by IAS 1 account family. Select any family to inspect its underlying reconciliation rule.',
+          summary: 'Each IAS 1 account family shows its posted volume and cumulative walk balance; select one to see its rule',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Posted actual magnitude by account family',
@@ -572,7 +572,7 @@ export function mountExecutiveTwin(root, options = {}) {
         },
         {
           label: 'Governance & Close',
-          summary: 'Close stage completion, snapshot lineage, and read-only Direct Lake posture for board sign-off.',
+          summary: 'Board sign-off rests on close stage completion, snapshot lineage and a read-only Direct Lake posture',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Close stage posting completion (%)',
@@ -689,13 +689,14 @@ export function mountHrTwin(root, facts, options = {}) {
     },
     buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
       // transfer-pulse: internal lateral mobility tracked separately from external hires/exits
+      const maxTicks = Math.max(0, ...state.scopeNodes.map(n => n.row.ClosingTicks));
       const fteCols = [
         ...state.scopeNodes.map(n => ({
           id: n.id,
           label: n.row.path,
           value: Number((n.row.ClosingTicks / 40).toFixed(1)),
           text: `${(n.row.ClosingTicks / 40).toFixed(1)} FTE`,
-          tone: n.tone,
+          tone: n.tone === 'warn' ? 'warn' : n.row.ClosingTicks === maxTicks ? 'action' : 'neutral',
         })),
         {
           id: 'D30-VAULT',
@@ -805,7 +806,7 @@ export function mountHrTwin(root, facts, options = {}) {
       return [
         {
           label: 'Workforce Overview',
-          summary: `Enterprise census stands at ${(state.ent.ClosingTicks / 40).toFixed(1)} FTE (${state.ent.Close.toLocaleString('en-GB')} headcount) across approved reporting scopes, with sub-5 specialist slices masked at the semantic layer.`,
+          summary: `Enterprise census stands at ${(state.ent.ClosingTicks / 40).toFixed(1)} FTE (${state.ent.Close.toLocaleString('en-GB')} headcount), with sub-5 specialist slices masked`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Approved closing FTE by reporting scope & privacy gate',
@@ -829,7 +830,7 @@ export function mountHrTwin(root, facts, options = {}) {
         },
         {
           label: 'Internal Mobility',
-          summary: 'Internal lateral transfers in and out of each division or region are tracked separately so career mobility never inflates external turnover.',
+          summary: 'Internal transfers are tracked apart from exits, so career mobility never inflates external turnover',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Net internal lateral mobility by scope (people)',
@@ -852,7 +853,7 @@ export function mountHrTwin(root, facts, options = {}) {
         },
         {
           label: 'Cost & FTE',
-          summary: `Total monthly employer cost of ${moneyEur(state.ent.Cost)} reconciled against exact 40-tick FTE capacity across ${state.ent.Days} calendar days.`,
+          summary: `Total monthly employer cost of ${moneyEur(state.ent.Cost)} reconciled against exact 40-tick FTE capacity across ${state.ent.Days} calendar days`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Monthly employer cost by approved scope (EUR)',
@@ -875,7 +876,7 @@ export function mountHrTwin(root, facts, options = {}) {
         },
         {
           label: 'Privacy & Governance',
-          summary: 'Small-group disclosure threshold (n >= 5) and complementary-slice differencing guards verified across all organizational drill paths.',
+          summary: 'Small groups under n >= 5 stay suppressed on every drill path, including complementary-slice differencing',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Contributor count vs disclosure minimum (n >= 5)',
@@ -930,7 +931,7 @@ function renderMtmDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-mtm-desk', value: 'hedge', label: 'Hedge book and forward shock desk',
-    title: 'Hedge Book & Forward Shock Desk', hint: 'Price \u2192 FX \u2192 volume attribution bridge with a rehearsal paper leg',
+    title: 'Hedge book: price, FX and volume attribution under a forward shock', hint: 'Price \u2192 FX \u2192 volume attribution bridge with a rehearsal paper leg',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   bar.append(
@@ -948,7 +949,7 @@ function renderMtmDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
   const lo = L.mark * 0.85;
   const span = Math.max(1, L.mark * 0.3);
   const yc = v => 160 - ((v - lo) / span) * 120;
-  const xs = [40, 100, 160, 220];
+  const xs = [36, 94, 152, 210];
   const base = xs.map(x => `${x},${yc(L.mark).toFixed(1)}`).join(' ');
   const shocked = xs.map((x, i) => `${x},${yc(i === 0 ? L.mark : fwdMark).toFixed(1)}`).join(' ');
   const tx = (x, y, t, anchor = 'middle', cls = 'tw-desk-svg-meta') => makeSvg('text', { x, y, class: cls, 'text-anchor': anchor }, t);
@@ -964,15 +965,15 @@ function renderMtmDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
   legs.forEach(([, v], i) => { const from = i === 0 ? 0 : run; run = i === 0 ? v : run + v; cum.push([from, run]); });
   cum.push([0, L.closingCents]);
   const lo2 = Math.min(0, ...cum.flat());
-  const xv = v => 268 + ((v - lo2) / Math.max(1, Math.max(0, ...cum.flat()) - lo2)) * 240;
-  // Horizontal bridge rows: a signed EUR label above each bar keeps every leg readable at 16.5 px mobile text.
+  const xv = v => 294 + ((v - lo2) / Math.max(1, Math.max(0, ...cum.flat()) - lo2)) * 218;
+  // Horizontal bridge rows: dedicated label gutter (x <= 284) keeps leg names clear of the zero rail (x >= 294) and EUR figures.
   [...legs, ['Close', L.closingCents]].forEach(([name, v], i) => {
     const [from, to] = cum[i];
     const y0 = 8 + i * 38;
     const x0 = Math.min(xv(from), xv(to));
     svg.append(
-      tx(262, y0 + 16, name, 'start'),
-      tx(512, y0 + 16, i === 0 || i === 4 ? eurText(v) : signedEurText(v), 'end'),
+      tx(284, y0 + 16, name, 'end'),
+      tx(514, y0 + 16, i === 0 || i === 4 ? eurText(v) : signedEurText(v), 'end'),
       makeSvg('rect', { x: x0, y: y0 + 22, width: Math.max(2, Math.abs(xv(to) - xv(from))), height: 10, class: `tw-desk-bar${v < 0 && i > 0 && i < 4 ? ' is-critical' : ''}`, 'data-mtm-leg': name }),
     );
   });
@@ -1165,7 +1166,7 @@ export function mountMtmTwin(root, facts, options = {}) {
       return [
         {
           label: 'MTM Attribution',
-          summary: `3-book mark-to-market walks cleanly from ${state.fmt(t.prior)} prior close through Price (${state.sfmt(t.price)}), FX (${state.sfmt(t.fx)}), and Volume (${state.sfmt(t.volume)}) to ${state.fmt(t.closing)} booked close.`,
+          summary: `MTM walks ${state.fmt(t.prior)} to ${state.fmt(t.closing)} through Price ${state.sfmt(t.price)}, FX ${state.sfmt(t.fx)} and Volume ${state.sfmt(t.volume)}`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
             title: `3-book daily MTM attribution waterfall (${state.mode})`,
@@ -1191,7 +1192,7 @@ export function mountMtmTwin(root, facts, options = {}) {
         },
         {
           label: 'Delivery Books',
-          summary: 'Closing revaluation and market quote comparison across Cocoa, Sugar, and Butter forward contracts.',
+          summary: 'Closing revaluation is compared with market quotes for Cocoa, Sugar and Butter forwards',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: `Booked closing MTM by commodity book (${state.mode})`,
@@ -1214,7 +1215,7 @@ export function mountMtmTwin(root, facts, options = {}) {
         },
         {
           label: 'Physical & Runoff',
-          summary: 'Physical delivery consumption reduces open forward tonnes without implying realised cash settlement.',
+          summary: 'Physical delivery consumption reduces open forward tonnes without implying realised cash settlement',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Closing open contract volume by delivery book (tonnes)',
@@ -1562,7 +1563,7 @@ export function mountRetailTwin(root, facts, options = {}) {
       return [
         {
           label: 'Contribution Bridge',
-          summary: `${r.Category} · ${r.Channel} (${state.mode}) walks from ${moneyEur(r.Gross)} gross sales to ${signedEur(state.contrib)} net contribution (${state.marginPct} margin) after 30-day cohort returns and pre-filter order fulfilment.`,
+          summary: `${r.Category} · ${r.Channel} (${state.mode}) turns ${moneyEur(r.Gross)} gross into ${signedEur(state.contrib)} contribution (${state.marginPct} margin)`,
           visual: renderDashBridgeSvg(makeSvg, {
             uid,
             title: `Gross-to-contribution waterfall · ${r.Category} · ${r.Channel} (${state.mode})`,
@@ -1587,7 +1588,7 @@ export function mountRetailTwin(root, facts, options = {}) {
         },
         {
           label: 'Channel & Returns',
-          summary: 'Signed contribution comparison across Store, Delivery, and Collection lanes, isolating 30-day return-loop refunds and grading costs.',
+          summary: 'Signed contribution differs across Store, Delivery and Collection lanes once 30-day returns and grading costs land',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: `Channel contribution & 30d return-loop comparison · ${r.Category}`,
@@ -1611,7 +1612,7 @@ export function mountRetailTwin(root, facts, options = {}) {
         },
         {
           label: 'Cohort & Allocation',
-          summary: `Category net revenue and margin-rate guard across ${r.Channel} (${state.mode}), preserving non-positive net slices outside area geometry.`,
+          summary: `Net revenue and margin rate by category in ${r.Channel} (${state.mode}); non-positive slices stay out of the area shapes`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: `Category net revenue cohort · ${r.Channel} (${state.mode})`,

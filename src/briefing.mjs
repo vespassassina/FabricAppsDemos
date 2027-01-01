@@ -430,8 +430,25 @@ export function mountBriefing(panel) {
       const row = el('button', 'fb-row');
       row.type = 'button';
       row.setAttribute('aria-pressed', String(step.family === choice));
+      const spanPct = Math.max(0.5, Math.abs(step.gapCents) / peak * 50);
+      const xPct = step.gapCents < 0 ? 50 - spanPct : 50;
+      const mkSvg = tag => (typeof document.createElementNS === 'function'
+        ? document.createElementNS('http://www.w3.org/2000/svg', tag)
+        : el(tag));
       const bar = el('span', `fb-bar ${step.gapCents < 0 ? 'fb-neg' : 'fb-pos'}`);
-      bar.style.setProperty('--span', String(Math.abs(step.gapCents) / peak * 50));
+      const svg = mkSvg('svg');
+      svg.setAttribute('class', 'fb-bar-svg');
+      svg.setAttribute('viewBox', '0 0 100 10');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+      const rect = mkSvg('rect');
+      rect.setAttribute('class', 'fb-bar-fill');
+      rect.setAttribute('x', xPct.toFixed(2));
+      rect.setAttribute('y', '0');
+      rect.setAttribute('width', spanPct.toFixed(2));
+      rect.setAttribute('height', '10');
+      svg.append(rect);
+      bar.append(svg);
       const track = el('span', 'fb-track');
       track.append(bar);
       row.append(el('span', 'fb-name', step.family), track, el('span', 'fb-amount', signed(step.gapCents)));
@@ -469,7 +486,16 @@ export function mountBriefing(panel) {
         if (idx >= 0 && rows[idx]) rows[idx].click();
       },
     });
-    body.replaceChildren(twinHost, totals, recovery, summary, chart, detail);
+    const appendix = el('section', 'fb-appendix');
+    appendix.append(
+      el('h3', 'fb-appendix-title', 'Appendix · Account detail'),
+      totals,
+      recovery,
+      summary,
+      chart,
+      detail,
+    );
+    body.replaceChildren(twinHost, appendix);
     // Grow bars from the zero line on the next frame.
     requestAnimationFrame(() => panel.classList.add('fb-grown'));
   };

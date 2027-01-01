@@ -1,6 +1,16 @@
 # Roadmap
 
-## Current status | 2026-12-30 · v1.12.0 (`D98` · End-to-End McKinsey / BCG Business Folio)
+## Current status | 2026-12-31 · v1.15.0 (`D99`-`D101` · Unified McKinsey Briefing Sheets & `executive-report` Skill)
+
+`D99`, `D100`, and `D101` distil and polish every executive and analytical report surface (`FOLIO_DASHBOARD_IDS`: `01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21` across all views, plus `/report`, `/detail`, and `/board` across all `22` experiences) into a unified white McKinsey briefing sheet on warm ivory paper (`#F7F6F2` / `#FFFFFF`, ink `#051C2C`, cobalt `#005EB8`, vermilion `#B42318`), codify the rules in the reusable `executive-report` skill, and preserve all `11` physical 3D spatial twins (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`):
+
+| Wave | Focus | Delivered in `v1.13.0`-`v1.15.0` (`2026-12-31`) |
+|---|---|---|
+| `D99` Single-column editorial folio (`v1.13.0`) | Centred `74rem` single-column Exhibit stack, closed `Scope Index` & `Workbench` disclosures, typographic underline slicers, larger serif hierarchy (`>= 12px` floor outside SVG), two-tier `.ip-finding-lead`/`-sub`, and unboxed Connected `01` appendix | `tests/d99-editorial-folio.test.mjs`, `check.ps1` exit `0`, `visual-gate.mjs` `451` routes `0` findings, `reviewer` `CLOSE` |
+| `D100` `executive-report` skill & paper-first house style (`v1.14.0`) | Reusable `.github/skills/executive-report/` skill, `FOLIO_DASHBOARD_IDS` (`11` dashboards) + `isReportFolioSurface(id, view)` across all `22` `/report`, `/detail`, `/board` views, paper-first light default (`appearance()`), promoted `h2.tw-dash-title` action titles, 3-sig-fig KPI numerals, closed `details.tw-playback-drawer` | `tests/d100-executive-report.test.mjs`, `check.ps1` exit `0`, `visual-gate.mjs` `451` routes `0` findings, `reviewer` `CLOSE` |
+| `D101` Unified McKinsey briefing-sheet polish (`v1.15.0`) | Continuous white `--surface` briefing sheet with `<= 2px` left-edge margin alignment, universal `2px solid var(--ink)` Exhibit rules, `border-radius: 0` underline tabs, `formatFolioKpiValue` + `compactFolioProseFigures` + `data-kpi-kind` Board KPIs, in-Exhibit legends above `Source:`, consulting Exhibit 2 titles, Stage 2 hatch paint fix & 22-experience SVG `<text>` de-collision, focal-only `Report`/`Detail` bar emphasis, `executive-report` skill v2, and `v1.15.0` rollout across GitHub, `gh-pages`, and `23/23` Fabric WebApps (`F64` `Active`) | `tests/d101-mckinsey-polish.test.mjs` (`148/148`), `check.ps1` exit `0`, `visual-gate.mjs` `451` routes + `22` Stage 2 checks `0` findings, `check-sanitized.mjs` `0` findings, `reviewer` `CLOSE`, `v1.15.0` tag, GitHub Pages + `23/23` Fabric WebApps live (`F64` `Active`) |
+
+## Previous status | 2026-12-30 · v1.12.0 (`D98` · End-to-End McKinsey / BCG Business Folio)
 
 `D98` extends the McKinsey / BCG consulting folio across all `9` non-technical business experiences (`executive`: `01, 02, 06, 19`; `commercial`: `12, 21`; `institutional`: `10, 11, 13`) across `Explore` Stages `1`-`4`, `Report`, `Detail`, `Board`, `Guide`, and Connected `01` `mountBriefing`, while keeping all `13` `technical` experiences (`03, 04, 05, 07, 08, 09, 14, 15, 16, 17, 18, 20, 22`) unchanged:
 

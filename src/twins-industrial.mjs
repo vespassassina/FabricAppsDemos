@@ -548,7 +548,7 @@ function renderKanbanDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-kanban-desk', value: 'wip', label: 'WIP loop and shift handover desk',
-    title: 'WIP Loop & Shift Handover Desk', hint: 'Dry-run cards and handover notes never change counted output',
+    title: 'WIP loop: dry-run cards and shift handover, counted output unchanged', hint: 'Dry-run cards and handover notes never change counted output',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   const create = makeEl('button', { type: 'button', class: 'chip tw-desk-btn', 'data-kanban-create': '', disabled: full }, 'Create card (dry run)');
@@ -635,9 +635,9 @@ export function mountKanbanTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '15',
     surfaceMode: 'dashboard',
-    dashKicker: 'LEAN MANUFACTURING · SHIFT ATTAINMENT & 4-LANE KANBAN BOARD',
+    dashKicker: 'EXHIBIT 1 · SHIFT ATTAINMENT AND 4-LANE KANBAN BOARD',
     dashProvenance: ({ state }) => `Finishing Line 04 · ${state.mode === 'feed1305' ? '13:05 Live Cut (7h)' : '14:00 Shift Close (8h)'}`,
-    cadTitle: 'FINISHING LINE 04 · SHIFT ATTAINMENT & 4-LANE KANBAN BOARD',
+    cadTitle: 'Finishing line 04 shift attainment and 4-lane Kanban board',
     cadSubtitle: 'Morning Shift 06:00–14:00 · 100 pcs/h Target · Partial-Hour Feed Exclusion',
     taxonomyLabel: 'Lean Cell & Kanban Card Loop',
     sliderLabel: 'Shift hour inspection',
@@ -714,20 +714,15 @@ export function mountKanbanTwin(root, facts, options = {}) {
         const { svg, hatchId } = createDashSvg(makeSvg, {
           uid: `${uid}-kb`,
           label: 'Finishing Line 04 hourly output against 100 pcs/h target and 4-lane Kanban stand',
-          height: 248,
+          height: 212,
         });
-        svg.append(
-          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `HOURLY OUTPUT VS 100 PCS/H TARGET & 4-LANE KANBAN STAND (${state.attainment})`),
-          makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, 'Left: 8 shift hours (13:00 partial hour hatched at 13:05) · Right: physical Kanban WIP lanes'),
-        );
-
-        const baseY = 198;
-        const maxH = 126;
+        const baseY = 166;
+        const maxH = 122;
         const targetY = Math.round(baseY - (100 / 110) * maxH);
         svg.append(
           makeSvg('line', { class: 'tw-dash-zero', x1: '20', y1: String(baseY), x2: '466', y2: String(baseY) }),
           makeSvg('line', { class: 'tw-dash-ref hourly-target', x1: '20', y1: String(targetY), x2: '466', y2: String(targetY) }),
-          makeSvg('text', { class: 'tw-dash-axis', x: '464', y: String(targetY - 5), 'text-anchor': 'end' }, '100 pcs/h target'),
+          makeSvg('text', { class: 'tw-dash-axis', x: '20', y: '20' }, '100 pcs/h target'),
         );
 
         state.hourNodes.forEach((hn, i) => {
@@ -738,13 +733,14 @@ export function mountKanbanTwin(root, facts, options = {}) {
             class: `tw-dash-mark${sel ? ' is-selected' : ''}`,
             'data-node-id': hn.id,
           });
+          const barTone = hn.excluded ? 'muted' : hn.row.Good < hn.row.Planned ? 'warn' : sel ? 'action' : 'neutral';
           g.append(makeSvg('rect', {
-            class: `tw-dash-bar is-${hn.tone}`,
+            class: `tw-dash-bar is-${barTone}`,
             x: String(bx),
             y: String(baseY - bh),
             width: '38',
             height: String(bh),
-            rx: '4',
+            rx: '0',
           }));
           if (hn.excluded) {
             g.append(makeSvg('rect', {
@@ -753,21 +749,21 @@ export function mountKanbanTwin(root, facts, options = {}) {
               y: String(baseY - bh),
               width: '38',
               height: String(bh),
-              rx: '4',
+              rx: '0',
               fill: `url(#${hatchId})`,
             }));
           }
           g.append(
             makeSvg('text', { class: 'tw-dash-val', x: String(bx + 19), y: String(baseY - bh - 6), 'text-anchor': 'middle' }, hn.excluded ? 'Excl' : String(hn.row.Good)),
-            makeSvg('text', { class: 'tw-dash-cat', x: String(bx + 19), y: '218', 'text-anchor': 'middle' }, `${String(hn.row.Hour).padStart(2, '0')}h`),
+            makeSvg('text', { class: 'tw-dash-cat', x: String(bx + 19), y: '188', 'text-anchor': 'middle' }, `${String(hn.row.Hour).padStart(2, '0')}h`),
           );
           svg.append(g);
         });
 
         const lanes = [
-          { name: 'BLOCKED', card: 'K-104 Tray', sub: '09:00 −28 pcs', tone: 'warn', tilted: true, nodeId: 'hr-9' },
-          { name: 'READY', card: 'Q-17 Seal', sub: 'Staged lot', tone: 'action', tilted: false, nodeId: 'hr-10' },
-          { name: 'IN WORK', card: 'P-12 Pack', sub: 'Active cell', tone: 'action', tilted: false, nodeId: 'hr-11' },
+          { name: 'BLOCKED', card: 'K-104 Tray', sub: '−28 pcs', tone: 'warn', tilted: true, nodeId: 'hr-9' },
+          { name: 'READY', card: 'Q-17 Seal', sub: 'Staged', tone: 'action', tilted: false, nodeId: 'hr-10' },
+          { name: 'IN WORK', card: 'P-12 Pack', sub: 'Active', tone: 'action', tilted: false, nodeId: 'hr-11' },
           { name: 'DONE', card: 'S-08 Lot', sub: 'Verified', tone: 'neutral', tilted: false, nodeId: 'hr-12' },
         ];
         lanes.forEach((ln, idx) => {
@@ -778,20 +774,20 @@ export function mountKanbanTwin(root, facts, options = {}) {
             ...(ln.tilted ? { 'data-kanban-tilted': 'K-104' } : {}),
           });
           laneG.append(
-            makeSvg('rect', { class: 'tw-dash-lane', x: String(lx), y: '56', width: '70', height: '144', rx: '6' }),
-            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '74', 'text-anchor': 'middle' }, ln.name),
+            makeSvg('rect', { class: 'tw-dash-lane', x: String(lx), y: '24', width: '70', height: '144', rx: '2' }),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '42', 'text-anchor': 'middle' }, ln.name),
             makeSvg('rect', {
               class: `tw-dash-bar is-${ln.tone}`,
               x: String(lx + 6),
-              y: '92',
+              y: '60',
               width: '58',
               height: '58',
-              rx: '5',
-              ...(ln.tilted ? { transform: `rotate(-4 ${lx + 35} 121)` } : {}),
+              rx: '2',
+              ...(ln.tilted ? { transform: `rotate(-4 ${lx + 35} 89)` } : {}),
             }),
-            makeSvg('text', { class: 'tw-dash-val', x: String(lx + 35), y: '118', 'text-anchor': 'middle' }, ln.card.split(' ')[0]),
-            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '136', 'text-anchor': 'middle' }, ln.card.split(' ')[1] || ''),
-            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '184', 'text-anchor': 'middle' }, ln.sub),
+            makeSvg('text', { class: 'tw-dash-val', x: String(lx + 35), y: '86', 'text-anchor': 'middle' }, ln.card.split(' ')[0]),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '104', 'text-anchor': 'middle' }, ln.card.split(' ')[1] || ''),
+            makeSvg('text', { class: 'tw-dash-axis', x: String(lx + 35), y: '152', 'text-anchor': 'middle' }, ln.sub),
           );
           svg.append(laneG);
         });
@@ -834,7 +830,7 @@ export function mountKanbanTwin(root, facts, options = {}) {
       return [
         {
           label: 'Shift Pace & WIP',
-          summary: `Finishing Line 04 stands at ${state.goodSum}/${state.planSum} good pieces (${state.attainment} attainment), with 09:00–10:00 (−28 pcs) isolated to blocked Kanban card K-104.`,
+          summary: `Finishing Line 04 stands at ${state.goodSum}/${state.planSum} good pieces (${state.attainment}); 09:00–10:00 lost 28 pcs to blocked Kanban card K-104`,
           visual: buildKanbanSvg(),
           table: renderDashTable(makeEl, {
             caption: 'Morning shift hourly pace and Kanban inclusion status',
@@ -852,7 +848,7 @@ export function mountKanbanTwin(root, facts, options = {}) {
         },
         {
           label: 'Hourly Variance',
-          summary: 'Signed hourly output variance against the 100 pcs/h standard across all morning shift slots.',
+          summary: 'Hourly output runs against the 100 pcs/h standard, so each morning slot shows its signed variance',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'SIGNED HOURLY OUTPUT VARIANCE VS 100 PCS/H PACE',
@@ -875,7 +871,7 @@ export function mountKanbanTwin(root, facts, options = {}) {
         },
         {
           label: 'Feed Cut Rules',
-          summary: 'Comparison of 13:05 live telemetry cut versus 14:00 completed shift handover.',
+          summary: 'The 13:05 live telemetry cut differs from the 14:00 completed shift handover',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'COUNTED SHIFT OUTPUT BY FEED CUTOFF (PCS)',

@@ -34,6 +34,14 @@ export const BUSINESS_FOLIO_IDS = Object.freeze(
   Object.keys(ARCHETYPE_BY_ID).filter(id => ARCHETYPE_BY_ID[id] !== 'technical'),
 );
 
+// D100: the 11 dashboard experiences render the paper folio on every view.
+export const FOLIO_DASHBOARD_IDS = Object.freeze([...DASHBOARD_IDS]);
+
+// D100.0: Report, Detail and Board are folio on all 22; Explore and Guide only on dashboards.
+export function isReportFolioSurface(id, view) {
+  return DASHBOARD_IDS.includes(id) || view === 'report' || view === 'detail' || view === 'board';
+}
+
 /** @type {Experience[]} */
 export const catalogue = [
   {

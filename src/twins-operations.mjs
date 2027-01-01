@@ -53,7 +53,7 @@ function renderMlDesk({ host, makeEl, makeSvg, requestRender }, facts, lv) {
   const m = mlDeskMetrics(facts, lv.variant, lv.grade);
   const wrap = deskFrame(makeEl, {
     attr: 'data-ml-desk', value: 'drift', label: 'Drift attribution and label coverage desk',
-    title: 'Drift Attribution & Label Coverage Desk', hint: 'Mix shift vs within-grade drift · 80% label gate',
+    title: 'Drift attribution: mix shift vs within-grade drift, 80% label gate', hint: 'Mix shift vs within-grade drift · 80% label gate',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   bar.append(
@@ -439,9 +439,9 @@ export function mountMlTwin(root, facts, options = {}) {
   return mountTwinWorkbench(root, {
     id: '07',
     surfaceMode: 'dashboard',
-    dashKicker: 'MLOPS GOVERNANCE · DRIFT & DELAYED LABEL MATURITY BOARD',
+    dashKicker: 'EXHIBIT 1 · MLOPS DRIFT AND DELAYED LABEL MATURITY',
     dashProvenance: ({ state }) => `3 Serving Endpoints · Slice: ${state.grade} · 80% Label Gate`,
-    cadTitle: 'ML FLEET DRIFT ATTRIBUTION & DELAYED LABEL MATURITY GATE',
+    cadTitle: 'ML fleet drift attribution and delayed label maturity gate',
     cadSubtitle: 'Sorter v3 · Yield v5 · Vision v2 · Total Variation Distance & 80% Label Gate',
     taxonomyLabel: 'MLOps Champion / Challenger Registry',
     sliderLabel: 'Traffic grade slice',
@@ -514,19 +514,15 @@ export function mountMlTwin(root, facts, options = {}) {
         const { svg, hatchId } = createDashSvg(makeSvg, {
           uid: `${uid}-ml`,
           label: `ML fleet TVD drift and 80% label maturity across ${state.grade}`,
-          height: 244,
+          height: 204,
         });
-        svg.append(
-          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `ENDPOINT DRIFT (TVD) & 80% LABEL MATURITY · ${state.grade.toUpperCase()}`),
-          makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, 'Dashed line marks 0.20 TVD review gate; hatched ring marks < 80% ground-truth coverage'),
-        );
-        const baseY = 194;
-        const maxH = 124;
+        const baseY = 162;
+        const maxH = 122;
         const tvdY = Math.round(baseY - (0.20 / 0.40) * maxH);
         svg.append(
           makeSvg('line', { class: 'tw-dash-zero', x1: '24', y1: String(baseY), x2: '796', y2: String(baseY) }),
           makeSvg('line', { class: 'tw-dash-ref tvd-plane', x1: '24', y1: String(tvdY), x2: '796', y2: String(tvdY) }),
-          makeSvg('text', { class: 'tw-dash-axis', x: '792', y: String(tvdY - 6), 'text-anchor': 'end' }, '0.20 TVD gate'),
+          makeSvg('text', { class: 'tw-dash-axis', x: '490', y: String(tvdY - 6) }, '0.20 gate'),
         );
 
         state.nodes.forEach((n, idx) => {
@@ -540,16 +536,16 @@ export function mountMlTwin(root, facts, options = {}) {
           const obsH = Math.max(8, Math.round((n.row.ObservedPercent / 100) * maxH));
           const tvdH = Math.max(6, Math.round(Math.min(1, n.tvd / 0.40) * maxH));
           g.append(
-            makeSvg('rect', { class: 'tw-dash-bar is-neutral', x: String(gx), y: String(baseY - refH), width: '34', height: String(refH), rx: '4' }),
-            makeSvg('rect', { class: `tw-dash-bar is-${n.tvd >= 0.2 ? 'warn' : 'action'}`, x: String(gx + 40), y: String(baseY - obsH), width: '34', height: String(obsH), rx: '4' }),
-            makeSvg('rect', { class: `tw-dash-bar is-${n.tone}`, x: String(gx + 82), y: String(baseY - tvdH), width: '24', height: String(tvdH), rx: '4' }),
+            makeSvg('rect', { class: 'tw-dash-bar is-neutral', x: String(gx), y: String(baseY - refH), width: '34', height: String(refH), rx: '0' }),
+            makeSvg('rect', { class: `tw-dash-bar is-${n.tvd >= 0.2 ? 'warn' : 'action'}`, x: String(gx + 40), y: String(baseY - obsH), width: '34', height: String(obsH), rx: '0' }),
+            makeSvg('rect', { class: `tw-dash-bar is-${n.tone}`, x: String(gx + 82), y: String(baseY - tvdH), width: '24', height: String(tvdH), rx: '0' }),
           );
           if (!n.mature && state.mode === 'strict80') {
-            g.append(makeSvg('rect', { class: 'tw-hatch-veil', x: String(gx + 82), y: String(baseY - tvdH), width: '24', height: String(tvdH), rx: '4', fill: `url(#${hatchId})` }));
+            g.append(makeSvg('rect', { class: 'tw-hatch-veil', x: String(gx + 82), y: String(baseY - tvdH), width: '24', height: String(tvdH), rx: '0', fill: `url(#${hatchId})` }));
           }
           // 2D label-maturity gauge collar
           const cx = gx + 158;
-          const cy = 132;
+          const cy = 100;
           const r = 28;
           const circ = 2 * Math.PI * r;
           const dash = Math.round(circ * Math.min(1, n.coverage));
@@ -574,7 +570,7 @@ export function mountMlTwin(root, facts, options = {}) {
           g.append(
             collar,
             makeSvg('text', { class: 'tw-dash-val', x: String(gx + 53), y: String(baseY - Math.max(refH, obsH, tvdH) - 8), 'text-anchor': 'middle' }, `TVD ${n.tvd.toFixed(2)}`),
-            makeSvg('text', { class: 'tw-dash-cat', x: String(gx + 92), y: '218', 'text-anchor': 'middle' }, n.row.Version),
+            makeSvg('text', { class: 'tw-dash-cat', x: String(gx + 92), y: '186', 'text-anchor': 'middle' }, n.row.Version),
           );
           svg.append(g);
         });
@@ -648,7 +644,7 @@ export function mountMlTwin(root, facts, options = {}) {
       return [
         {
           label: 'Drift & Maturity',
-          summary: `Across ${state.grade}, ${state.nodes.filter(n => n.tvd >= 0.2).length} of 3 serving endpoints breach 0.20 TVD, while Vision v2 remains gated at 57.1% ground-truth label maturity.`,
+          summary: `Across ${state.grade}, ${state.nodes.filter(n => n.tvd >= 0.2).length} of 3 serving endpoints breach 0.20 TVD, while Vision v2 stays gated at 57.1% label maturity`,
           visual: buildDriftSvg(),
           table: renderDashTable(makeEl, {
             caption: `Endpoint drift and label maturity ledger (${state.grade})`,
@@ -666,7 +662,7 @@ export function mountMlTwin(root, facts, options = {}) {
         },
         {
           label: 'Cohort Mix-Shift',
-          summary: 'Slicing traffic by Grade A and Grade B separates genuine within-cohort feature drift from harmless volume mix-shift.',
+          summary: 'Slicing traffic by Grade A and Grade B separates real feature drift from harmless volume mix-shift',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: `POOLED VS WITHIN-GRADE TVD DECOMPOSITION · ${(selectedId || 'Sorter v3').toUpperCase()}`,
@@ -689,7 +685,7 @@ export function mountMlTwin(root, facts, options = {}) {
         },
         {
           label: 'Label Backlog Gate',
-          summary: 'Delayed ground-truth outcomes are tracked as Awaiting label rather than misclassified errors; supervised accuracy stays withheld below 80% coverage.',
+          summary: 'Delayed outcomes stay Awaiting label, not errors, so supervised accuracy is withheld below 80% coverage',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'GROUND-TRUTH LABEL MATURITY COVERAGE (%)',
@@ -741,7 +737,7 @@ function renderHospitalDesk({ host, makeEl, makeSvg, requestRender, setStep, sta
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-hosp-desk', value: 'census', label: 'Bed denominator and census completeness desk',
-    title: 'Bed Denominator & Census Desk', hint: 'Physical \u2192 staffed \u2192 blocked \u2192 usable, gated by census completeness',
+    title: 'Bed capacity: physical to usable beds, gated by census completeness', hint: 'Physical \u2192 staffed \u2192 blocked \u2192 usable, gated by census completeness',
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
   bar.append(
@@ -904,26 +900,22 @@ export function mountHospitalTwin(root, facts, options = {}) {
     },
     buildSections({ state, selectedId, makeEl, makeSvg, uid }) {
       // Bespoke 2D Ward Bed Matrix with 24 countable [data-bed-wing] slots + transfer-corridor balancing hint
+      const reporting = state.nodes.filter(n => !n.missing);
+      const hot = reporting.length ? reporting.reduce((a, b) => (b.occPct > a.occPct ? b : a)) : null;
+      const cool = reporting.length ? reporting.reduce((a, b) => (b.occPct < a.occPct ? b : a)) : null;
+      const transferNote = hot && cool && hot !== cool
+        ? ` · transfer corridor ${hot.row.Ward} \u2192 ${cool.row.Ward}`
+        : '';
       const buildWardMatrixSvg = () => {
         const { svg, hatchId } = createDashSvg(makeSvg, {
           uid: `${uid}-hosp`,
           label: 'Clinical ward bed matrix: occupied, free usable, blocked, and missing census',
-          height: 248,
+          height: 204,
         });
-        const reporting = state.nodes.filter(n => !n.missing);
-        const hot = reporting.length ? reporting.reduce((a, b) => (b.occPct > a.occPct ? b : a)) : null;
-        const cool = reporting.length ? reporting.reduce((a, b) => (b.occPct < a.occPct ? b : a)) : null;
-        const transferNote = hot && cool && hot !== cool
-          ? ` · transfer-corridor balance: ${hot.row.Ward} → ${cool.row.Ward}`
-          : '';
-        svg.append(
-          makeSvg('text', { class: 'tw-dash-svg-title', x: '20', y: '22' }, `Ward bed bay matrix & usable occupancy · campus ${state.campusPct}`),
-          makeSvg('text', { class: 'tw-dash-svg-sub', x: '20', y: '40' }, `Each ward displays 6 proportional bed-bay clusters (Occupied, Spare, Blocked, or Hatched Missing)${transferNote}`),
-        );
 
         const totalBays = 6;
         state.nodes.forEach((n, idx) => {
-          const ry = 58 + idx * 44;
+          const ry = 20 + idx * 42;
           const sel = selectedId === n.id;
           const g = makeSvg('g', {
             class: `tw-dash-mark${sel ? ' is-selected' : ''}`,
@@ -1020,9 +1012,9 @@ export function mountHospitalTwin(root, facts, options = {}) {
       return [
         {
           label: 'Campus Census',
-          summary: state.complete
-            ? `All 4 clinical wings reported: campus occupancy stands at ${state.campusPct} across ${state.sumUsable} usable beds (${state.sumBlocked} blocked beds deducted).`
-            : `Hospital-wide occupancy percentage is withheld because North Wing has not reported its hourly census; reporting wards remain individually inspectable.`,
+          summary: `${state.complete
+            ? `Campus occupancy stands at ${state.campusPct} across ${state.sumUsable} usable beds`
+            : 'Hospital-wide occupancy is withheld until North Wing reports its hourly census'}${transferNote}`,
           visual: buildWardMatrixSvg(),
           table: renderDashTable(makeEl, {
             caption: 'Hourly ward bed capacity and census status',
@@ -1041,7 +1033,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
         },
         {
           label: 'Denominator Audit',
-          summary: 'Comparing Usable (Staffed minus Blocked), Staffed, and Physical denominators prevents overstating free clinical capacity.',
+          summary: 'Usable, Staffed and Physical denominators differ, so only Usable avoids overstating free clinical capacity',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Usable bed pool by clinical wing (staffed minus blocked)',
@@ -1063,7 +1055,7 @@ export function mountHospitalTwin(root, facts, options = {}) {
         },
         {
           label: 'Completeness & Privacy',
-          summary: 'Hourly ward telemetry health and ward-grain privacy verification.',
+          summary: 'Hourly ward telemetry is checked for completeness and ward-grain privacy before any figure is shown',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: 'Hourly census feed completeness by wing (%)',
@@ -1117,7 +1109,7 @@ function renderSustainmentDesk({ host, makeEl, makeSvg, requestRender }, facts, 
 
   const wrap = deskFrame(makeEl, {
     attr: 'data-sust-desk', value: 'convoy', label: 'Convoy delay and runway desk',
-    title: 'Convoy Delay & Runway Desk', hint: 'Day 1..4 stock burn with a movable Day-2 convoy',
+    title: 'Convoy delay: day 1 to 4 stock burn with a movable day-2 convoy', hint: 'Day 1..4 stock burn with a movable Day-2 convoy',
     badges: [makeEl('span', { class: 'tw-desk-badge', 'data-sust-badge': 'no-writeback' }, 'No writeback')],
   });
   const bar = makeEl('div', { class: 'tw-desk-toolbar' });
@@ -1309,7 +1301,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
       return [
         {
           label: 'Stock Runway',
-          summary: `Through Day ${state.day}, ${state.nodes.filter(n => n.net < 0).length} of ${state.nodes.length} housekeeping lines breach zero floor (${state.includeSched ? 'with scheduled Day-2 receipts included' : 'when unaccepted Day-2 receipts are held at QA'}).`,
+          summary: `Through Day ${state.day}, ${state.nodes.filter(n => n.net < 0).length} of ${state.nodes.length} housekeeping lines breach zero floor (${state.includeSched ? 'with scheduled Day-2 receipts included' : 'when unaccepted Day-2 receipts are held at QA'})`,
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: `Projected Day-${state.day} closing balance by consumable line (units)`,
@@ -1336,7 +1328,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
         },
         {
           label: 'Receipt QA Gate',
-          summary: 'Scheduled inbound deliveries sit behind a 4-day receipt-gate until physical QA inspection releases them into bookable stock.',
+          summary: 'Scheduled deliveries wait behind a 4-day receipt gate until QA inspection releases them into bookable stock',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Day-2 scheduled convoy release status (units)',
@@ -1359,7 +1351,7 @@ export function mountSustainmentTwin(root, facts, options = {}) {
         },
         {
           label: 'Daily Burn Ledger',
-          summary: 'Cumulative ward & depot drawdowns across Linen, Gloves, and Saline.',
+          summary: 'Cumulative ward and depot drawdowns show how fast Linen, Gloves and Saline run down',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: `Cumulative consumption through Day ${state.day} (units)`,
@@ -1574,7 +1566,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
       return [
         {
           label: 'Knowledge Cut',
-          summary: `At the ${state.cut} CET recorded-time cutoff, ${state.nodes.reduce((s, n) => s + n.row.Offers, 0)} service offers require human review while Archives remains explicitly Unknown (0 notices).`,
+          summary: `At ${state.cut} CET, ${state.nodes.reduce((s, n) => s + n.row.Offers, 0)} service offers need human review while Archives stays Unknown (0 notices)`,
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: `Civic service posture at ${state.cut} CET recorded-time cut`,
@@ -1598,7 +1590,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
         },
         {
           label: 'Competing Claims',
-          summary: 'Copies of an existing notice do not count as independent corroboration; genuine conflicts hold competing offers for clerk review.',
+          summary: 'Copies of a notice are not independent corroboration; genuine conflicts hold competing offers for clerk review',
           visual: renderDashBarsSvg(makeSvg, {
             uid,
             title: `Competing service offers held for review (${state.cut} CET)`,
@@ -1619,11 +1611,11 @@ export function mountPalafabricTwin(root, facts, options = {}) {
         },
         {
           label: 'Cut Comparison',
-          summary: 'Bitemporal audit ledger contrasting the 09:30 CET snapshot against the 10:30 CET post-withdrawal cut.',
+          summary: 'The 10:30 CET post-withdrawal cut differs from the 09:30 CET snapshot in the bitemporal audit ledger',
           visual: renderDashColumnsSvg(makeSvg, {
             uid,
             title: 'Queued review offers by service',
-            subtitle: 'Select any service to inspect its version and copy lineage in the Civic Correction Desk below',
+            subtitle: 'Select any service to inspect its version and copy lineage below',
             items: offerBars,
             selectedId,
           }),
@@ -1671,7 +1663,7 @@ export function mountPalafabricTwin(root, facts, options = {}) {
 
       const head = makeEl('div', { class: 'tw-companion-head' });
       head.append(
-        makeEl('strong', {}, `Civic Correction Desk · Active Cut ${state.cut} CET`),
+        makeEl('strong', {}, `Service corrections: active cut ${state.cut} CET`),
         makeEl('span', { class: 'tw-companion-hint' }, 'Read-only tabletop exercise · Silence is Unknown, never Closed'),
       );
       wrap.append(head);

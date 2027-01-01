@@ -52,7 +52,7 @@ function barReport({ name, ask, unit, unitLabel, lowerIsBetter, windows, noun, d
         period: `${periods[0]} to ${periods.at(-1)}`,
         finding: `${claim}: ${fmtValue(top.value)} ${unit} against ${fmtValue(top.target)} (average, last ${w}).`,
         svg: hbars(stats.map(s => ({ label: s.category, value: s.value, mark: s.target, cls: s.miss ? 'bar-c' : 'bar-a',
-          text: `${fmtValue(s.value)} ${s.miss ? '▲ off target' : '✓'}` })), `${name}: ${unitLabel} by category with target marks`),
+          text: s === top && adverse(top) > 0 ? `${fmtValue(s.value)} · off target` : fmtValue(s.value) })), `${name}: ${unitLabel} by category with target marks`),
         head: ['Category', unitLabel, 'Target', 'Gap', 'Status'],
         rows: stats.map(s => [s.category, fmtValue(s.value), fmtValue(s.target), sgn(s.value - s.target, digits), s.miss ? 'Off target' : 'On target']),
       };

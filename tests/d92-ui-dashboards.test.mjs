@@ -71,7 +71,9 @@ test('D92.2: all 11 UI dashboards mount Strada multi-section surface, 2D SVG vis
       assert.ok(dash, `Experience ${id} mounts Strada dashboard surface`);
       assert.ok(dash.querySelector('.tw-dash-head .tw-dash-title'), `Experience ${id} renders branded executive masthead title`);
       assert.ok(dash.querySelector('.tw-dash-head .tw-dash-period'), `Experience ${id} renders period/vintage pill`);
-      assert.ok(dash.querySelector('.tw-dash-head .tw-dash-provenance'), `Experience ${id} renders provenance badge`);
+      // D100.2: provenance moved from .tw-dash-head into the Source footnote .tw-dash-foot
+      assert.ok(dash.querySelector('.tw-dash-foot .tw-dash-provenance'), `Experience ${id} renders provenance in the Source footnote`);
+      assert.equal(dash.querySelector('.tw-dash-head .tw-dash-provenance'), null, `Experience ${id} keeps provenance out of .tw-dash-head`);
 
       // Section tabs (3 to 4 tabs) + click & keyboard navigation
       const tabs = dash.querySelectorAll('button.tw-dash-tab[data-dash-tab]');

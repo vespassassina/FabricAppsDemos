@@ -3,7 +3,7 @@
 //   1. Observe & Triage -> 2. Analyze & Evidence -> 3. Rehearse & Stress-Test -> 4. Decide & Queue
 // Strict CSP & token discipline: zero markup string injection, zero inline style attributes, zero raw hex colours.
 
-import { BUSINESS_FOLIO_IDS } from './catalogue.mjs';
+import { FOLIO_DASHBOARD_IDS } from './catalogue.mjs';
 import { WORKFLOW_DOSSIERS_A } from './workflow-dossiers-a.mjs';
 import { WORKFLOW_DOSSIERS_B } from './workflow-dossiers-b.mjs';
 import { WORKFLOW_DOSSIERS_C } from './workflow-dossiers-c.mjs';
@@ -214,7 +214,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
   );
   root.append(defs);
 
-  const rectRx = BUSINESS_FOLIO_IDS.includes(String(dossier.id)) ? '1' : '4';
+  const rectRx = FOLIO_DASHBOARD_IDS.includes(String(dossier.id)) ? '0' : '4';
 
   const bindHit = (g, entityId, labelText) => {
     g.setAttribute('tabindex', '0');
@@ -318,17 +318,19 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
       });
       if (broken && isTotal) {
         g.append(
-          svg('rect', { x: bx, y: top, width: r1(barW), height: r1(Math.max(4, yBreakTop - top)), rx: '1', class: `wf-svg-bar is-${it.kind}` }),
-          svg('rect', { x: bx, y: yBreakBot, width: r1(barW), height: r1(Math.max(4, yBot - yBreakBot)), rx: '1', class: `wf-svg-bar is-${it.kind}` }),
+          svg('rect', { x: bx, y: top, width: r1(barW), height: r1(Math.max(4, yBreakTop - top)), rx: rectRx, class: `wf-svg-bar is-${it.kind}` }),
+          svg('rect', { x: bx, y: yBreakBot, width: r1(barW), height: r1(Math.max(4, yBot - yBreakBot)), rx: rectRx, class: `wf-svg-bar is-${it.kind}` }),
         );
         appendWfBreak(g, bx - 3, bx + barW + 3);
       } else {
-        g.append(svg('rect', { x: bx, y: top, width: r1(barW), height: r1(h), rx: '1', class: `wf-svg-bar is-${it.kind}` }));
+        g.append(svg('rect', { x: bx, y: top, width: r1(barW), height: r1(h), rx: rectRx, class: `wf-svg-bar is-${it.kind}` }));
       }
-      const maxWfChars = items.length >= 7 ? 11 : 14;
+      const maxWfChars = items.length >= 8 ? 12 : 14;
+      const wfLabelY = items.length >= 6 && idx % 2 === 1 ? yBot + 38 : yBot + 20;
+      const maxWfVal = Math.max(6, Math.floor(colW / 8.2));
       g.append(
-        svg('text', { x: cx, y: Math.max(18, top - 7), 'text-anchor': 'middle', class: 'wf-svg-val' }, it.display),
-        svg('text', { x: cx, y: yBot + 22, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, maxWfChars)),
+        svg('text', { x: cx, y: Math.max(18, top - 7), 'text-anchor': 'middle', class: 'wf-svg-val' }, truncateLabel(it.display, maxWfVal)),
+        svg('text', { x: cx, y: wfLabelY, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, maxWfChars)),
       );
       bindHit(g, it.entityId, `${it.label}: ${it.display}`);
       root.append(g);
@@ -359,10 +361,11 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
       const ty = yAt(chart.target.value);
       root.append(
         svg('line', { x1: x0, y1: ty, x2: x1, y2: ty, class: 'wf-svg-target' }),
-        svg('text', { x: x1 - 4, y: Math.max(16, ty - 5), 'text-anchor': 'end', class: 'wf-svg-note' }, chart.target.label),
+        svg('text', { x: x1 - 4, y: 15, 'text-anchor': 'end', class: 'wf-svg-note' }, chart.target.label),
       );
     }
 
+    const maxValChars = Math.max(9, Math.floor(colW / 8.2));
     items.forEach((it, idx) => {
       const cx = r1(x0 + idx * colW + colW * 0.5);
       const bx = r1(cx - barW * 0.5);
@@ -379,7 +382,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
           y: by,
           width: r1(barW + 8),
           height: r1(Math.max(4, yBot - by)),
-          rx: '1',
+          rx: rectRx,
           class: 'wf-svg-baseline',
         }));
       }
@@ -393,11 +396,11 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
             y: uy,
             width: r1(barW),
             height: uh,
-            rx: '1',
+            rx: rectRx,
             fill: `url(#${hatchId})`,
             class: 'wf-svg-unknown-bar',
           }),
-          svg('text', { x: cx, y: uy - 7, 'text-anchor': 'middle', class: 'wf-svg-val is-unknown' }, it.display || 'Unknown'),
+          svg('text', { x: cx, y: uy - 7, 'text-anchor': 'middle', class: 'wf-svg-val is-unknown' }, truncateLabel(it.display || 'Unknown', maxValChars)),
         );
       } else {
         const ay = yAt(it.actual);
@@ -408,14 +411,15 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
             y: ay,
             width: r1(barW),
             height: r1(ah),
-            rx: '1',
+            rx: rectRx,
             class: `wf-svg-bar is-${it.status ?? 'ok'}`,
           }),
-          svg('text', { x: cx, y: Math.max(18, ay - 7), 'text-anchor': 'middle', class: 'wf-svg-val' }, it.display),
+          svg('text', { x: cx, y: Math.max(18, ay - 7), 'text-anchor': 'middle',           class: 'wf-svg-val' }, truncateLabel(it.display, maxValChars)),
         );
       }
 
-      g.append(svg('text', { x: cx, y: yBot + 22, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, 14)));
+                const barLabelY = items.length >= 6 && idx % 2 === 1 ? yBot + 38 : yBot + 20;
+                g.append(svg('text', { x: cx, y: barLabelY, 'text-anchor': 'middle', class: 'wf-svg-label' }, truncateLabel(it.label, items.length >= 8 ? 12 : 14)));
       bindHit(g, it.entityId, `${it.label}: ${it.display}`);
       root.append(g);
     });
@@ -450,7 +454,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
       const ty = yAt(chart.target.value);
       root.append(
         svg('line', { x1: x0, y1: ty, x2: x1, y2: ty, class: 'wf-svg-target' }),
-        svg('text', { x: x1 - 4, y: Math.max(16, ty - 5), 'text-anchor': 'end', class: 'wf-svg-note' }, chart.target.label),
+        svg('text', { x: x1 - 4, y: 15, 'text-anchor': 'end', class: 'wf-svg-note' }, chart.target.label),
       );
     }
 
@@ -480,7 +484,7 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
               y: yTop + 14,
               width: '20',
               height: r1(yBot - yTop - 20),
-              rx: '3',
+              rx: rectRx,
               fill: `url(#${hatchId})`,
               class: 'wf-svg-unknown-bar',
             }),
@@ -489,19 +493,34 @@ function renderAnalyticalSvg(dossier, state, onPickEntity) {
       });
     }
 
+    const placedBoxes = [];
+    const boxOf = (tx, ty, anchor, len) => {
+      const w = len * 7.8 + 8;
+      const left = anchor === 'end' ? tx - w : anchor === 'middle' ? tx - w / 2 : tx;
+      return { l: left, r: left + w, t: ty - 13, b: ty + 3 };
+    };
+    const overlapArea = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
     (chart.pins ?? []).forEach(pin => {
       const px = xAt(Math.max(0, Math.min(xLabels.length - 1, pin.xIndex ?? 0)));
       const isNull = pin.value === null || pin.value === undefined;
       const py = isNull ? r1((yTop + yBot) * 0.5) : yAt(pin.value);
       const picked = state.entityId === pin.entityId;
+      const txt = truncateLabel(pin.label, 18);
+      const anchor = px > 490 ? 'end' : px < 150 ? 'start' : 'middle';
+      const tx = anchor === 'end' ? px - 10 : anchor === 'start' ? px + 10 : px;
+      const candidates = [py - 12, py + 20, py - 30, py + 38, py - 48, py + 56, 32, 50, 68, 86, 104, 122, 140, 158, 176, 192]
+        .map(c => Math.max(28, Math.min(yBot - 6, r1(c))));
+      let best = null;
+      for (const ty of candidates) {
+        const box = boxOf(tx, ty, anchor, txt.length);
+        const cost = placedBoxes.reduce((s, b) => s + overlapArea(box, b), 0);
+        if (!best || cost < best.cost) best = { ty, box, cost };
+        if (cost === 0) break;
+      }
+      placedBoxes.push(best.box);
       const g = svg('g', { class: `wf-svg-item wf-svg-pin${picked ? ' is-selected' : ''}${isNull ? ' is-unknown' : ''}` },
         svg('circle', { cx: px, cy: py, r: picked ? '8' : '6', class: 'wf-svg-pin-dot' }),
-        svg('text', {
-          x: px > 520 ? px - 10 : px < 120 ? px + 10 : px,
-          y: Math.max(18, py - 11),
-          'text-anchor': px > 520 ? 'end' : px < 120 ? 'start' : 'middle',
-          class: 'wf-svg-val',
-        }, truncateLabel(pin.label, 22)),
+        svg('text', { x: tx, y: best.ty, 'text-anchor': anchor, class: 'wf-svg-val' }, txt),
       );
       bindHit(g, pin.entityId, pin.label);
       root.append(g);
@@ -664,7 +683,7 @@ export function mountWorkflowWorkbench(host, {
     exportedMarkdown: '',
   };
 
-  const isBusinessFolio = BUSINESS_FOLIO_IDS.includes(String(entry?.id ?? dossier.id ?? ''));
+  const isBusinessFolio = FOLIO_DASHBOARD_IDS.includes(String(entry?.id ?? dossier.id ?? ''));
   const shell = el('div', {
     class: 'wf-shell',
     'data-wf-id': dossier.id,

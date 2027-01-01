@@ -6,7 +6,7 @@ import { get as httpGet } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catalogue, DASHBOARD_IDS } from '../src/catalogue.mjs';
+import { catalogue, DASHBOARD_IDS, FOLIO_DASHBOARD_IDS } from '../src/catalogue.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const EDGE_CANDIDATES = [
@@ -1022,6 +1022,7 @@ async function main() {
       for (const entry of catalogue) {
         const hash = `#/${entry.slug}/explore`;
         const expectDash = DASHBOARD_IDS.includes(entry.id);
+        const isBusinessFolio = FOLIO_DASHBOARD_IDS.includes(entry.id);
         await navigateHash(hash, vtheme);
         const expD89 = await evalPage(`
           (() => {
@@ -1042,15 +1043,24 @@ async function main() {
             const sr = stage ? stage.getBoundingClientRect() : null;
             const cr = comp ? comp.getBoundingClientRect() : null;
             const companionSideBySide = Boolean(sr && cr && cr.width > 0 && cr.left >= sr.right - 4);
+            const companionStacked = Boolean(sr && cr && cr.width > 0 && cr.top >= sr.bottom - 2 && Math.abs(cr.left - sr.left) <= ${isBusinessFolio ? 2 : 24});
+            const companionOk = ${isBusinessFolio} ? companionStacked : companionSideBySide;
+            const stageTop = sr ? Math.round(sr.top) : -1;
+            const foldCap = ${vh <= 768 ? 600 : 620};
+            const foldOk = !${isBusinessFolio} || (stageTop > 0 && stageTop <= foldCap);
             const primaryControls = [...twinHost.querySelectorAll('button:not(.tw-pin-chip), input, select, summary')].filter(isVis).length;
             const studioMounted = document.querySelectorAll('.wf-stage-rehearse .studio > *').length;
             const hasDash = Boolean(observe.querySelector('[data-tw-dashboard="true"]'));
             const has3d = Boolean(observe.querySelector('svg.tw-svg, .pl-stage svg, .cf-svg, .bt-stage svg'));
             const surfaceOk = ${expectDash} ? (hasDash && !has3d) : (!hasDash && has3d);
             return {
-              ok: Boolean(exec && isVis(exec)) && companionSideBySide && primaryControls <= 32 && surfaceOk,
+              ok: Boolean(exec && isVis(exec)) && companionOk && foldOk && primaryControls <= 32 && surfaceOk,
               execVisible: Boolean(exec && isVis(exec)),
               companionSideBySide,
+              companionStacked,
+              stageTop,
+              foldCap,
+              foldOk,
               primaryControls,
               studioMounted,
               surfaceOk,
@@ -1058,6 +1068,8 @@ async function main() {
               has3d,
               stageRight: sr ? Math.round(sr.right) : -1,
               compLeft: cr ? Math.round(cr.left) : -1,
+              stageBottom: sr ? Math.round(sr.bottom) : -1,
+              compTop: cr ? Math.round(cr.top) : -1,
             };
           })()
         `);
@@ -1104,6 +1116,186 @@ async function main() {
           })()
         `);
         if (!guideD89.ok) findings.push({ route: `#/${slug}/guide @ D89-guide-${vw}-${vtheme}`, code: 'd89-guide-failed', detail: JSON.stringify(guideD89) });
+      }
+    }
+
+    // D99: Verify 1440x900 light & dark fold budget (<= 580px) and closed scope drawer across all 9 business experiences
+    for (const vtheme of ['light', 'dark']) {
+      await setViewport(1440, 900, vtheme, false);
+      for (const entry of catalogue.filter(e => FOLIO_DASHBOARD_IDS.includes(e.id))) {
+        const hash = `#/${entry.slug}/explore`;
+        await navigateHash(hash, vtheme);
+        const fold1440 = await evalPage(`
+          (() => {
+            const dash = document.querySelector('.tw-dash-surface');
+            const scopeDrawer = document.querySelector('details.tw-scope-drawer');
+            const top = dash ? Math.round(dash.getBoundingClientRect().top) : -1;
+            return {
+              ok: Boolean(dash && top > 0 && top <= 620 && scopeDrawer && !scopeDrawer.open),
+              top,
+              scopeClosed: Boolean(scopeDrawer && !scopeDrawer.open),
+            };
+          })()
+        `);
+        if (!fold1440.ok) findings.push({ route: `${hash} @ D99-fold-1440x900-${vtheme}`, code: 'd99-fold-1440-failed', detail: JSON.stringify(fold1440) });
+      }
+    }
+
+    // D100: masthead stacking, single-line KPI numerals, SVG text collisions and folio token contrast on all 11 folio dashboards
+    for (const [vw, vh] of [[1440, 900], [1366, 768], [390, 844]]) {
+      for (const vtheme of ['light', 'dark']) {
+        await setViewport(vw, vh, vtheme, false);
+        for (const entry of catalogue.filter(e => FOLIO_DASHBOARD_IDS.includes(e.id))) {
+          const hash = `#/${entry.slug}/explore`;
+          await navigateHash(hash, vtheme);
+          const d100 = await evalPage(`
+            (() => {
+              const main = document.querySelector('main[data-report-surface="folio"]');
+              const h1 = main?.querySelector('h1');
+              const kicker = main?.querySelector('.exp-hero-meta, .exp-id-badge');
+              const hr = h1?.getBoundingClientRect();
+              const kr = kicker?.getBoundingClientRect();
+              const stacked = Boolean(hr && kr && Math.abs(hr.left - kr.left) <= 2 && hr.top >= kr.bottom - 1);
+              const kpiWraps = [...document.querySelectorAll('.tw-kpi-val')].filter(el => {
+                const lh = parseFloat(getComputedStyle(el).lineHeight) || el.getBoundingClientRect().height;
+                return el.getBoundingClientRect().height > lh * 1.5;
+              }).map(el => el.textContent.trim());
+              const overlaps = [];
+              for (const svg of document.querySelectorAll('.tw-dash-surface svg, .tw-companion svg')) {
+                const boxes = [...svg.querySelectorAll('text')].map(t => ({ t: t.textContent.trim(), r: t.getBoundingClientRect() })).filter(b => b.r.width > 0 && b.t);
+                for (let i = 0; i < boxes.length; i++) {
+                  for (let j = i + 1; j < boxes.length; j++) {
+                    const a = boxes[i].r; const b = boxes[j].r;
+                    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                    if (w > 1 && h > 1) overlaps.push(boxes[i].t + ' | ' + boxes[j].t);
+                  }
+                }
+              }
+              const cs = getComputedStyle(main);
+              const theme = document.documentElement.dataset.theme;
+              const canvas = cs.getPropertyValue('--canvas').trim().toUpperCase();
+              const expectCanvas = theme === 'dark' ? '#0B1220' : '#F7F6F2';
+              return {
+                ok: stacked && kpiWraps.length === 0 && overlaps.length === 0 && canvas === expectCanvas,
+                stacked, kpiWraps, overlaps: overlaps.slice(0, 6), canvas, expectCanvas,
+              };
+            })()
+          `);
+          if (!d100.ok) findings.push({ route: `${hash} @ D100-folio-${vw}x${vh}-${vtheme}`, code: 'd100-folio-failed', detail: JSON.stringify(d100) });
+        }
+      }
+    }
+
+    // D101: unified white sheet, single left edge, square tabs, closed compare disclosure, non-black hatch
+    for (const [vw, vh] of [[1440, 900], [1366, 768]]) {
+      for (const vtheme of ['light', 'dark']) {
+        await setViewport(vw, vh, vtheme, false);
+        for (const entry of catalogue.filter(e => FOLIO_DASHBOARD_IDS.includes(e.id))) {
+          const hash = `#/${entry.slug}/explore`;
+          await navigateHash(hash, vtheme);
+          const d101 = await evalPage(`
+            (async () => {
+              const wait = ms => new Promise(r => setTimeout(r, ms));
+              const main = document.querySelector('main[data-report-surface="folio"]');
+              const theme = document.documentElement.dataset.theme;
+              const bg = main ? getComputedStyle(main).backgroundColor : '';
+              const expectBg = theme === 'dark' ? 'rgb(17, 26, 43)' : 'rgb(255, 255, 255)';
+              const lefts = ['h1', '.tw-kpis', '.tw-dash-surface h2.tw-dash-title', '[data-tw-companion="true"]']
+                .map(sel => { const el = main?.querySelector(sel); return el ? el.getBoundingClientRect().left : null; });
+              const leftsOk = lefts.every(v => v !== null) && Math.max(...lefts) - Math.min(...lefts) <= 2;
+              const tab = document.querySelector('[data-tw-dashboard="true"] [role="tab"][aria-selected="true"]');
+              const tabRadius = tab ? getComputedStyle(tab).borderRadius : 'missing';
+              const body = document.querySelector('.tw-compare-camera:not([open]) .tw-compare-camera-body');
+              const compareOk = !body || getComputedStyle(body).display === 'none' || body.getBoundingClientRect().height === 0;
+              let hatchOk = true; let hatchFill = '';
+              const analyze = document.querySelector('[data-wf-stage-btn="analyze"]');
+              if (analyze) {
+                analyze.click(); await wait(40);
+                const bad = [...document.querySelectorAll('rect.wf-hatch-bg')].find(el => getComputedStyle(el).fill === 'rgb(0, 0, 0)');
+                hatchOk = !bad; hatchFill = bad ? 'rgb(0, 0, 0)' : '';
+                document.querySelector('[data-wf-stage-btn="observe"]')?.click(); await wait(20);
+              }
+              return {
+                ok: bg === expectBg && leftsOk && tabRadius === '0px' && compareOk && hatchOk,
+                bg, expectBg, lefts, tabRadius, compareOk, hatchOk, hatchFill,
+              };
+            })()
+          `);
+          if (!d101.ok) findings.push({ route: `${hash} @ D101-folio-${vw}x${vh}-${vtheme}`, code: 'd101-folio-failed', detail: JSON.stringify(d101) });
+        }
+      }
+    }
+
+    // D101: Stage 2 analytical SVG text never overlaps on any experience; hatch fill is never black
+    for (const [vw, vh, vtheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [1366, 768, 'light'], [390, 844, 'light']]) {
+      await setViewport(vw, vh, vtheme, false);
+      for (const entry of catalogue) {
+        const hash = `#/${entry.slug}/explore`;
+        await navigateHash(hash, vtheme);
+        const s2 = await evalPage(`
+          (async () => {
+            ${textOverlapJs}
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const analyze = document.querySelector('[data-wf-stage-btn="analyze"]');
+            if (!analyze) return { ok: false, reason: 'missing analyze stage button' };
+            analyze.click(); await wait(60);
+            const svg = document.querySelector('[data-wf-pane="analyze"] svg.wf-chart-svg');
+            if (!svg) return { ok: false, reason: 'missing stage 2 chart' };
+            const overlaps = textOverlaps(svg);
+            const bad = [...document.querySelectorAll('rect.wf-hatch-bg')].find(el => getComputedStyle(el).fill === 'rgb(0, 0, 0)');
+            document.querySelector('[data-wf-stage-btn="observe"]')?.click(); await wait(20);
+            return { ok: overlaps.length === 0 && !bad, overlaps: overlaps.slice(0, 6), blackHatch: Boolean(bad) };
+          })()
+        `);
+        if (!s2.ok) findings.push({ route: `${hash} @ D101-stage2-${vw}x${vh}-${vtheme}`, code: 'd101-stage2-failed', detail: JSON.stringify(s2) });
+      }
+    }
+
+    // D101: masthead and exhibit/board KPI left edge on report, detail and board across all experiences
+    await setViewport(1440, 900, 'light', false);
+    for (const entry of catalogue) {
+      for (const view of ['report', 'detail', 'board']) {
+        const hash = `#/${entry.slug}/${view}`;
+        await navigateHash(hash, 'light');
+        const edge = await evalPage(`
+          (() => {
+            const h1 = document.querySelector('main h1');
+            const peer = document.querySelector(${JSON.stringify(view === 'board' ? '.ip-board-kpis' : 'span.ip-exhibit-kicker')});
+            if (!h1 || !peer) return { ok: false, reason: 'missing h1 or peer' };
+            const spread = Math.abs(h1.getBoundingClientRect().left - peer.getBoundingClientRect().left);
+            return { ok: spread <= 2, spread };
+          })()
+        `);
+        if (!edge.ok) findings.push({ route: `${hash} @ D101-edge-1440x900-light`, code: 'd101-edge-failed', detail: JSON.stringify(edge) });
+      }
+    }
+
+    // D101: board KPI values never overlap each other and stay inside their cell
+    for (const [vw, vh, vtheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [1366, 768, 'light'], [390, 844, 'light']]) {
+      await setViewport(vw, vh, vtheme, false);
+      for (const entry of catalogue) {
+        const hash = `#/${entry.slug}/board`;
+        await navigateHash(hash, vtheme);
+        const kpi = await evalPage(`
+          (() => {
+            const vals = [...document.querySelectorAll('.ip-board-kpi-val')];
+            const rects = vals.map(v => v.getBoundingClientRect());
+            const overlaps = [];
+            for (let i = 0; i < rects.length; i++) {
+              for (let j = i + 1; j < rects.length; j++) {
+                const a = rects[i]; const b = rects[j];
+                if (a.right - 1 > b.left && b.right - 1 > a.left && a.bottom - 1 > b.top && b.bottom - 1 > a.top) overlaps.push(vals[i].textContent.trim() + ' | ' + vals[j].textContent.trim());
+              }
+            }
+            const escaped = vals.filter((v, i) => {
+              const cell = v.closest('.ip-board-kpi');
+              return cell && rects[i].right > cell.getBoundingClientRect().right + 2;
+            }).map(v => v.textContent.trim());
+            return { ok: vals.length > 0 && overlaps.length === 0 && escaped.length === 0, count: vals.length, overlaps: overlaps.slice(0, 6), escaped };
+          })()
+        `);
+        if (!kpi.ok) findings.push({ route: `${hash} @ D101-board-kpi-${vw}x${vh}-${vtheme}`, code: 'd101-board-kpi-failed', detail: JSON.stringify(kpi) });
       }
     }
 

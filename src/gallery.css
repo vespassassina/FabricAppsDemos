@@ -4062,6 +4062,23 @@ svg.tw-desk-svg[data-d75-visual="finops-kv"] text {
   stroke-dasharray: 4 3;
 }
 
+/* D101.4: hatch veil for unknown or suppressed cells. Light paper tint and a hairline, never the SVG default black. */
+.wf-hatch-bg {
+  fill: color-mix(in srgb, var(--secondary) 8%, var(--surface));
+}
+.wf-hatch-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.wf-svg-unknown-bar {
+  stroke: var(--border);
+  stroke-dasharray: 3 2;
+}
+main[data-report-surface="folio"] .wf-svg-cell {
+  fill: color-mix(in srgb, var(--action) 14%, var(--surface));
+  stroke: color-mix(in srgb, var(--action) 35%, transparent);
+}
+
 .wf-svg-item {
   cursor: pointer;
 }
@@ -5205,6 +5222,9 @@ svg.rca-stream-svg[viewBox] text {
   border-color: var(--action);
   color: var(--action);
 }
+.tw-compare-camera:not([open]) > :not(summary) {
+  display: none;
+}
 .tw-compare-camera-body {
   display: flex;
   flex-wrap: wrap;
@@ -5692,360 +5712,521 @@ svg.tw-dash-svg[viewBox] text {
   }
 }
 
-/* D93: v1.10.0 + D98 v1.12.0 McKinsey / BCG Executive Folio Across All 9 Business Experiences.
+/* D93: v1.10.0 + D98 v1.12.0 + D99 v1.13.0 McKinsey Editorial Distillation Across All 9 Business Experiences.
    Layers on the base rules above through [data-archetype] scopes.
    Tokens only; technical experiences have no rules here by design. */
 
-/* Shared business-folio layout, compact fold budget, and unboxed editorial exhibits */
+/* D99.1 Single-column 74rem editorial folio, masthead, and generous vertical rhythm */
+main[data-report-surface="folio"],
 main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) {
-  padding-block-start: 2px;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: clamp(var(--lg), 4vw, var(--xxl));
+  padding-block-start: var(--xs);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) > nav,
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-wrap > nav {
+main[data-report-surface="folio"] > nav,
+main[data-report-surface="folio"] .exp-hero-wrap > nav {
   padding-bottom: 2px;
   margin-bottom: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-wrap {
-  gap: 2px;
+main[data-report-surface="folio"] .exp-hero-wrap {
+  gap: var(--xs);
+  background: transparent;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact {
+main[data-report-surface="folio"] :is(.cover, .cover.cover-compact, .exp-hero-bar) {
   margin-bottom: 0;
-  background: var(--surface);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] :is(.cover, .cover.cover-compact) > div:last-child {
+  padding: var(--xs) 0;
+  gap: var(--xs);
+  background: transparent;
+}
+main[data-report-surface="folio"] :is(.cover, .cover.cover-compact) h1,
+main[data-report-surface="folio"] .exp-hero-main h1 {
+  font-family: var(--serif);
+  font-size: clamp(1.625rem, 2.2vw, 2.125rem);
+  line-height: 1.15;
+}
+main[data-report-surface="folio"] :is(.cover, .cover.cover-compact) .exp-question,
+main[data-report-surface="folio"] .exp-question {
+  font: var(--body);
+  font-size: clamp(0.9375rem, 1.05vw, 1rem);
+  line-height: 1.4;
+  color: var(--secondary);
+  max-width: 68ch;
+  margin: 0;
+}
+main[data-report-surface="folio"] > nav a,
+main[data-report-surface="folio"] :is(.exp-hero-wrap nav a, .exp-step-btn) {
+  text-decoration: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] > nav a:hover,
+main[data-report-surface="folio"] :is(.exp-hero-wrap nav a:hover, .exp-step-btn:hover) {
+  text-decoration: none;
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+main[data-report-surface="folio"] :is(.exp-id-badge, .exp-meta-pill) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  font: var(--micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] .exp-hero-meta {
+  gap: var(--sm);
+}
+main[data-report-surface="folio"] .exp-hero-surfaces {
+  gap: var(--md);
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+main[data-report-surface="folio"] .exp-surface-pill {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: var(--xs);
+  color: var(--secondary);
+  text-decoration: none;
+}
+main[data-report-surface="folio"] .exp-surface-pill[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ink);
+  text-decoration: none;
+}
+main[data-report-surface="folio"] .exp-surface-pill:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+@media (width >= 1100px) {
+  main[data-report-surface="folio"] .exp-hero-bar:has(.exp-stepper-rail) {
+    padding-block: 0;
+    align-items: start;
+  }
+  main[data-report-surface="folio"] .exp-hero-main {
+    display: grid;
+    gap: 2px;
+    max-width: 68ch;
+  }
+}
+
+/* 1-row Stage Index rail on business folios with single 1px baseline */
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] {
+  margin-block: var(--xs) var(--xl);
+  gap: var(--md);
+}
+main[data-report-surface="folio"] .wf-rail {
+  background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact > div:last-child {
-  padding: 2px var(--md);
-  gap: 1px;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact h1,
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-main h1 {
-  font-family: var(--serif);
-  font-size: clamp(1.1rem, 1.4vw, 1.35rem);
-  line-height: 1.15;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact .exp-question {
-  font: var(--caption);
-  color: var(--secondary);
-  margin: 0;
-}
-@media (width >= 1100px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:has(.exp-stepper-rail) {
-    padding-block: 0;
-  }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--sm);
-    max-width: none;
-  }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:not(:has(.exp-stepper-rail)) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--md);
-    row-gap: 2px;
-  }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:not(:has(.exp-stepper-rail)) .exp-hero-main {
-    grid-column: 1;
-    grid-row: 1;
-    max-width: none;
-  }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .exp-hero-bar:not(:has(.exp-stepper-rail)) .exp-hero-meta {
-    grid-column: 2;
-    grid-row: 1;
-    justify-content: flex-end;
-  }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .cover.cover-compact .exp-question {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 56ch;
-  }
-}
-
-/* Compact 1-row Stage Index rail on business folios */
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] {
-  margin-block: 0 var(--lg);
+  padding: 0;
   gap: var(--xs);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-rail {
-  background: var(--surface);
-  border: 0;
-  border-bottom: 1px solid var(--border-strong);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 2px var(--sm);
-  gap: 4px;
-}
 @media (width >= 1100px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-rail {
+  main[data-report-surface="folio"] .wf-rail {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: var(--md);
-    padding: 0 var(--sm);
+    column-gap: var(--lg);
+    padding: 0;
   }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-stage-tabs {
+  main[data-report-surface="folio"] .wf-stage-tabs {
     grid-column: 1;
     grid-row: 1;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sm);
+    gap: var(--xs) var(--sm);
   }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-rail-meta {
+  main[data-report-surface="folio"] .wf-focus-chip {
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  main[data-report-surface="folio"] .wf-rail-meta {
     grid-column: 2;
     grid-row: 1;
     flex-wrap: nowrap;
   }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-mission {
+  main[data-report-surface="folio"] .wf-mission {
     display: none;
   }
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-focus-chip {
+main[data-report-surface="folio"] :is(.wf-persona-pill, .wf-focus-chip, .wf-all-btn) {
   background: transparent;
   border: 0;
   border-radius: 0;
+  box-shadow: none;
   padding-inline: var(--xs);
+  color: var(--secondary);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-focus-badge {
-  border-radius: 2px;
+main[data-report-surface="folio"] .wf-persona-pill {
+  padding-inline: 0;
+  font: var(--caption);
+  font-weight: 600;
+}
+main[data-report-surface="folio"] .wf-all-btn:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+main[data-report-surface="folio"] .wf-focus-badge {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding-inline: 0;
+  font-weight: 700;
 }
 
-/* Stage 1 Folio: unboxed root, single-line dateline, 4-column figure strip, quiet parameter bar */
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-root[data-folio-mode="business"] {
-  margin: 0 0 var(--lg);
+/* Stage 1 Folio: unboxed root, muted 1-line dateline, gap-separated figure strip, quiet parameter bar */
+main[data-report-surface="folio"] .tw-root[data-folio-mode="business"] {
+  margin: 0 0 var(--xxl);
   padding: 0;
-  gap: 2px;
+  gap: var(--md);
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-exec-summary {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: var(--sm);
+main[data-report-surface="folio"] .tw-exec-summary {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 1px var(--xs) 2px;
+  padding: 0;
+  margin: 0;
+  font: var(--caption);
+  color: var(--secondary);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stream {
+main[data-report-surface="folio"] .tw-stream {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--xs) var(--sm);
-  padding: 2px var(--xs);
+  padding: 0;
   margin: 0;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stream-badge {
-  padding: 1px var(--xs);
-  font: var(--micro);
+main[data-report-surface="folio"] .tw-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xl);
+  padding-block: var(--xs);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-exec-kicker {
+@media (width < 900px) {
+  main[data-report-surface="folio"] .tw-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lg);
+  }
+}
+@media (width < 560px) {
+  main[data-report-surface="folio"] .tw-kpis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--md);
+  }
+}
+main[data-report-surface="folio"] .tw-kpi {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--xs) 0;
+  gap: 2px;
+}
+main[data-report-surface="folio"] .tw-kpi.is-alert {
+  border-block-start: 2px solid var(--comparison);
+  padding-block-start: var(--xs);
+}
+main[data-report-surface="folio"] .tw-kpi-label {
   font: var(--micro);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--action);
-  flex-shrink: 0;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-exec-metrics {
-  font: var(--caption);
   color: var(--secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+main[data-report-surface="folio"] .tw-kpi-val {
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  background: var(--surface);
-  border: 0;
-  border-block: 1px solid var(--border-subtle);
-  border-radius: 0;
-}
-@media (width < 900px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (width < 560px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpis {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi {
-  background: var(--surface);
-  border: 0;
-  border-inline-start: 1px solid var(--border-subtle);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 3px var(--md);
-  gap: 0;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi-val {
-  line-height: 1.08;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi:first-child {
-  border-inline-start: 0;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-kpi-sub {
+main[data-report-surface="folio"] .tw-kpi-sub {
+  font: var(--caption);
+  line-height: 1.35;
+  color: var(--secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-command-deck {
-  padding: 0 var(--xs);
-  gap: 2px var(--md);
+main[data-report-surface="folio"] .tw-command-deck {
+  padding: 0;
+  gap: var(--xs) var(--lg);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
+  box-shadow: none;
 }
 @media (width >= 1100px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-command-deck {
+  main[data-report-surface="folio"] .tw-command-deck {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stress-bar {
-  padding: 2px 0;
+main[data-report-surface="folio"] :is(.tw-stress-bar, .tw-controls, .cad-seg-group) {
+  padding: 0;
   margin: 0;
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-controls {
-  padding: 2px 0;
+main[data-report-surface="folio"] .tw-controls {
+  gap: var(--xs) var(--md);
+}
+main[data-report-surface="folio"] details.tw-compare-camera {
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  gap: var(--xs) var(--sm);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-stage-card {
+main[data-report-surface="folio"] summary.tw-compare-camera-summary {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: var(--xs);
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] summary.tw-compare-camera-summary:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* Single-column stacked Exhibit 1 -> Exhibit 2 -> Scope drawer override on business folios */
+main[data-report-surface="folio"] .tw-stage-split,
+main[data-report-surface="folio"] .tw-stage-split[data-tw-split="companion"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+  gap: calc(var(--xxl) + var(--sm));
+  margin-block-start: var(--xs);
+}
+main[data-report-surface="folio"] .tw-workspace,
+main[data-report-surface="folio"] .tw-stage-split[data-tw-split="companion"] > .tw-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-area: auto;
+  min-width: 0;
+}
+main[data-report-surface="folio"] .tw-stage-split[data-tw-split="companion"] :is(.tw-stage-card, .tw-side) {
+  grid-area: auto;
+}
+main[data-report-surface="folio"] .tw-stage-card {
   padding: 0;
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  gap: var(--xs);
+  gap: var(--sm);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-surface {
-  background: var(--surface);
+
+/* Exhibit 1 Analytical Surface */
+main[data-report-surface="folio"] .tw-dash-surface {
+  background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-block-start: 2px solid var(--ink);
   border-radius: 0;
   box-shadow: none;
-  padding: var(--md) var(--lg);
+  padding: var(--lg) 0;
+  gap: var(--md);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-chart-box {
+main[data-report-surface="folio"] .tw-dash-head {
+  border: 0;
+  padding-bottom: 0;
+  gap: var(--xs) var(--lg);
+}
+main[data-report-surface="folio"] .tw-dash-kicker {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] .tw-dash-title {
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  line-height: 1.25;
+}
+main[data-report-surface="folio"] .tw-dash-sub {
+  font: var(--body);
+  line-height: 1.5;
+  color: var(--secondary);
+  max-width: 68ch;
+}
+main[data-report-surface="folio"] :is(.tw-dash-period, .tw-dash-provenance) {
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
-  padding: var(--xs) 0 var(--sm);
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-provenance {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
+  box-shadow: none;
   padding: 0;
   font: var(--micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--secondary);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-tabs {
+main[data-report-surface="folio"] .tw-dash-tabs {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   padding: 0;
-  gap: var(--md);
+  gap: var(--lg);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-table-wrap {
+main[data-report-surface="folio"] .tw-dash-panel {
+  gap: var(--lg);
+}
+main[data-report-surface="folio"] .tw-dash-takeaway {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-inline-start: 0;
+  box-shadow: none;
+  font: var(--body);
+  line-height: 1.55;
+  color: var(--ink);
+  max-width: 68ch;
+}
+main[data-report-surface="folio"] :is(.tw-dash-visual-wrap, .tw-dash-chart-box) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+main[data-report-surface="folio"] .tw-dash-svg {
+  border: 0;
+  background: transparent;
+}
+.tw-dash-axis {
+  fill: var(--secondary);
+  font-family: var(--sans);
+  font-weight: 500;
+}
+main[data-report-surface="folio"] .tw-dash-table-wrap {
   border: 0;
   border-radius: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-table :is(th, td) {
+main[data-report-surface="folio"] .tw-dash-table {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+main[data-report-surface="folio"] .tw-dash-table :is(th, td) {
+  padding: 10px 14px;
   border-inline: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-table thead th {
+main[data-report-surface="folio"] .tw-dash-table thead th {
   background: var(--surface);
-  color: var(--ink);
+  color: var(--secondary);
   font: var(--micro);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  border-bottom: 2px solid var(--ink);
+  border-top: 0;
+  border-bottom: 1.5px solid var(--ink);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-dash-pill {
+main[data-report-surface="folio"] .tw-dash-pill {
   background: transparent;
   border: 0;
   border-radius: 0;
   padding: 0;
   font-weight: 600;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-legend {
-  padding: var(--xs) 0;
+main[data-report-surface="folio"] .tw-legend {
+  padding: var(--xs) 0 0;
   background: transparent;
   border: 0;
 }
 
-/* Exhibit 2 Companion Spread & Editorial Scope Appendix */
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-companion {
+/* Full-width Exhibit 2 Companion Spread & Quiet Scope Drawer */
+main[data-report-surface="folio"] .tw-companion,
+main[data-report-surface="folio"] .tw-stage-split[data-tw-split="companion"] > .tw-companion {
+  grid-area: auto;
+  position: static;
+  max-height: none;
+  overflow: visible;
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   padding: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-companion > :first-child {
-  background: var(--surface);
+main[data-report-surface="folio"] .tw-companion > :first-child {
+  background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-block-start: 2px solid var(--ink);
   border-radius: 0;
   box-shadow: none;
-  padding: var(--md) var(--lg);
+  padding: var(--lg) 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-companion > :first-child::before {
+main[data-report-surface="folio"] .tw-companion > :first-child::before {
   content: "EXHIBIT 2 \00b7  ANALYTICAL SPREAD";
   display: block;
   font: var(--micro);
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--action);
+  color: var(--secondary);
   margin-bottom: var(--xs);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-desk-pane, .tw-retail-receipt, .tw-desk-compare) {
+@media (width >= 960px) {
+  main[data-report-surface="folio"] .tw-companion svg.tw-desk-svg[viewBox] text {
+    font-size: 13px;
+  }
+}
+main[data-report-surface="folio"] :is(.tw-desk-pane, .tw-retail-receipt, .tw-desk-compare) {
   background: transparent;
   border: 0;
   border-top: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding: var(--sm) 0 0;
+  padding: var(--md) 0 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-desk-row, .tw-desk-item, .tw-desk-ev) {
+main[data-report-surface="folio"] :is(.tw-desk-row, .tw-desk-item, .tw-desk-ev) {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
@@ -6053,48 +6234,72 @@ main:is([data-archetype="executive"], [data-archetype="commercial"], [data-arche
   box-shadow: none;
   padding: var(--xs) 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-desk-stat-btn {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 2px;
-  box-shadow: none;
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-desk-stat-btn.is-active {
-  border-color: var(--action);
-  box-shadow: inset 3px 0 0 var(--action);
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-desk-svg {
+main[data-report-surface="folio"] .tw-desk-stat-btn {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
+  box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-side {
-  background: var(--surface);
+main[data-report-surface="folio"] .tw-desk-stat-btn.is-active {
+  box-shadow: inset 0 -2px 0 var(--action);
+}
+main[data-report-surface="folio"] .tw-desk-svg {
+  background: transparent;
   border: 0;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+main[data-report-surface="folio"] .tw-companion svg.tw-desk-svg {
+  max-width: 44rem;
+}
+main[data-report-surface="folio"] details.tw-scope-drawer {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding: var(--md) var(--lg);
-  gap: var(--md);
+}
+main[data-report-surface="folio"] summary.tw-scope-summary {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--xs) 0;
+  font: var(--label);
+  font-weight: 600;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] summary.tw-scope-summary:hover,
+main[data-report-surface="folio"] details.tw-scope-drawer[open] > summary.tw-scope-summary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+main[data-report-surface="folio"] .tw-side {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--lg) 0;
+  gap: var(--lg);
 }
 @media (width >= 960px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-side {
+  main[data-report-surface="folio"] .tw-side {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     align-items: start;
   }
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-pin-delta, .tw-scenario-slots) {
+  main[data-report-surface="folio"] :is(.tw-pin-delta, .tw-scenario-slots) {
     grid-column: 1 / -1;
   }
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-hierarchy-col {
+main[data-report-surface="folio"] .tw-hierarchy-col {
   display: grid;
   gap: var(--xs);
   min-width: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-side-title {
+main[data-report-surface="folio"] .tw-side-title {
   font: var(--micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -6102,7 +6307,7 @@ main:is([data-archetype="executive"], [data-archetype="commercial"], [data-arche
   color: var(--secondary);
   margin: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-list {
+main[data-report-surface="folio"] .tw-node-list {
   display: grid;
   gap: 0;
   background: transparent;
@@ -6113,7 +6318,7 @@ main:is([data-archetype="executive"], [data-archetype="commercial"], [data-arche
   padding: 0;
   max-height: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-badge {
+main[data-report-surface="folio"] .tw-node-badge {
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -6121,34 +6326,34 @@ main:is([data-archetype="executive"], [data-archetype="commercial"], [data-arche
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-row {
+main[data-report-surface="folio"] .tw-node-row {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding: var(--xs) var(--sm);
+  padding: var(--sm);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-node-row:hover {
+main[data-report-surface="folio"] .tw-node-row:hover {
   background: color-mix(in srgb, var(--ink) 4%, var(--surface));
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) :is(.tw-node-row.is-selected, .tw-node-row[aria-selected="true"]) {
-  background: color-mix(in srgb, var(--action) 8%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--action);
+main[data-report-surface="folio"] :is(.tw-node-row.is-selected, .tw-node-row[aria-selected="true"]) {
+  background: color-mix(in srgb, var(--ink) 4.5%, var(--surface));
+  box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-inspector {
+main[data-report-surface="folio"] .tw-inspector {
   background: transparent;
   border: 0;
   border-inline-start: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding: 0 0 0 var(--md);
+  padding: 0 0 0 var(--lg);
 }
 @media (width < 960px) {
-  main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .tw-inspector {
+  main[data-report-surface="folio"] .tw-inspector {
     border-inline-start: 0;
     border-top: 1px solid var(--border-subtle);
-    padding: var(--sm) 0 0;
+    padding: var(--md) 0 0;
   }
 }
 
@@ -6157,75 +6362,113 @@ main:is([data-archetype="executive"], [data-archetype="commercial"], [data-arche
   display: block;
   font: var(--micro);
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--action);
+  color: var(--secondary);
   margin-bottom: 2px;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-live-banner {
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] :is(.wf-live-banner, .wf-live-state) {
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding: 2px var(--xs);
+  padding: 0;
+  font: var(--caption);
+  color: var(--secondary);
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-card {
-  background: var(--surface);
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] :is(.wf-card, .wf-entity-strip) {
+  background: transparent;
   border: 0;
   border-block-start: 2px solid var(--ink);
-  border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-  padding: var(--md) var(--lg);
+  padding: var(--lg) 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-card-title {
-  font-family: var(--serif);
-}
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-chart-scroll {
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] .wf-entity-pill {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 0;
+  box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] :is(.wf-delta-card, .wf-queue-item, .wf-export-pre, .wf-dossier-tab, .wf-filter-chip, .wf-mode-btn, .wf-next-btn, .wf-action-btn) {
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] :is(.wf-entity-pill.is-active, .wf-entity-pill[aria-pressed="true"]) {
+  box-shadow: inset 0 -2px 0 var(--action);
+}
+main[data-report-surface="folio"] :is(details.it-arch-drawer, .og-section details) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] :is(details.it-arch-drawer, .og-section details) > summary {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--xs) 0;
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] .wf-card-title {
+  font-family: var(--serif);
+}
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] .wf-chart-scroll {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] :is(.wf-delta-card, .wf-queue-item, .wf-export-pre, .wf-dossier-tab, .wf-filter-chip, .wf-mode-btn, .wf-next-btn, .wf-action-btn) {
   border-radius: 2px;
   box-shadow: none;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-table :is(th, td) {
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] .wf-table :is(th, td) {
+  padding: 10px 14px;
   border-inline: 0;
 }
-main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"]) .wf-shell[data-folio-mode="business"] .wf-table thead th {
+main[data-report-surface="folio"] .wf-shell[data-folio-mode="business"] .wf-table thead th {
   background: var(--surface);
-  color: var(--ink);
+  color: var(--secondary);
   font: var(--micro);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  border-bottom: 2px solid var(--ink);
+  border-top: 0;
+  border-bottom: 1.5px solid var(--ink);
 }
 
-/* Connected 01 Finance Close Briefing (.fb) folio surface */
+/* Connected 01 Finance Close Briefing (.fb) folio surface & open Appendix */
+main[data-archetype="executive"] .fb-appendix {
+  display: grid;
+  gap: var(--lg);
+  margin-block-start: calc(var(--xxl) + var(--sm));
+  padding-block-start: var(--lg);
+  border-block-start: 2px solid var(--ink);
+}
+main[data-archetype="executive"] .fb-appendix-title {
+  font: var(--micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  margin: 0;
+}
 main[data-archetype="executive"] .fb-totals {
-  gap: 0;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface);
+  gap: var(--xl);
+  border: 0;
+  background: transparent;
 }
 main[data-archetype="executive"] .fb-totals > div {
-  background: var(--surface);
+  background: transparent;
   border: 0;
-  border-inline-start: 1px solid var(--border-subtle);
   border-radius: 0;
   box-shadow: none;
-}
-main[data-archetype="executive"] .fb-totals > div:first-child {
-  border-inline-start: 0;
+  padding: var(--xs) 0;
 }
 main[data-archetype="executive"] .fb-totals strong {
   font-family: var(--serif);
 }
-main[data-archetype="executive"] :is(.fb-row, .fb-cell, .fb-detail) {
+main[data-archetype="executive"] :is(.fb-row, .fb-cell, .fb-detail, .period-detail) {
+  background: transparent;
   border-radius: 0;
   box-shadow: none;
   border-inline: 0;
@@ -6233,13 +6476,52 @@ main[data-archetype="executive"] :is(.fb-row, .fb-cell, .fb-detail) {
   border-bottom: 1px solid var(--border-subtle);
 }
 main[data-archetype="executive"] .fb-bar {
+  inset: 0;
+  width: 100%;
+  background: transparent;
+  transform: none;
   border-radius: 1px;
 }
+main[data-archetype="executive"] .fb-bar-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+main[data-archetype="executive"] .fb-bar.fb-pos .fb-bar-fill {
+  fill: var(--action);
+}
+main[data-archetype="executive"] .fb-bar.fb-neg .fb-bar-fill {
+  fill: var(--comparison);
+}
 main[data-archetype="executive"] .fb .fb-chip {
+  border-color: transparent;
+  background: transparent;
   border-radius: 2px;
 }
 
-/* executive: C-Suite Boardroom Folio (serif display, 3px ink rules, flush ink tabs, tailored buttons) */
+/* Borderless typographic controls across all 3 business archetypes */
+main[data-report-surface="folio"] .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"]) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--secondary);
+  box-shadow: none;
+}
+main[data-report-surface="folio"] .chip:not([data-pbi-page]):hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+main[data-report-surface="folio"] .chip[aria-pressed="true"]:not([data-pbi-page]),
+main[data-report-surface="folio"] .chip[aria-current="page"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+/* executive: C-Suite Boardroom Folio (serif display, 2px ink rules, flush ink tabs, borderless slicers) */
 main[data-archetype="executive"] h1,
 main[data-archetype="executive"] h2,
 main[data-archetype="executive"] .cover.cover-compact h1,
@@ -6252,16 +6534,11 @@ main[data-archetype="executive"] .tw-kpi-val,
 article[data-archetype="executive"] h3 {
   font-family: var(--serif);
 }
-main[data-archetype="executive"] :is(.cover.cover-compact, .tw-dash-surface, .tw-companion > :first-child) {
-  border-block-start: 3px solid var(--ink);
+main[data-archetype="executive"] {
+  font-family: var(--sans);
 }
-main[data-archetype="executive"] .tw-kpi {
-  border-inline-start: 1px solid var(--border-subtle);
-}
-main[data-archetype="executive"] .tw-kpi:first-child { border-inline-start: 0; }
-main[data-archetype="executive"] .tw-kpi.is-alert {
-  background: var(--surface);
-  border-block-start: 3px solid var(--comparison);
+main[data-archetype="executive"] :is(.tw-dash-surface, .tw-companion > :first-child) {
+  border-block-start: 2px solid var(--ink);
 }
 main[data-archetype="executive"] .tw-dash-tab,
 main[data-archetype="executive"] .wf-stage-tab {
@@ -6275,7 +6552,7 @@ main[data-archetype="executive"] .wf-stage-tab:hover {
   background: transparent;
   border-color: transparent;
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--border-strong);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
 }
 main[data-archetype="executive"] .tw-dash-tab.is-active,
 main[data-archetype="executive"] .tw-dash-tab[aria-selected="true"],
@@ -6300,44 +6577,22 @@ main[data-archetype="executive"] .rh-primary:hover {
   border-color: var(--ink);
   text-decoration: none;
 }
-main[data-archetype="executive"] .chip[aria-pressed="true"]:not([data-pbi-page]),
-main[data-archetype="executive"] .chip[aria-current="page"],
-main[data-archetype="executive"] .chip[aria-pressed="true"]:not([data-pbi-page]):hover,
-main[data-archetype="executive"] .chip[aria-current="page"]:hover {
-  background: var(--ink);
-  color: var(--surface);
-  border-color: var(--ink);
-}
 main[data-archetype="executive"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
   border-radius: 2px;
 }
 main[data-archetype="executive"] .tw-dash-table thead th {
   text-transform: uppercase;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
 }
 main[data-archetype="executive"] .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"]) {
-  border-color: var(--border-strong);
-  background: var(--surface);
-  color: var(--ink);
-}
-main[data-archetype="executive"] .cad-seg-group .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"]) {
   border-color: transparent;
   background: transparent;
-}
-main[data-archetype="executive"] button:not(.primary):not(.rh-primary):not(.chip):not(.tw-dash-tab):not(.wf-stage-tab):not(.ip-sort-btn):not(.tw-node-row):not(.dp-row):not(.tw-kanban-card):not(.is-selected):not(.is-active):not([aria-selected="true"]):not([aria-pressed="true"]) {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--border-strong);
-  border-radius: 2px;
-}
-main[data-archetype="executive"] button:not(.primary):not(.rh-primary):not(.chip):not(.tw-dash-tab):not(.wf-stage-tab):not(.ip-sort-btn):not(.tw-node-row):not(.dp-row):not(.tw-kanban-card):not(.is-selected):not(.is-active):not([aria-selected="true"]):not([aria-pressed="true"]):hover {
-  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
-  border-color: var(--ink);
+  color: var(--secondary);
 }
 article[data-archetype="executive"] {
   --card: 2px;
   --ctl-radius: 2px;
-  border-block-start: 3px solid var(--ink);
+  border-block-start: 2px solid var(--ink);
 }
 article[data-archetype="executive"] .primary {
   background: var(--ink);
@@ -6351,7 +6606,7 @@ article[data-archetype="executive"] .photo span {
   font-family: var(--serif);
 }
 
-/* commercial: Commercial Strategy Practice Folio (serif display, 3px action rules, flush action tabs, 2px geometry) */
+/* commercial: Commercial Strategy Practice Folio (serif display, 2px action Exhibit rules, flush action tabs) */
 main[data-archetype="commercial"] h1,
 main[data-archetype="commercial"] h2,
 main[data-archetype="commercial"] .tw-companion h3,
@@ -6362,17 +6617,20 @@ main[data-archetype="commercial"] .tw-kpi-val,
 article[data-archetype="commercial"] h3 {
   font-family: var(--serif);
 }
-main[data-archetype="commercial"] .cover.cover-compact,
-main[data-archetype="commercial"] .tw-dash-surface,
-main[data-archetype="commercial"] .tw-companion > :first-child,
-main[data-archetype="commercial"] .wf-shell[data-folio-mode="business"] .wf-card {
-  border-block-start: 3px solid var(--action);
+main[data-archetype="commercial"] .exp-surface-pill[aria-current="page"] {
+  color: var(--action);
+  box-shadow: inset 0 -2px 0 var(--action);
 }
-main[data-archetype="commercial"] .tw-dash-table :is(th, td) {
+main[data-archetype="institutional"] .exp-surface-pill[aria-current="page"] {
+  box-shadow: inset 0 -2px 0 var(--action);
+}
+main[data-archetype="commercial"] .tw-dash-table thead th {
   padding-block: var(--sm);
 }
-main[data-archetype="commercial"] .tw-kpi.is-alert {
-  border-block-start: 3px solid var(--comparison);
+main[data-archetype="commercial"] .chip[aria-pressed="true"]:not([data-pbi-page]),
+main[data-archetype="commercial"] .chip[aria-current="page"] {
+  color: var(--action);
+  box-shadow: inset 0 -2px 0 var(--action);
 }
 main[data-archetype="commercial"] .tw-dash-tab,
 main[data-archetype="commercial"] .wf-stage-tab {
@@ -6386,7 +6644,7 @@ main[data-archetype="commercial"] .wf-stage-tab:hover {
   background: transparent;
   border-color: transparent;
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--border-strong);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
 }
 main[data-archetype="commercial"] .tw-dash-tab.is-active,
 main[data-archetype="commercial"] .tw-dash-tab[aria-selected="true"],
@@ -6403,7 +6661,7 @@ main[data-archetype="commercial"] :is(.chip:not([data-pbi-page]), .tw-dash-perio
 article[data-archetype="commercial"] {
   --card: 2px;
   --ctl-radius: 2px;
-  border-block-start: 3px solid var(--action);
+  border-block-start: 2px solid var(--action);
 }
 article[data-archetype="commercial"] .primary {
   border-radius: 2px;
@@ -6414,7 +6672,7 @@ article[data-archetype="commercial"] .photo span {
   font-family: var(--serif);
 }
 
-/* institutional: Public-Sector Policy Brief (serif exhibits, mono references, 4px spine callouts, flush action tabs) */
+/* institutional: Public-Sector Policy Brief (serif exhibits, mono references, 4px masthead spine, flush action tabs) */
 main[data-archetype="institutional"] h1,
 main[data-archetype="institutional"] h2,
 main[data-archetype="institutional"] .tw-companion h3,
@@ -6428,14 +6686,10 @@ article[data-archetype="institutional"] h3 {
 main[data-archetype="institutional"] :is(.tw-dash-surface, .tw-companion > :first-child) {
   border-block-start: 2px solid var(--ink);
 }
-main[data-archetype="institutional"] .tw-kpi {
+main[data-archetype="institutional"]:not([data-report-surface="folio"]) .cover-compact,
+main[data-archetype="institutional"]:not([data-report-surface="folio"]) :is(.cover, .cover.cover-compact) {
   box-shadow: inset 4px 0 0 var(--action);
-}
-main[data-archetype="institutional"] .tw-kpi.is-alert {
-  box-shadow: inset 4px 0 0 var(--comparison);
-}
-main[data-archetype="institutional"] .cover-compact {
-  box-shadow: inset 4px 0 0 var(--action);
+  padding-inline-start: var(--md);
 }
 main[data-archetype="institutional"] .exp-id-badge,
 main[data-archetype="institutional"] .tw-dash-provenance {
@@ -6445,8 +6699,12 @@ main[data-archetype="institutional"] .tw-dash-provenance {
 main[data-archetype="institutional"] :is(.chip:not([data-pbi-page]), .tw-dash-period, .tw-dash-provenance, .tw-dash-pill, .cad-seg-group, .conn-status-badge) {
   border-radius: 4px;
 }
+main[data-archetype="institutional"] .chip[aria-pressed="true"]:not([data-pbi-page]),
+main[data-archetype="institutional"] .chip[aria-current="page"] {
+  box-shadow: inset 0 -2px 0 var(--action);
+}
 main[data-archetype="institutional"] .tw-dash-tabs {
-  border-bottom: 2px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-subtle);
 }
 main[data-archetype="institutional"] .tw-dash-tab,
 main[data-archetype="institutional"] .wf-stage-tab {
@@ -6460,7 +6718,7 @@ main[data-archetype="institutional"] .wf-stage-tab:hover {
   background: transparent;
   border-color: transparent;
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--border-strong);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
 }
 main[data-archetype="institutional"] .tw-dash-tab.is-active,
 main[data-archetype="institutional"] .tw-dash-tab[aria-selected="true"],
@@ -6486,3 +6744,265 @@ article[data-archetype="institutional"] .photo span {
 }
 article[data-archetype="institutional"] .primary { border-radius: 2px; }
 
+/* D100: paper-first report surface. Shared folio rules keyed on main[data-report-surface="folio"]. */
+main[data-report-surface="folio"] .cover.cover-compact > div:last-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+main[data-report-surface="folio"] .exp-hero-bar,
+main[data-report-surface="folio"] .exp-hero-bar:has(.exp-stepper-rail) {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  row-gap: var(--xs);
+}
+main[data-report-surface="folio"] .exp-hero-bar > * {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+main[data-report-surface="folio"] .exp-hero-bar .exp-hero-meta {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-content: flex-start;
+}
+main[data-report-surface="folio"] .exp-hero-bar .exp-hero-main {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-inline-start: 0;
+  max-width: none;
+}
+main[data-report-surface="folio"] .exp-hero-bar .exp-stepper-rail {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-content: flex-start;
+}
+@media (width >= 720px) {
+  /* The Prev / Home / Next rail shares the kicker row so the masthead stays inside the fold budget. */
+  main[data-report-surface="folio"] .exp-hero-bar:has(.exp-stepper-rail) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--lg);
+  }
+  main[data-report-surface="folio"] .exp-hero-bar:has(.exp-stepper-rail) .exp-hero-meta {
+    grid-column: 1;
+  }
+  main[data-report-surface="folio"] .exp-hero-bar:has(.exp-stepper-rail) .exp-stepper-rail {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+}
+
+/* D100.3: one-line KPI numerals; the raw value stays in the title attribute. */
+main[data-report-surface="folio"] .tw-kpi-val,
+main[data-report-surface="folio"] .ip-board-kpi-val {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.6rem, 2.2vw, 2.05rem);
+}
+
+/* D100.2: Exhibit action title and source footnote. */
+main[data-report-surface="folio"] h2.tw-dash-title {
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 1.7vw, 1.5rem);
+  line-height: 1.25;
+  max-width: 68ch;
+  text-wrap: balance;
+}
+main[data-report-surface="folio"] .tw-dash-foot {
+  padding-top: var(--xs);
+  border-top: 1px solid var(--border-subtle);
+  font: var(--caption);
+  color: var(--secondary);
+}
+main[data-report-surface="folio"] .tw-dash-foot .tw-dash-provenance {
+  text-transform: none;
+  letter-spacing: 0;
+  font: var(--caption);
+}
+
+/* D100.4: quiet scenario playback drawer. */
+main[data-report-surface="folio"] details.tw-playback-drawer {
+  flex: 0 1 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] summary.tw-playback-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--xs);
+  min-height: var(--target);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font: var(--label);
+  font-weight: 600;
+  color: var(--secondary);
+  cursor: pointer;
+  list-style: none;
+}
+main[data-report-surface="folio"] summary.tw-playback-summary::-webkit-details-marker {
+  display: none;
+}
+main[data-report-surface="folio"] summary.tw-playback-summary::after {
+  content: "\203A";
+  display: inline-block;
+  transition: transform 120ms ease-out;
+}
+main[data-report-surface="folio"] details.tw-playback-drawer[open] > summary.tw-playback-summary {
+  color: var(--ink);
+}
+main[data-report-surface="folio"] details.tw-playback-drawer[open] > summary.tw-playback-summary::after {
+  transform: rotate(90deg);
+}
+main[data-report-surface="folio"] summary.tw-playback-summary:focus-visible,
+main[data-report-surface="folio"] summary.tw-scope-summary:focus-visible,
+main[data-report-surface="folio"] summary.ip-workbench-summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  main[data-report-surface="folio"] summary.tw-playback-summary::after {
+    transition: none;
+  }
+}
+
+/* D100.3: unboxed quiet chrome on every folio surface. */
+main[data-report-surface="folio"] :is(h1, h2, .cover.cover-compact h1, .exp-hero-main h1, .tw-companion h3, .tw-companion-head strong, .tw-desk-title, .tw-dash-title, .tw-kpi-val, .ip-board-kpi-val) {
+  font-family: var(--serif);
+}
+main[data-report-surface="folio"] .tw-dash-surface,
+main[data-report-surface="folio"] .tw-companion > :first-child {
+  border-block-start: 2px solid var(--ink);
+}
+main[data-report-surface="folio"] .tw-dash-head .tw-dash-period,
+main[data-report-surface="folio"] .tw-controls:empty {
+  display: none;
+}
+main[data-report-surface="folio"] .tw-kpi.is-alert {
+  border: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] details.tw-playback-drawer:not([open]) > :not(summary) {
+  display: none;
+}
+main[data-report-surface="folio"] details.tw-playback-drawer[open] {
+  display: grid;
+  gap: var(--sm);
+  flex-basis: 100%;
+  padding-top: var(--xs);
+}
+main[data-report-surface="folio"] :is(.tw-dash-tab, .wf-stage-tab, .wf-stage-btn) {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  color: var(--secondary);
+  box-shadow: none;
+}
+main[data-report-surface="folio"] :is(.tw-dash-tab, .wf-stage-tab, .wf-stage-btn):hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--border-strong);
+}
+main[data-report-surface="folio"]:not([data-archetype="commercial"]) :is(.tw-dash-tab.is-active, .tw-dash-tab[aria-selected="true"], .wf-stage-tab.is-active, .wf-stage-btn.is-active, .wf-stage-btn[aria-selected="true"]) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+main[data-report-surface="folio"] :is(.wf-mode-btn, .wf-stage-tabs, .wf-persona-pill, .wf-live-state, .wf-entity-strip) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+main[data-report-surface="folio"] .wf-mode-btn:hover {
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+main[data-report-surface="folio"] .tw-command-deck {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+/* D100.5: quiet context bars, open gauge collars, paper Kanban cards, one focal colour. Ratios against surface: 3.62:1 light, 4.59:1 dark. */
+main[data-report-surface="folio"] circle.tw-dash-track:not([fill^="url("]) {
+  fill: none;
+}
+main[data-report-surface="folio"] circle.tw-dash-track {
+  stroke: color-mix(in srgb, var(--secondary) 28%, var(--surface));
+  stroke-width: 5;
+}
+main[data-report-surface="folio"] circle.tw-dash-arc {
+  fill: none;
+  stroke-width: 5;
+}
+main[data-report-surface="folio"] circle.tw-dash-arc.is-action {
+  stroke: var(--action);
+}
+main[data-report-surface="folio"] circle.tw-dash-arc.is-warn {
+  stroke: var(--comparison);
+}
+main[data-report-surface="folio"] rect.tw-dash-lane {
+  fill: color-mix(in srgb, var(--secondary) 8%, var(--surface));
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+main[data-report-surface="folio"] rect.tw-dash-lane ~ rect.tw-dash-bar {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+main[data-report-surface="folio"] rect.tw-dash-lane ~ rect.tw-dash-bar.is-warn {
+  stroke: var(--comparison);
+  stroke-width: 2;
+}
+main[data-report-surface="folio"] rect.tw-dash-lane ~ rect.tw-dash-bar.is-action {
+  stroke: var(--action);
+  stroke-width: 1.75;
+}
+main[data-report-surface="folio"] :is(.tw-dash-bar.is-neutral, .tw-dash-mark.is-neutral .tw-dash-bar, .tw-dash-bar.is-muted, .tw-dash-mark.is-muted .tw-dash-bar) {
+  fill: color-mix(in srgb, var(--secondary) 72%, var(--surface));
+  stroke: color-mix(in srgb, var(--secondary) 86%, var(--surface));
+  stroke-width: 1;
+  stroke-dasharray: none;
+}
+main[data-report-surface="folio"] :is(.tw-dash-bar.is-total, .tw-dash-mark.is-total .tw-dash-bar) {
+  fill: var(--ink);
+  stroke: none;
+}
+main[data-report-surface="folio"] :is(.tw-dash-bar.is-action, .tw-dash-mark.is-action .tw-dash-bar) {
+  fill: var(--action);
+}
+main[data-report-surface="folio"] :is(.tw-dash-bar.is-warn, .tw-dash-mark.is-warn .tw-dash-bar) {
+  fill: var(--comparison);
+}
+main[data-report-surface="folio"] .tw-dash-mark.is-selected .tw-dash-bar {
+  stroke: var(--focus);
+  stroke-width: 2.2;
+}
+
+/* D100.5: chart SVGs keep a readable minimum width and scroll inside their wrapper on narrow screens. */
+main[data-report-surface="folio"] .tw-dash-svg {
+  min-width: 40rem;
+}
+
+/* D100.5: compact Exhibit 2 text so labels do not collide inside narrow viewBoxes. */
+main[data-report-surface="folio"] .tw-stage-split[data-tw-split="companion"] > .tw-companion svg.tw-desk-svg[viewBox] text,
+main[data-report-surface="folio"] .tw-companion svg.tw-desk-svg[viewBox] text {
+  font-size: max(12px, var(--svg-font-floor, 12px));
+  font-variant-numeric: tabular-nums;
+}
+@media (width < 640px) {
+  main[data-report-surface="folio"] .tw-stage-split[data-tw-split="companion"] > .tw-companion svg.tw-desk-svg[viewBox] text,
+  main[data-report-surface="folio"] .tw-companion svg.tw-desk-svg[viewBox] text {
+    font-size: 16.5px;
+  }
+}

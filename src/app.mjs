@@ -1,4 +1,4 @@
-import { catalogue, DASHBOARD_IDS, archetypeFor } from './catalogue.mjs';
+import { catalogue, DASHBOARD_IDS, archetypeFor, isReportFolioSurface } from './catalogue.mjs';
 import {
   TOUR_STORAGE_KEY,
   buildMcpJsonConfig,
@@ -89,7 +89,9 @@ let visit;
 
 function appearance() {
   const value = $('#theme').value;
-  document.documentElement.dataset.theme = value === 'system' ? (systemDark.matches ? 'dark' : 'light') : value;
+  if (value !== 'system') document.documentElement.dataset.theme = value;
+  else if (main.dataset.reportSurface === 'folio') document.documentElement.dataset.theme = 'light';
+  else document.documentElement.dataset.theme = systemDark.matches ? 'dark' : 'light';
   document.documentElement.classList.toggle('reduced', $('#reduce').checked);
 }
 systemDark.onchange = appearance;
@@ -632,6 +634,8 @@ function experience(entry, rawView) {
     }
   }
   const view = (rawView === 'ask' || rawView === 'connections') ? 'explore' : rawView;
+  main.dataset.reportSurface = isReportFolioSurface(entry.id, view) ? 'folio' : 'spatial';
+  appearance();
   const [report, detail] = pageNames[entry.id];
   const industry = view === 'report' || view === 'detail' || view === 'board';
   const current = name => view === name ? 'aria-current="page"' : '';
@@ -851,6 +855,8 @@ function render() {
   disposeBriefing();
   delete main.dataset.id;
   delete main.dataset.archetype;
+  delete main.dataset.reportSurface;
+  appearance();
   const position = visit.position ?? (view === 'home' ? visit.home : undefined);
   document.title = `${entry ? `${entry.title} · ${{ guide: 'Guide', report: 'Report', detail: 'Detail', board: 'Board', ask: 'Ask', connections: 'Connections' }[view] ?? 'Explore'}` :
     view === 'home' ? 'Home' : 'Page unavailable'} | Fabric App Demos`;

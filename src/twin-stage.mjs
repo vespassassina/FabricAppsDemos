@@ -2,10 +2,70 @@
 // and domain ontology workbench built on src/cad3d.mjs. Token-pure; zero raw colours.
 
 import { applySvgScaleFloor, createCadRig, bindEvent, createSpatialActions, createStressControl } from './cad3d.mjs';
-import { BUSINESS_FOLIO_IDS } from './catalogue.mjs';
+import { FOLIO_DASHBOARD_IDS } from './catalogue.mjs';
 import { parseScenarioQuery } from './url-state.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+let suppressBusinessSvgHeader = false;
+
+const KPI_NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)';
+const KPI_QUALIFIER = '(\\s+(?:vs|versus)\\s+[A-Za-z][A-Za-z ]{0,23})?';
+const FOLIO_KPI_SYMBOL = new RegExp(`^(?:([€£$])([+\\u2212-]?)|([+\\u2212-]?)([€£$]?))${KPI_NUM}${KPI_QUALIFIER}$`);
+const FOLIO_KPI_CODE_SUFFIX = new RegExp(`^([+\\u2212-]?)${KPI_NUM}\\s*(EUR|USD|GBP)(?:\\s*([kKmMbB]))?${KPI_QUALIFIER}$`);
+const FOLIO_KPI_CODE_PREFIX = new RegExp(`^([+\\u2212-]?)(EUR|USD|GBP)\\s*${KPI_NUM}(?:\\s*([kKmMbB]))?${KPI_QUALIFIER}$`);
+const KPI_CODE_SYMBOL = { EUR: '€', USD: '$', GBP: '£' };
+const KPI_SCALE = { k: 1e3, m: 1e6, b: 1e9 };
+
+// Normalises the three accepted shapes to { sign, currency, num, scale, qualifier } or null.
+function parseFolioKpi(text) {
+  let m = FOLIO_KPI_SYMBOL.exec(text);
+  if (m) return { sign: m[2] || m[3] || '', currency: m[1] || m[4] || '', num: m[5], scale: 1, qualifier: m[6] ?? '', plain: !(m[1] || m[4]) };
+  m = FOLIO_KPI_CODE_SUFFIX.exec(text);
+  if (m) return { sign: m[1], currency: KPI_CODE_SYMBOL[m[3]], num: m[2], scale: m[4] ? KPI_SCALE[m[4].toLowerCase()] : 1, qualifier: m[5] ?? '', plain: false };
+  m = FOLIO_KPI_CODE_PREFIX.exec(text);
+  if (m) return { sign: m[1], currency: KPI_CODE_SYMBOL[m[2]], num: m[3], scale: m[4] ? KPI_SCALE[m[4].toLowerCase()] : 1, qualifier: m[5] ?? '', plain: false };
+  return null;
+}
+
+// D100.3 + D101.3: deterministic compact KPI figure (3 significant digits from 10,000). Matches the whole string
+// (optional leading sign, symbol or currency code, optional "vs <phrase>" qualifier); anything else, any figure
+// under 100 and any bare year comes back unchanged so ratios and units keep their format.
+export function formatFolioKpiValue(raw) {
+  const text = String(raw ?? '');
+  const parsed = parseFolioKpi(text.trim());
+  if (!parsed) return text;
+  const { sign, currency, num, scale, qualifier, plain } = parsed;
+  if (plain && !sign && /^\d{4}$/.test(num) && Number(num) >= 1900 && Number(num) <= 2099) return text;
+  const magnitude = Number(num.replaceAll(',', '')) * scale;
+  if (!Number.isFinite(magnitude) || magnitude < 100) return text;
+  const prefix = `${sign ? (sign === '+' ? '+' : '\u2212') : ''}${currency}`;
+  return `${compactMagnitude(prefix, magnitude)}${qualifier}`;
+}
+
+function compactMagnitude(prefix, magnitude) {
+  if (magnitude < 10000) return `${prefix}${String(Math.round(magnitude)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+  const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+  let index = units.findIndex(([size]) => magnitude >= size);
+  for (;;) {
+    const [size, suffix] = units[index];
+    const scaled = Number((magnitude / size).toPrecision(12));
+    const decimals = Math.max(0, 3 - (Math.floor(Math.log10(scaled)) + 1));
+    const factor = 10 ** decimals;
+    const rounded = Math.round(scaled * factor) / factor;
+    if (rounded >= 1000 && index > 0) { index -= 1; continue; }
+    return `${prefix}${rounded.toFixed(decimals)}${suffix}`;
+  }
+}
+
+const PROSE_SYMBOL_FIGURE = /(?<=^|[\s(])[+\u2212-]?[€£$]\d{1,3}(?:,\d{3})+(?:\.\d+)?|[€£$]\d{1,3}(?:,\d{3})+(?:\.\d+)?/g;
+const PROSE_CODE_FIGURE = /(?<=^|[\s(])[+\u2212-]?\d+(?:\.\d+)?\s*(?:EUR|USD|GBP)\s*[kmbKMB]\b/g;
+
+// D101.3: compacts inline currency figures in headline prose; every other character stays byte-identical.
+export function compactFolioProseFigures(text) {
+  return String(text ?? '')
+    .replace(PROSE_SYMBOL_FIGURE, figure => formatFolioKpiValue(figure))
+    .replace(PROSE_CODE_FIGURE, figure => formatFolioKpiValue(figure));
+}
 
 function isDomChild(value) {
   return value !== null && typeof value === 'object' && ('nodeType' in value || 'tagName' in value);
@@ -24,8 +84,12 @@ export function makeEl(tag, attrs = {}, ...children) {
       node.appendChild(child);
     } else if (children.length === 1) {
       node.textContent = String(child);
-    } else {
+    } else if (typeof document?.createTextNode === 'function') {
       node.appendChild(document.createTextNode(String(child)));
+    } else {
+      const span = document.createElement('span');
+      span.textContent = String(child);
+      node.appendChild(span);
     }
   }
   return node;
@@ -43,8 +107,12 @@ export function makeSvg(tag, attrs = {}, ...children) {
       node.appendChild(child);
     } else if (children.length === 1) {
       node.textContent = String(child);
-    } else {
+    } else if (typeof document?.createTextNode === 'function') {
       node.appendChild(document.createTextNode(String(child)));
+    } else {
+      const tspan = document.createElementNS(SVG_NS, 'tspan');
+      tspan.textContent = String(child);
+      node.appendChild(tspan);
     }
   }
   return node;
@@ -822,6 +890,15 @@ function truncLabel(text, max = 14) {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
+// Truncates at a word boundary when one exists past the midpoint, otherwise falls back to a hard cut.
+function truncAtWord(text, max) {
+  const s = String(text ?? '');
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
 function normalizeDashArgs(uidOrOpts, maybeOpts) {
   if (uidOrOpts && typeof uidOrOpts === 'object') {
     return { uid: uidOrOpts.uid ?? 'dash', opts: uidOrOpts };
@@ -837,9 +914,10 @@ export function createDashSvg(makeSvg, uidOrOpts, maybeOpts) {
     height = 236,
     viewBox = `0 0 820 ${height}`,
     label = '',
-    ariaLabel = label || title || 'Executive analytical chart',
+    ariaLabel = label || [title, subtitle].filter(Boolean).join('. ') || 'Executive analytical chart',
     attrs = {},
   } = opts;
+  const hasHeader = !suppressBusinessSvgHeader && Boolean(title || subtitle);
   const svg = makeSvg('svg', {
     class: 'tw-dash-svg',
     viewBox,
@@ -862,13 +940,13 @@ export function createDashSvg(makeSvg, uidOrOpts, maybeOpts) {
   );
   defs.append(hatch);
   svg.append(defs);
-  if (title) {
+  if (hasHeader && title) {
     svg.append(makeSvg('text', { class: 'tw-dash-svg-title', x: '16', y: '19' }, truncLabel(title, 82)));
   }
-  if (subtitle) {
+  if (hasHeader && subtitle) {
     svg.append(makeSvg('text', { class: 'tw-dash-svg-sub', x: '16', y: '35' }, truncLabel(subtitle, 96)));
   }
-  return { svg, hatchId, hatchUrl: `url(#${hatchId})` };
+  return { svg, hatchId, hatchUrl: `url(#${hatchId})`, hasHeader };
 }
 
 export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
@@ -883,11 +961,12 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
     connectorAttr = null,
     attrs = {},
   } = opts;
+  const showHeader = !suppressBusinessSvgHeader && Boolean(title || subtitle);
   const connAttrName = connectorAttr ?? stepAttr;
   const { svg, hatchUrl } = createDashSvg(makeSvg, uid, {
     title,
     subtitle,
-    viewBox: '0 0 820 244',
+    viewBox: showHeader ? '0 0 820 244' : '0 0 820 216',
     ariaLabel,
     attrs,
   });
@@ -925,8 +1004,8 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
   const floatSpan = Math.max(0, floatMax - floatMin);
   const broken = totals.length > 0 && minTotal > 0 && floats.length > 0 && floatMin > 0 && floatSpan < 0.45 * maxTotal;
 
-  const yTop = 58;
-  const yBot = 198;
+  const yTop = showHeader ? 58 : 28;
+  const yBot = showHeader ? 198 : 186;
   const yBreakTop = Math.round(yTop + (yBot - yTop) * 0.72);
   const yBreakBot = yBreakTop + 8;
 
@@ -1028,7 +1107,7 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
           y: topY.toFixed(1),
           width: barW.toFixed(1),
           height: Math.max(4, yBreakTop - topY).toFixed(1),
-          rx: '1',
+          rx: '0',
         }),
         makeSvg('rect', {
           class: 'tw-dash-bar',
@@ -1036,7 +1115,7 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
           y: yBreakBot.toFixed(1),
           width: barW.toFixed(1),
           height: Math.max(4, yBot - yBreakBot).toFixed(1),
-          rx: '1',
+          rx: '0',
         }),
       );
       appendBreakTicks(g, x - 3, x + barW + 3);
@@ -1047,7 +1126,7 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: topY.toFixed(1),
         width: barW.toFixed(1),
         height: h.toFixed(1),
-        rx: '1',
+        rx: '0',
       }));
     }
     if (c.suppressed || c.unknown) {
@@ -1057,7 +1136,7 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: topY.toFixed(1),
         width: barW.toFixed(1),
         height: h.toFixed(1),
-        rx: '1',
+        rx: '0',
         fill: hatchUrl,
       }));
     }
@@ -1066,13 +1145,13 @@ export function renderDashBridgeSvg(makeSvg, uidOrOpts, maybeOpts) {
       makeSvg('text', {
         class: 'tw-dash-val',
         x: cx.toFixed(1),
-        y: Math.max(48, topY - 6).toFixed(1),
+        y: Math.max(showHeader ? 48 : 16, topY - 6).toFixed(1),
         'text-anchor': 'middle',
       }, truncLabel(labelVal, maxChars + 4)),
       makeSvg('text', {
         class: 'tw-dash-cat',
         x: cx.toFixed(1),
-        y: '224',
+        y: showHeader ? '224' : '206',
         'text-anchor': 'middle',
       }, truncLabel(c.label, maxChars)),
     );
@@ -1096,9 +1175,10 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
     ariaLabel = title,
     attrs = {},
   } = opts;
+  const showHeader = !suppressBusinessSvgHeader && Boolean(title || subtitle);
   const rowH = 32;
-  const topPad = 50;
-  const height = Math.max(196, topPad + items.length * rowH + 18);
+  const topPad = showHeader ? 50 : 24;
+  const height = Math.max(showHeader ? 196 : 156, topPad + items.length * rowH + 18);
   const { svg, hatchUrl } = createDashSvg(makeSvg, uid, {
     title,
     subtitle,
@@ -1111,8 +1191,13 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
   const numericVals = items.filter(it => !it.suppressed && !it.unknown).map(it => Number(it.value) || 0);
   const lo = minValue !== null ? minValue : Math.min(0, ...numericVals);
   const hi = maxValue !== null ? maxValue : Math.max(1, ...numericVals, threshold ?? 0);
-  const trackX = 196;
-  const trackW = 356;
+  // D100.5: the category gutter follows the longest label (0.6em per character plus 12 units), capped at 40% of the plot width.
+  const gutterCap = Math.round(0.4 * (804 - 16));
+  const longestLabel = Math.max(0, ...items.map(it => String(it.label ?? '').length));
+  const gutterW = Math.min(gutterCap, Math.round(longestLabel * 7.8 + 12));
+  const trackX = Math.max(196, 16 + gutterW);
+  const trackW = 552 - trackX;
+  const labelFit = Math.max(8, Math.floor((trackX - 16 - 12) / 7.8));
   const xOf = v => trackX + ((Math.max(lo, Math.min(hi, v)) - lo) / Math.max(1e-6, hi - lo)) * trackW;
   const xZero = xOf(0);
 
@@ -1136,7 +1221,7 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
     }));
     if (thresholdLabel) {
       svg.append(makeSvg('text', {
-        class: 'tw-dash-svg-sub',
+        class: 'tw-dash-axis',
         x: Math.min(616, Math.max(trackX + 24, tx)).toFixed(1),
         y: String(topPad - 10),
         'text-anchor': 'middle',
@@ -1154,9 +1239,13 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
       ...(it.attrs ?? it.extraAttr ?? {}),
     };
     const g = makeSvg('g', gAttrs);
+    const fullLabel = String(it.label ?? '');
+    const shownLabel = truncAtWord(fullLabel, labelFit);
+    const catText = makeSvg('text', { class: 'tw-dash-cat', x: '16', y: String(y + 15) }, shownLabel);
+    if (shownLabel !== fullLabel) catText.append(makeSvg('title', {}, fullLabel));
     g.append(
-      makeSvg('text', { class: 'tw-dash-cat', x: '16', y: String(y + 15) }, truncLabel(it.label, 23)),
-      makeSvg('rect', { class: 'tw-dash-track', x: String(trackX), y: String(y + 4), width: String(trackW), height: '16', rx: '1' }),
+      catText,
+      makeSvg('rect', { class: 'tw-dash-track', x: String(trackX), y: String(y + 4), width: String(trackW), height: '16', rx: '0' }),
     );
     if (it.suppressed || it.unknown) {
       const supBarAttrs = {
@@ -1165,12 +1254,12 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: String(y + 4),
         width: String(Math.round(trackW * 0.36)),
         height: '16',
-        rx: '1',
+        rx: '0',
         ...(it.shortfallAttr ? { 'data-sustainment-shortfall': it.shortfallAttr } : {}),
       };
       g.append(
         makeSvg('rect', supBarAttrs),
-        makeSvg('rect', { class: 'tw-hatch-veil', x: String(trackX), y: String(y + 4), width: String(Math.round(trackW * 0.36)), height: '16', rx: '1', fill: hatchUrl }),
+        makeSvg('rect', { class: 'tw-hatch-veil', x: String(trackX), y: String(y + 4), width: String(Math.round(trackW * 0.36)), height: '16', rx: '0', fill: hatchUrl }),
       );
     } else {
       const v = Number(it.value) || 0;
@@ -1182,7 +1271,7 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: String(y + 4),
         width: w.toFixed(1),
         height: '16',
-        rx: '1',
+        rx: '0',
       };
       if (it.shortfallAttr) barAttrs['data-sustainment-shortfall'] = it.shortfallAttr;
       g.append(makeSvg('rect', barAttrs));
@@ -1212,13 +1301,14 @@ export function renderDashBarsSvg(makeSvg, uidOrOpts, maybeOpts) {
 
 export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
   const { uid, opts } = normalizeDashArgs(uidOrOpts, maybeOpts);
+  const showHeader = !suppressBusinessSvgHeader && Boolean(opts.title || opts.subtitle);
   const {
     title = '',
     subtitle = '',
     items = [],
     yMax = null,
     refLine = null,
-    viewBox = '0 0 820 240',
+    viewBox = showHeader ? '0 0 820 240' : '0 0 820 212',
     selectedId = null,
     ariaLabel = title,
     attrs = {},
@@ -1234,8 +1324,8 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
 
   const vals = items.filter(it => !it.suppressed && !it.unknown).flatMap(it => [0, Number(it.value) || 0, Number(it.target) || 0, Number(refLine?.value) || 0]);
   const hi = yMax !== null && Number.isFinite(yMax) && yMax > 0 ? yMax : Math.max(1, ...vals) * 1.18;
-  const yTop = 58;
-  const yBot = 196;
+  const yTop = showHeader ? 58 : 28;
+  const yBot = showHeader ? 196 : 184;
   const yOf = v => yBot - (Math.max(0, Math.min(hi, v)) / hi) * (yBot - yTop);
 
   svg.append(makeSvg('line', { class: 'tw-dash-zero', x1: '28', y1: String(yBot), x2: '792', y2: String(yBot) }));
@@ -1250,16 +1340,16 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
     }));
     if (refLine.label) {
       svg.append(makeSvg('text', {
-        class: 'tw-dash-svg-sub',
+        class: 'tw-dash-axis',
         x: '790',
-        y: Math.max(36, ry - 4).toFixed(1),
+        y: Math.max(showHeader ? 36 : 16, ry - 4).toFixed(1),
         'text-anchor': 'end',
       }, truncLabel(refLine.label, 34)));
     }
   }
 
   const slotW = 748 / items.length;
-  const barW = Math.max(24, Math.min(64, slotW * 0.56));
+  const barW = Math.max(24, Math.min(56, slotW * 0.56));
   const maxChars = items.length >= 7 ? 11 : 14;
 
   items.forEach((it, idx) => {
@@ -1280,7 +1370,7 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
       y: topY.toFixed(1),
       width: barW.toFixed(1),
       height: h.toFixed(1),
-      rx: '1',
+      rx: '0',
     }));
     if (it.suppressed || it.unknown) {
       g.append(makeSvg('rect', {
@@ -1289,7 +1379,7 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
         y: topY.toFixed(1),
         width: barW.toFixed(1),
         height: h.toFixed(1),
-        rx: '1',
+        rx: '0',
         fill: hatchUrl,
       }));
     }
@@ -1305,8 +1395,8 @@ export function renderDashColumnsSvg(makeSvg, uidOrOpts, maybeOpts) {
     }
     const labelVal = it.text ?? it.display ?? String(it.value ?? '');
     g.append(
-      makeSvg('text', { class: 'tw-dash-val', x: cx.toFixed(1), y: Math.max(48, topY - 6).toFixed(1), 'text-anchor': 'middle' }, truncLabel(labelVal, maxChars + 4)),
-      makeSvg('text', { class: 'tw-dash-cat', x: cx.toFixed(1), y: '220', 'text-anchor': 'middle' }, truncLabel(it.label, maxChars)),
+      makeSvg('text', { class: 'tw-dash-val', x: cx.toFixed(1), y: Math.max(showHeader ? 48 : 16, topY - 6).toFixed(1), 'text-anchor': 'middle' }, truncLabel(labelVal, maxChars + 4)),
+      makeSvg('text', { class: 'tw-dash-cat', x: cx.toFixed(1), y: showHeader ? '220' : '204', 'text-anchor': 'middle' }, truncLabel(it.label, maxChars)),
     );
     svg.append(g);
   });
@@ -1445,7 +1535,7 @@ export function mountTwinWorkbench(root, spec) {
   const notifyScenario = () => ambient.onScenarioChange?.({ step: stepIndex, mode, stress }, defaultScenario, exploreSchema);
 
   const isDashboard = spec.surfaceMode === 'dashboard';
-  const isBusinessFolio = BUSINESS_FOLIO_IDS.includes(String(id ?? ''));
+  const isBusinessFolio = FOLIO_DASHBOARD_IDS.includes(String(id ?? ''));
   let activeDashTab = 0;
 
   const uid = `tw-${id}-${Math.random().toString(36).slice(2, 7)}`;
@@ -1478,7 +1568,9 @@ export function mountTwinWorkbench(root, spec) {
   if (steps.length === 1) {
     playBtn.disabled = prevBtn.disabled = nextBtn.disabled = slider.disabled = true;
   }
-  controls.append(playGroup);
+  if (!isBusinessFolio) {
+    controls.append(playGroup);
+  }
 
   const modeButtons = [];
   if (modes.length > 1) {
@@ -1855,7 +1947,8 @@ export function mountTwinWorkbench(root, spec) {
     legendRow.append(makeEl('span', { class: `tw-leg tw-leg-${tone}` }, text));
   }
 
-  stageCard.append(stageViewport, legendRow);
+  // D101.4: folio dashboards carry the legend inside the exhibit, above the Source line.
+  stageCard.append(stageViewport, ...(isBusinessFolio && isDashboard ? [] : [legendRow]));
 
   // Right column: Interactive Node Wall + Ontology & Provenance Inspector
   const sideCol = makeEl('div', { class: 'tw-side' });
@@ -1884,16 +1977,29 @@ export function mountTwinWorkbench(root, spec) {
 
   const commandDeck = makeEl('div', { class: 'tw-command-deck' });
   commandDeck.append(controls);
-  // Compare & camera (or Compare scenarios on UI dashboards): secondary controls stay one click away.
+  // D100.4: on folio dashboards the scenario scrubber sits in a closed, quiet playback drawer.
   const compareCamera = makeEl('details', { class: 'tw-compare-camera', 'data-tw-compare-camera': 'true' });
   const compareBody = makeEl('div', { class: 'tw-compare-camera-body' });
-  compareBody.append(pinBtn, slotGroup, stressControl.el, isDashboard ? dashTheaterBtn : camBar);
+  compareBody.append(pinBtn, slotGroup, ...(isBusinessFolio ? [] : [stressControl.el]), isDashboard ? dashTheaterBtn : camBar);
   compareCamera.append(
     makeEl('summary', { class: 'chip tw-compare-camera-summary' }, isDashboard ? 'Compare scenarios' : 'Compare & camera'),
     compareBody,
   );
   commandDeck.append(compareCamera);
-  workspace.append(stageCard, sideCol);
+  if (isBusinessFolio) {
+    commandDeck.append(makeEl(
+      'details',
+      { class: 'tw-playback-drawer' },
+      makeEl('summary', { class: 'tw-playback-summary' }, 'Scenario playback'),
+      playGroup,
+      stressControl.el,
+    ));
+  }
+  if (isBusinessFolio) {
+    workspace.append(stageCard);
+  } else {
+    workspace.append(stageCard, sideCol);
+  }
   const companionHost = makeEl('div', { class: 'tw-companion' });
   companionHost.hidden = true;
   // Live telemetry strip (stream twins only). Frames are validated before anything is drawn or kept.
@@ -2009,11 +2115,18 @@ export function mountTwinWorkbench(root, spec) {
     'aria-label': 'Executive KPI summary',
   });
 
-  // Side-by-side split: the companion is a sibling of the workspace inside one grid host.
+  // Side-by-side split on technical experiences; single-column Exhibit 1 -> Exhibit 2 -> Scope drawer on business folios.
+  let scopeDrawer = null;
   if (isBusinessFolio) {
     const scopeCol = makeEl('div', { class: 'tw-hierarchy-col' });
     scopeCol.append(wallTitle, nodeList);
     sideCol.append(pinDeltaEl, scenarioSlotsEl, scopeCol, inspector);
+    scopeDrawer = makeEl(
+      'details',
+      { class: 'tw-scope-drawer' },
+      makeEl('summary', { class: 'tw-scope-summary' }, 'Scope index and provenance'),
+      sideCol,
+    );
   } else {
     sideCol.append(pinDeltaEl, scenarioSlotsEl, wallTitle, nodeList, inspector);
   }
@@ -2025,6 +2138,9 @@ export function mountTwinWorkbench(root, spec) {
     companionHost.setAttribute('data-tw-companion', 'true');
     companionHost.hidden = false;
     stageSplit.append(companionHost);
+  }
+  if (scopeDrawer) {
+    stageSplit.append(scopeDrawer);
   }
 
   if (isBusinessFolio) {
@@ -2077,38 +2193,49 @@ export function mountTwinWorkbench(root, spec) {
 
   function paintDashboard() {
     if (!currentState || disposed || !dashSurface) return;
-    const sections = typeof spec.buildSections === 'function'
-      ? spec.buildSections({
-        state: currentState,
-        selectedId,
-        stepIndex,
-        mode,
-        stress,
-        uid,
-        makeEl,
-        makeSvg,
-        pickNode,
-      })
-      : (currentState.sections ?? []);
+    const prevSuppress = suppressBusinessSvgHeader;
+    suppressBusinessSvgHeader = isBusinessFolio;
+    let sections;
+    try {
+      sections = typeof spec.buildSections === 'function'
+        ? spec.buildSections({
+          state: currentState,
+          selectedId,
+          stepIndex,
+          mode,
+          stress,
+          uid,
+          makeEl,
+          makeSvg,
+          pickNode,
+        })
+        : (currentState.sections ?? []);
+    } finally {
+      suppressBusinessSvgHeader = prevSuppress;
+    }
 
     const safeIdx = sections.length ? Math.max(0, Math.min(sections.length - 1, activeDashTab)) : 0;
     activeDashTab = safeIdx;
+
+    const activeSec = sections[safeIdx] ?? null;
+    const actionTitle = isBusinessFolio ? compactFolioProseFigures(String(activeSec?.summary || cadTitle)) : '';
+    const provText = typeof spec.dashProvenance === 'function'
+      ? spec.dashProvenance({ state: currentState, stepIndex, mode, stress })
+      : (spec.dashProvenance ?? 'Synthetic · Read-only Fabric Lakehouse');
 
     const head = makeEl('header', { class: 'tw-dash-head' });
     const titleWrap = makeEl('div', { class: 'tw-dash-title-wrap' });
     titleWrap.append(
       makeEl('span', { class: 'tw-dash-kicker' }, spec.dashKicker ?? 'Executive Reporting Workbench'),
-      makeEl('h3', { class: 'tw-dash-title' }, cadTitle),
+      // D100.2: folio exhibits carry the section finding as the h2 action title.
+      isBusinessFolio
+        ? makeEl('h2', { class: 'tw-dash-title' }, actionTitle)
+        : makeEl('h3', { class: 'tw-dash-title' }, cadTitle),
       makeEl('p', { class: 'tw-dash-sub' }, currentState.subtitle ?? cadSubtitle),
     );
-    const provText = typeof spec.dashProvenance === 'function'
-      ? spec.dashProvenance({ state: currentState, stepIndex, mode, stress })
-      : (spec.dashProvenance ?? 'Synthetic · Read-only Fabric Lakehouse');
     const metaWrap = makeEl('div', { class: 'tw-dash-meta' });
-    metaWrap.append(
-      makeEl('span', { class: 'tw-dash-period' }, currentState.stepLabel ?? steps[stepIndex]?.label ?? 'Current snapshot'),
-      makeEl('span', { class: 'tw-dash-provenance' }, provText),
-    );
+    metaWrap.append(makeEl('span', { class: 'tw-dash-period' }, currentState.stepLabel ?? steps[stepIndex]?.label ?? 'Current snapshot'));
+    if (!isBusinessFolio) metaWrap.append(makeEl('span', { class: 'tw-dash-provenance' }, provText));
     head.append(titleWrap, metaWrap);
 
     const tablist = makeEl('div', {
@@ -2136,7 +2263,6 @@ export function mountTwinWorkbench(root, spec) {
       tablist.append(tabBtn);
     });
 
-    const activeSec = sections[safeIdx] ?? null;
     const panel = makeEl('div', {
       class: 'tw-dash-panel',
       role: 'tabpanel',
@@ -2144,7 +2270,7 @@ export function mountTwinWorkbench(root, spec) {
       ...(sections.length ? { 'aria-labelledby': `${uid}-tab-${safeIdx}` } : {}),
     });
     if (activeSec) {
-      if (activeSec.summary) {
+      if (activeSec.summary && !isBusinessFolio) {
         panel.append(makeEl('p', { class: 'tw-dash-takeaway' }, activeSec.summary));
       }
       if (activeSec.visual) {
@@ -2155,12 +2281,28 @@ export function mountTwinWorkbench(root, spec) {
         } else {
           panel.append(activeSec.visual);
         }
+        if (isBusinessFolio) {
+          const chart = String(activeSec.visual.tagName ?? '').toUpperCase() === 'SVG'
+            ? activeSec.visual
+            : activeSec.visual.querySelector?.('svg.tw-dash-svg');
+          const name = chart?.getAttribute('aria-label') ?? cadTitle;
+          if (chart && !name.includes(actionTitle)) chart.setAttribute('aria-label', `${name}. ${actionTitle}`);
+        }
       }
       if (activeSec.table) panel.append(activeSec.table);
-      if (activeSec.footnote) {
+      if (!isBusinessFolio && activeSec.footnote) {
         panel.append(makeEl('p', { class: 'tw-dash-foot' }, activeSec.footnote));
       }
     }
+    const foot = isBusinessFolio
+      ? makeEl(
+        'p',
+        { class: 'tw-dash-foot' },
+        makeEl('span', {}, 'Source: '),
+        makeEl('span', { class: 'tw-dash-provenance' }, provText),
+        activeSec?.footnote ? makeEl('span', {}, ` · ${activeSec.footnote}`) : null,
+      )
+      : null;
 
     // Bind direct click handlers on [data-node-id] descendants so non-bubbling test harnesses match real DOM.
     const walkNodes = node => {
@@ -2176,7 +2318,7 @@ export function mountTwinWorkbench(root, spec) {
     };
     walkNodes(panel);
 
-    dashSurface.replaceChildren(head, tablist, panel);
+    dashSurface.replaceChildren(head, tablist, panel, ...(foot ? [legendRow, foot] : []));
     applySvgScaleFloor(dashSurface);
   }
 
@@ -2237,7 +2379,12 @@ export function mountTwinWorkbench(root, spec) {
       });
     }
 
-    {
+    if (isBusinessFolio) {
+      const rawPeriod = String(currentState.stepLabel ?? step.label ?? '').split(' · ')[0].trim();
+      const dateline = `${rawPeriod || (currentState.stepLabel ?? step.label)} · Synthetic snapshot in Microsoft Fabric · Read-only`;
+      execSummaryEl.setAttribute('title', dateline);
+      execSummaryEl.textContent = dateline;
+    } else {
       const kickerText = `Executive Headline · ${currentState.stepLabel ?? step.label}`;
       const headline = kpisToShow.slice(0, 3).map(k => `${k.label}: ${k.value}`).join(' · ');
       execSummaryEl.setAttribute('title', `${kickerText} · ${headline}`);
@@ -2251,9 +2398,11 @@ export function mountTwinWorkbench(root, spec) {
     kpiStrip.replaceChildren(...kpisToShow.map(k => {
       const card = makeEl('div', { class: `tw-kpi${k.alert ? ' is-alert' : ''}` });
       if (k.tooltip) card.setAttribute('title', k.tooltip);
+      const valEl = makeEl('strong', { class: 'tw-kpi-val' }, isBusinessFolio ? formatFolioKpiValue(k.value) : k.value);
+      if (isBusinessFolio && valEl.textContent !== String(k.value)) valEl.setAttribute('title', String(k.value));
       card.append(
         makeEl('span', { class: 'tw-kpi-label' }, k.label),
-        makeEl('strong', { class: 'tw-kpi-val' }, k.value),
+        valEl,
       );
       if (k.sub) card.append(makeEl('span', { class: 'tw-kpi-sub' }, k.sub));
       return card;

@@ -241,7 +241,7 @@ test('twins 03: 02 HR Reporting preserves FTE math and locks <5 sub-scopes in D3
   slider.value = '0'; // 2025-01
   slider.dispatch('input');
   const kpis = kpiMap(host);
-  assert.equal(kpis['Enterprise FTE'], '2709.0');
+  assert.equal(kpis['Enterprise FTE'], '2,709');
   assert.equal(kpis['External hires / exits'], '+30 / −20');
   assert.equal(kpis['Privacy gate (< 5)'], '< 5 masked');
   const hatchedVaults = findAll(host, n => n.classList?.contains('tw-hatch-veil'));
@@ -285,12 +285,23 @@ test('twins 06: 06 Commodity MTM reconciles exact EUR Price+FX+Volume bridge and
   const host = new FakeNode('div');
   body.appendChild(host);
   const dispose = mountSystemTwin(host, '06', recordsFor('06'));
-  // Closing EUR: Cocoa 300*400*0.95=114,000 + Sugar 600*50*0.95=28,500 + Butter 400*200*0.95=76,000 => €218,500.00
-  assert.equal(kpiMap(host)['Stage MTM (EUR)'], '€218,500.00');
+  const kpiTitleMap = root => {
+    const out = {};
+    for (const kpi of findAll(root, n => n.classList?.contains('tw-kpi'))) {
+      const lbl = findAll(kpi, n => n.classList?.contains('tw-kpi-label'))[0]?.textContent;
+      const valNode = findAll(kpi, n => n.classList?.contains('tw-kpi-val'))[0];
+      if (lbl) out[lbl] = valNode?.getAttribute?.('title') ?? '';
+    }
+    return out;
+  };
+  // Closing EUR: Cocoa 300*400*0.95=114,000 + Sugar 600*50*0.95=28,500 + Butter 400*200*0.95=76,000 => €218,500.00 (D100.3 compact €219k)
+  assert.equal(kpiMap(host)['Stage MTM (EUR)'], '€219k');
+  assert.equal(kpiTitleMap(host)['Stage MTM (EUR)'], '€218,500.00');
   const usdBtn = findAll(host, n => n.classList?.contains('tw-mode-btn'))[1];
   usdBtn.click();
-  // Closing USD: Cocoa 120,000 + Sugar 30,000 + Butter 80,000 = $230,000.00
-  assert.equal(kpiMap(host)['Stage MTM (USD)'], '$230,000.00');
+  // Closing USD: Cocoa 120,000 + Sugar 30,000 + Butter 80,000 = $230,000.00 (D100.3 compact $230k)
+  assert.equal(kpiMap(host)['Stage MTM (USD)'], '$230k');
+  assert.equal(kpiTitleMap(host)['Stage MTM (USD)'], '$230,000.00');
   dispose();
 });
 
@@ -333,13 +344,20 @@ test('twins 08: 10 Hospital, 11 Sustainment, 12 Retail, 13 Palafabric, 14 Parts 
   assert.equal(kpiMap(h11)['Linen balance'], '-500 units');
   off11();
 
-  // 12 Retail: Apparel · Delivery · Promotion = −€13,000.00 vs Regular = €3,000.00
+  // 12 Retail: Apparel · Delivery · Promotion = −€13,000.00 (D100.3 −€13.0k) vs Regular = €3,000.00 (D100.3 €3,000)
   const h12 = new FakeNode('div');
   body.appendChild(h12);
   const off12 = mountSystemTwin(h12, '12', recordsFor('12'));
-  assert.equal(kpiMap(h12)['Contribution'], '−€13,000.00');
+  const contribValNode = () => {
+    const kpi = findAll(h12, n => n.classList?.contains('tw-kpi'))
+      .find(n => findAll(n, c => c.classList?.contains('tw-kpi-label'))[0]?.textContent === 'Contribution');
+    return kpi ? findAll(kpi, c => c.classList?.contains('tw-kpi-val'))[0] : null;
+  };
+  assert.equal(kpiMap(h12)['Contribution'], '−€13.0k');
+  assert.equal(contribValNode()?.getAttribute('title'), '−€13,000.00');
   findAll(h12, n => n.classList?.contains('tw-mode-btn'))[1].click();
-  assert.equal(kpiMap(h12)['Contribution'], '€3,000.00');
+  assert.equal(kpiMap(h12)['Contribution'], '€3,000');
+  assert.equal(contribValNode()?.getAttribute('title'), '€3,000.00');
   off12();
 
   // 13 Palafabric: 09:30 has 4 offers & Reading room Conflicting; 10:30 has 2 offers & Open

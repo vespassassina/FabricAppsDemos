@@ -84,24 +84,26 @@ test('D93.3: executive rules in gallery.css and industry.css', () => {
   assert.ok(hasDecl(i, '.ip-board-kpi-val', /font-family:\s*var\(--serif\)/));
   assert.ok(hasDecl(i, '.industry h1', /font-family:\s*var\(--serif\)/));
   assert.ok(hasDecl(g, 'article[data-archetype="executive"] h3', /font-family:\s*var\(--serif\)/));
-  assert.ok(hasDecl(g, '.tw-dash-surface', /border-block-start:\s*3px solid var\(--ink\)/));
-  assert.ok(hasDecl(i, '.ip-board-panel', /border-block-start:\s*3px solid var\(--ink\)/));
-  assert.ok(hasDecl(g, `${ex} .tw-kpi`, /border-inline-start:\s*1px solid var\(--border-subtle\)/));
-  assert.ok(hasDecl(i, `${ex} .ip-board-kpi`, /border-inline-start:\s*1px solid var\(--border-subtle\)/));
+  assert.ok(hasDecl(g, '.tw-dash-surface', /border-block-start:\s*2px solid var\(--ink\)/));
+  assert.ok(hasDecl(i, '.ip-board-panel', /border-block-start:\s*2px solid var\(--ink\)/));
+  assert.ok(hasDecl(g, '.tw-kpis', /gap:\s*var\(--xl\)/));
+  assert.ok(hasDecl(i, '.ip-board-kpis', /gap:\s*var\(--xl\)/));
   assert.ok(hasDecl(g, `${ex} .tw-dash-tab`, /inset 0 -3px 0 var\(--ink\)/));
   assert.ok(hasDecl(i, '[data-pbi-page]', /inset 0 -3px 0 var\(--ink\)/));
   assert.ok(hasDecl(g, `${ex} .primary`, /background:\s*var\(--ink\);[^}]*color:\s*var\(--surface\)/));
   assert.ok(hasDecl(g, `${ex} .primary:hover`, /color:\s*var\(--surface\)/));
   assert.ok(hasDecl(g, `${ex} .tw-dash-table thead th`, /text-transform:\s*uppercase/));
-  assert.ok(hasDecl(g, `${ex} .tw-dash-table thead th`, /2px solid var\(--ink\)/));
+  assert.ok(hasDecl(g, `${ex} .tw-dash-table thead th`, /1\.5px solid var\(--ink\)/));
 });
 
 test('D93.3: commercial rules (D98 folio accent)', () => {
   const g = read('gallery.css');
   const i = read('industry.css');
   const co = '[data-archetype="commercial"]';
-  assert.ok(hasDecl(g, `${co} .tw-dash-surface`, /border-block-start:\s*3px solid var\(--action\)/));
-  assert.ok(hasDecl(i, `${co} .ip-board-panel`, /border-block-start:\s*3px solid var\(--action\)/));
+  assert.ok(!bodies(g, `${co} .tw-dash-surface`).some(b => /border-block-start:\s*2px solid var\(--action\)/.test(b)), 'D101.0: no commercial action top rule on .tw-dash-surface');
+  assert.ok(hasDecl(g, 'main[data-report-surface="folio"] .tw-dash-surface', /border-block-start:\s*2px solid var\(--ink\)/), 'D101.0: folio Exhibit top rule is ink');
+  assert.ok(!stripComments(g).split('}').some(r => /main\[data-report-surface="folio"\]:not\(\[data-archetype="commercial"\]\)[^{]*\.tw-dash-surface/.test(r)), 'D101.0: no commercial guard on the folio Exhibit rule');
+  assert.ok(!bodies(i, `${co} .ip-board-panel`).some(b => /border-block-start:\s*2px solid var\(--action\)/.test(b)), 'D101.0: no commercial action top rule on .ip-board-panel (line 88 covers ink)');
   assert.ok(hasDecl(g, `${co} .tw-dash-tab[aria-selected="true"]`, /inset 0 -3px 0 var\(--action\)/));
   assert.ok(hasDecl(i, `${co} [data-pbi-page][aria-pressed="true"]`, /inset 0 -3px 0 var\(--action\)/));
   assert.ok(hasDecl(g, `${co} .tw-dash-table`, /padding-block:\s*var\(--sm\)/));
@@ -113,11 +115,12 @@ test('D93.3: institutional rules (D98 dossier folio)', () => {
   const i = read('industry.css');
   const ins = '[data-archetype="institutional"]';
   assert.ok(hasDecl(i, `${ins} .ip-finding`, /inset 4px 0 0 var\(--action\)/));
-  assert.ok(hasDecl(g, `${ins} .cover-compact`, /inset 4px 0 0 var\(--action\)/));
+  assert.ok(hasDecl(g, `${ins}:not([data-report-surface="folio"]) .cover-compact`, /inset 4px 0 0 var\(--action\)/), 'D101.1: institutional spine scoped to non-folio routes');
+  assert.ok(hasDecl(i, 'main[data-report-surface="folio"] .cover-compact', /box-shadow:\s*none/) && hasDecl(i, 'main[data-report-surface="folio"] .cover-compact', /padding-inline:\s*0/), 'D101.1: folio .cover-compact reset');
   assert.ok(hasDecl(g, 'article[data-archetype="institutional"] .card-body', /inset 4px 0 0 var\(--action\)/));
   assert.ok(hasDecl(g, `${ins} .exp-id-badge`, /font-family:\s*var\(--mono\)/));
   assert.ok(hasDecl(g, `${ins} .tw-dash-provenance`, /font-family:\s*var\(--mono\)/));
-  assert.ok(hasDecl(g, `${ins} .tw-dash-tabs`, /border-bottom:\s*2px solid var\(--border-strong\)/));
+  assert.ok(hasDecl(g, `${ins} .tw-dash-tabs`, /border-bottom:\s*1px solid var\(--border-subtle\)/));
   assert.ok(hasDecl(g, '.tw-dash-table', /border-inline:\s*0/));
   assert.ok(hasDecl(i, '.ip-scroll', /border-inline:\s*0/));
 });
@@ -152,7 +155,7 @@ test('D93.5: executive serif reaches cover and panel headings, chrome is 2px rec
   }
   assert.ok(hasDecl(g, `${ex} ${CHROME}`, /border-radius:\s*2px/));
   assert.ok(hasDecl(g, `${ex} .chip:not([data-pbi-page]):not([aria-pressed="true"]):not([aria-current="page"])`,
-    /border-color:\s*var\(--border-strong\);\s*background:\s*var\(--surface\);\s*color:\s*var\(--ink\)/));
+    /border-color:\s*transparent;\s*background:\s*transparent;\s*color:\s*var\(--secondary\)/));
 });
 
 test('D93.5: institutional chrome is 4px and Report tabs use D98 underline folio tabs', () => {
@@ -160,7 +163,7 @@ test('D93.5: institutional chrome is 4px and Report tabs use D98 underline folio
   const i = read('industry.css');
   const ins = 'main[data-archetype="institutional"]';
   assert.ok(hasDecl(g, `${ins} ${CHROME}`, /border-radius:\s*4px/));
-  assert.ok(hasDecl(i, `${ins} .ip-pbi-tabs`, /border-bottom:\s*2px solid var\(--border-strong\)/));
+  assert.ok(hasDecl(i, `${ins} .ip-pbi-tabs`, /border-bottom:\s*1px solid var\(--border-subtle\)/));
   assert.ok(hasDecl(i, `${ins} [data-pbi-page][aria-pressed="true"]`, /inset 0 -3px 0 var\(--action\)/));
 });
 
