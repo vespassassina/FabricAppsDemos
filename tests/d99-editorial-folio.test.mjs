@@ -350,7 +350,7 @@ test('D99.1 & D99.5: CSS rule budget, 74rem folio column, single-column companio
   const sw = read('src/sw.mjs');
   const normalizedGallery = gRaw.replace(/\r\n/g, '\n');
 
-  assert.match(sw, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.0'/, 'sw.mjs fallback CACHE_NAME must be v1.15.0 (D101)');
+  assert.match(sw, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.1'/, 'sw.mjs fallback CACHE_NAME must be v1.15.1 (D102)');
   assert.ok(normalizedGallery.includes(V1_12_0_COMPANION_MEDIA_BLOCK),
     'gallery.css base @media (width >= 1280px) companion block must remain byte-identical to v1.12.0');
 

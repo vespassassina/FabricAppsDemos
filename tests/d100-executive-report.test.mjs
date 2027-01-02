@@ -586,6 +586,6 @@ test('D100.6: global executive-report skill copies are byte-identical to the rep
   assert.deepEqual(mismatches, []);
 });
 
-test('D100.6: src/sw.mjs fallback CACHE_NAME is fabric-demos-static-v1.15.0', () => {
-  assert.match(read('src/sw.mjs'), /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.0'/);
+test('D100.6: src/sw.mjs fallback CACHE_NAME is fabric-demos-static-v1.15.1', () => {
+  assert.match(read('src/sw.mjs'), /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.1'/);
 });

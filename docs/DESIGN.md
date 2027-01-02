@@ -1,5 +1,30 @@
 # Home and shared interaction design
 
+## D102 | v1.15.1 Connected `01`, `Ask Fabric IQ` and Rehearsal Disclosure Polish on Folio Sheets
+
+Approved 2026-12-31 ([D102](DECISIONS.md), `f64_state=resume_active`, `next_scope=polish_connected_iq_chrome`, branch `feat/d102-folio-connected-chrome`, target `v1.15.1`). On hosted and `--finance --lakes` builds, folio sheets render connected surfaces (`Ask Fabric IQ` `details.history-panel`, `01` `Analyst & MCP Rehearsal` `details.ap-disclosure`, Connected `01` `div.rehearsal.fb`, folio `15` `.rehearsal`, `signInButton`, and `.data-source-row`). Prior to `D102`, `gallery.css` and `rehearsal.css` painted `1px` rounded boxes on `details.history-panel` and `details.ap-disclosure`, indented their inner padding off the shared sheet margin, and filled Connected `01` pressed ledger rows (`.rehearsal [aria-pressed="true"]`) solid blue with white text. `D102` brings every connected and rehearsal disclosure on `main[data-report-surface="folio"]` onto the `D101` white briefing sheet while keeping all `11` spatial 3D twins untouched. Readers: `coder`, `tester`, `reviewer` and `qa`.
+
+### D102.1 Shared margin, lower-appendix `Ask Fabric IQ` placement and unboxed hairline disclosures
+
+- **Shared inner margin.** On `:root main[data-report-surface="folio"]`, `.history-panel`, `.explore-playground-host`, `details.ap-disclosure`, `.ap-root`, and `.rehearsal` compute `padding-inline: 0`, `margin-inline: 0`, `max-width: none`, `background: transparent`, `border: 0`, `border-radius: 0`, and `box-shadow: none`, aligning flush (`<= 2px`) with the masthead `h1`, KPIs, and Exhibits.
+- **Appendix placement on folio `/explore`.** In `src/app.mjs`, `const toolsInAppendix = isFolioSurface && rawView !== 'ask'` appends `tools` (`Ask Fabric IQ`) below `panel` on Connected `01` and below `addScenario()` on folio `/explore` routes (`02, 06, 07, 10, 11, 12, 13, 15, 19, 21`) so KPIs and Exhibit 1 stay above the `620px`/`600px` fold on connected builds. Navigating directly to `#/<slug>/ask` (`rawView === 'ask'`) or any spatial `/explore` twin (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`, including streaming telemetry) keeps `tools` at the top above the stage.
+- **Hairline disclosures.** On folio sheets, `details.history-panel`, `.period-detail`, and `details.ap-disclosure` render with `border: 0`, `border-block-start: 1px solid var(--border-subtle)`, `border-radius: 0`, and `background: transparent`. Closed disclosures (`:not([open]) > :not(summary)`) compute `display: none`. Summaries use quiet `var(--secondary)` sans type (`min-height: var(--target)`) with a subtle `▸`/`▾` marker.
+
+### D102.2 Connected `01` `.fb`, `Analyst & MCP Rehearsal` and folio `15` `.rehearsal` overrides
+
+- **Cascade resolution without `!important`.** `src/index.html` loads `rehearsal.css` before `industry.css`. Scoping `:root main[data-report-surface="folio"]` rules in `src/industry.css` outranks `.rehearsal :is(.rh-primary, [aria-pressed="true"])` cleanly:
+  - `.fb .fb-row[aria-pressed="true"]`: `background: color-mix(in srgb, var(--ink) 4.5%, var(--surface))`, `color: var(--ink)`, `border-color: var(--border-subtle)` (never solid `var(--action)` with inverted white text).
+  - `.fb .fb-chip`, `.ap-mode-btn`, `.ap-prompt-chip`, `.rehearsal button:not(.rh-primary)`: square `border-radius: 0`, `background: transparent`; active `.fb-chip[aria-pressed="true"]` and `.ap-mode-btn[aria-selected="true"]` draw `box-shadow: inset 0 -2px 0 var(--ink)`.
+  - Primary commit / query / auth actions on folio sheets (`.iq-ask-btn`, `.ap-send`, `.rehearsal .rh-primary`, `.fabric-signin-btn`): crisp `border-radius: 0`, `background: var(--ink)`, `color: var(--surface)`, `min-height: var(--target)`; secondary cancel / retry actions (`.iq-cancel-btn`, `.data-source-row button`) render as quiet text links (`color: var(--action)`, `background: transparent`, `border: 0`).
+  - Open `.ap-transcript`, `.ap-card`, `.ap-tool-trace`, `.rehearsal .rh-grid > *`, `.rehearsal .rh-note`, and `.rehearsal .rh-queue` use top hairlines and booktabs rules instead of nested bordered cards.
+
+### D102.3 Non-breaking semantic hooks and cache ledger
+
+- `src/connected.mjs`: `details.history-panel.iq-disclosure`, `summary.iq-summary`, `button.iq-ask-btn`, `button.iq-cancel-btn`, `p.iq-answer` (all legacy classes and `role="status"` preserved).
+- `src/sign-in-button.mjs`: `div.fabric-signin` wrapper and `button.fabric-signin-btn` (preserves all `D45`/`D46` focus and click contracts).
+- `src/app.mjs`: `p.row.data-source-row` on the snapshot status/refresh row.
+- `src/sw.mjs`: fallback `CACHE_NAME = 'fabric-demos-static-v1.15.1'` (updating the pinned fallback cache regex in `tests/d98-business-folio.test.mjs`, `tests/d99-editorial-folio.test.mjs`, `tests/d100-executive-report.test.mjs`, and `tests/d101-mckinsey-polish.test.mjs`). `.github/skills/executive-report/SKILL.md` retains byte-for-byte SHA-256 parity with the global copy.
+
 ## D101 | v1.15.0 McKinsey Publication Polish: Unified Briefing Sheet, Clean Chrome and Focal Exhibits
 
 Approved 2026-12-31 ([D101](DECISIONS.md), `approvals=true`, `sheet_style=unified_white_sheet`, branch `feat/d101-mckinsey-polish`, target `v1.15.0`). Owner feedback on `v1.14.0` live: "much better actually but can be polished more. another pass of polish to make it even more McKinsey style. update the skill, make it look sexy and clean". `D101` is a polish pass on the `D100` folio: one white briefing sheet with one shared margin, razor-sharp underline controls, less chrome, compact figures in headline prose, collision-free Board KPIs, and focal-only colour in exhibits. Readers: `coder`, `tester`, `reviewer` and `qa`.

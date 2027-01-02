@@ -1,5 +1,15 @@
 # Verification and release evidence
 
+## D102 | `v1.15.1` Connected `01`, `Ask Fabric IQ` & Rehearsal disclosure polish on folio sheets | 2026-12-31
+
+**2026-12-31 · branch `feat/d102-folio-connected-chrome` merged to `main` · local & connected visual gates verified (`d102-folio-connected-chrome.test.mjs` `8/8` red -> green, `check.ps1` `0`, `visual-gate.mjs` `451` routes `0` findings, connected Edge QA light & dark verified, `reviewer` `CLOSE`) · local `+01:00`**
+
+Per owner authorization ([D102](DECISIONS.md)), `v1.15.1` brings hosted/connected folio surfaces (`Connected 01` `mountBriefing`, `Ask Fabric IQ` `details.history-panel`, `01` `Analyst & MCP Rehearsal` `details.ap-disclosure`, folio `15` `Handover Rehearsal` `.rehearsal`, `signInButton`, and `.data-source-row`) onto the `D101` unified white briefing sheet while keeping all `11` physical 3D spatial twins (`03, 04, 05, 08, 09, 14, 16, 17, 18, 20, 22`) untouched:
+- **Shared sheet margin, appendix `Ask Fabric IQ` placement & unboxed disclosures (`src/app.mjs`, `src/connected.mjs`, `src/sign-in-button.mjs`, `src/industry.css`, `src/sw.mjs`)**:
+  - Added `.history-panel`, `.explore-playground-host`, `details.ap-disclosure`, `.ap-root`, and `.rehearsal` to the shared inner-margin reset on `:root main[data-report-surface="folio"]` and placed `tools` (`Ask Fabric IQ`) in the lower appendix below `panel` / `addScenario()` on folio `/explore` routes (`toolsInAppendix = isFolioSurface && rawView !== 'ask'`) so KPIs and Exhibit 1 stay above the `620px`/`600px` fold on connected builds too, while preserving top placement + auto-focus on `#/<slug>/ask` and all spatial `/explore` twins, and falling back to `entry.question` when `binding.prompt` is absent.
+  - Restyled `details.history-panel`, `.period-detail`, and `details.ap-disclosure` as unboxed `1px` top-hairline disclosures (`border: 0`, `border-block-start: 1px solid var(--border-subtle)`, `border-radius: 0`, closed body `display: none`, duplicate `.ap-title`/`.ap-badge` hidden inside collapsible `details.ap-disclosure`).
+  - Overrode `src/rehearsal.css` and `src/gallery.css` `(0,5,1)` `.chip` rules inside `src/industry.css` without `!important` so Connected `01` `.fb-row[aria-pressed="true"]` renders a quiet `4.5%` ink wash (`color: var(--ink)`) instead of solid blue with white text, `.fb-chip[aria-pressed="true"]` uses square `2px` `--ink` underline indicators, and `.iq-ask-btn`, `.ap-send-btn`, and `.fabric-signin-btn` share crisp `border-radius: 0` `--ink` primary styling; bumped fallback `CACHE_NAME` to `fabric-demos-static-v1.15.1`.
+
 ## D99-D101 | `v1.15.0` Unified McKinsey briefing-sheet polish, paper-first report house style & `executive-report` skill | 2026-12-31
 
 **2026-12-31 · branches `feat/d99-mckinsey-editorial-folio`, `feat/d100-executive-report-skill`, `feat/d101-mckinsey-polish` merged to `main` · local & release gates verified (`d101-mckinsey-polish.test.mjs` `148/148` red -> green, `check.ps1` `0`, `visual-gate.mjs` `451` routes + `22` Stage 2 SVG overlap checks `0` findings) · local `+01:00`**

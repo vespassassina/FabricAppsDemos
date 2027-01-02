@@ -1129,3 +1129,394 @@ main[data-report-surface="folio"] h2.ip-ask {
   color: var(--secondary);
   line-height: 1.5;
 }
+
+/* D102: Connected 01 (.fb), Ask Fabric IQ (.history-panel), Analyst & MCP Rehearsal
+   (.ap-disclosure / .ap-root) and folio 15 (.rehearsal) inherit the unified white
+   briefing sheet on one shared inner margin with unboxed hairline disclosures. */
+:root main[data-report-surface="folio"] .history-panel,
+:root main[data-report-surface="folio"] .period-detail,
+:root main[data-report-surface="folio"] .explore-playground-host,
+:root main[data-report-surface="folio"] details.ap-disclosure,
+:root main[data-report-surface="folio"] .ap-root,
+:root main[data-report-surface="folio"] .fb-detail,
+:root main[data-report-surface="folio"] .rehearsal {
+  padding-inline: 0;
+  max-width: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root main[data-report-surface="folio"] details.history-panel:not([open]) > :not(summary),
+:root main[data-report-surface="folio"] details.ap-disclosure:not([open]) > :not(summary),
+:root main[data-report-surface="folio"] details.ap-payload-preview:not([open]) > :not(summary) {
+  display: none;
+}
+
+:root main[data-report-surface="folio"] details.history-panel,
+:root main[data-report-surface="folio"] section.history-panel,
+:root main[data-report-surface="folio"] details.ap-disclosure {
+  border-block-start: 1px solid var(--border-subtle);
+  margin-block: var(--lg) 0;
+  padding-block: var(--sm) 0;
+}
+
+:root main[data-report-surface="folio"] details.history-panel > summary,
+:root main[data-report-surface="folio"] summary.ap-summary,
+:root main[data-report-surface="folio"] details.ap-payload-preview > summary,
+:root main[data-report-surface="folio"] summary.fb-cell,
+:root main[data-report-surface="folio"] .rehearsal details > summary {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+  color: var(--ink);
+}
+
+:root main[data-report-surface="folio"] details.history-panel > summary,
+:root main[data-report-surface="folio"] summary.ap-summary,
+:root main[data-report-surface="folio"] details.ap-payload-preview > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xs) var(--md);
+  min-height: var(--target);
+  padding-block: var(--xs);
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--secondary);
+  cursor: pointer;
+}
+:root main[data-report-surface="folio"] details.history-panel > summary::-webkit-details-marker,
+:root main[data-report-surface="folio"] summary.ap-summary::-webkit-details-marker,
+:root main[data-report-surface="folio"] details.ap-payload-preview > summary::-webkit-details-marker {
+  display: none;
+}
+:root main[data-report-surface="folio"] details.history-panel > summary:hover,
+:root main[data-report-surface="folio"] summary.ap-summary:hover,
+:root main[data-report-surface="folio"] details.ap-payload-preview > summary:hover {
+  color: var(--ink);
+  background: transparent;
+}
+:root main[data-report-surface="folio"] summary.ap-summary .ap-summary-title {
+  color: var(--ink);
+  font-weight: 600;
+}
+:root main[data-report-surface="folio"] summary.ap-summary .ap-summary-badge {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--secondary);
+}
+
+/* Open Ask Fabric IQ & Compare history controls */
+:root main[data-report-surface="folio"] details.history-panel > .iq-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xs);
+  margin-block: var(--xs) var(--sm);
+}
+:root main[data-report-surface="folio"] .iq-starters button.chip:not([data-pbi-page]):not([aria-pressed="true"]),
+:root main[data-report-surface="folio"] .ap-chips button.chip.ap-chip:not([data-pbi-page]):not([aria-pressed="true"]),
+:root main[data-report-surface="folio"] .iq-starters .chip,
+:root main[data-report-surface="folio"] .ap-chip {
+  border-radius: 0;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  padding: 6px 12px;
+  min-height: var(--target);
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .iq-starters button.chip:not([data-pbi-page]):hover,
+:root main[data-report-surface="folio"] .ap-chips button.chip.ap-chip:not([data-pbi-page]):hover,
+:root main[data-report-surface="folio"] .iq-starters .chip:hover,
+:root main[data-report-surface="folio"] .ap-chip:hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  color: var(--ink);
+}
+:root main[data-report-surface="folio"] .ap-chips button.chip.ap-chip.is-guardrail:not([data-pbi-page]):not([aria-pressed="true"]),
+:root main[data-report-surface="folio"] .ap-chip.is-guardrail {
+  border-color: color-mix(in srgb, var(--comparison) 40%, var(--border-subtle));
+  color: var(--comparison);
+}
+:root main[data-report-surface="folio"] details.history-panel input[type="search"],
+:root main[data-report-surface="folio"] .ap-input {
+  flex: 1 1 18rem;
+  border-radius: 0;
+  border: 0;
+  border-block-end: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--ink);
+  min-height: var(--target);
+  padding: 8px 0;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .iq-ask-btn,
+:root main[data-report-surface="folio"] .ap-form button.chip.ap-send-btn:not([data-pbi-page]):not([aria-pressed="true"]),
+:root main[data-report-surface="folio"] .ap-send-btn,
+:root main[data-report-surface="folio"] .fabric-signin-btn {
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--surface);
+  border: 1px solid var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  min-height: var(--target);
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .iq-ask-btn:hover:not(:disabled),
+:root main[data-report-surface="folio"] .ap-form button.chip.ap-send-btn:not([data-pbi-page]):hover:not(:disabled),
+:root main[data-report-surface="folio"] .ap-send-btn:hover:not(:disabled),
+:root main[data-report-surface="folio"] .fabric-signin-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--action));
+  border-color: var(--ink);
+  color: var(--surface);
+}
+:root main[data-report-surface="folio"] .iq-cancel-btn,
+:root main[data-report-surface="folio"] :is(.ap-form, .ap-toolbar) button.chip:is(.ap-live-btn, .ap-copy-btn):not([data-pbi-page]):not([aria-pressed="true"]),
+:root main[data-report-surface="folio"] .ap-live-btn,
+:root main[data-report-surface="folio"] .ap-copy-btn,
+:root main[data-report-surface="folio"] section.history-panel > button,
+:root main[data-report-surface="folio"] .data-source-row > button:not(.fabric-signin-btn) {
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: var(--action);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .iq-cancel-btn:disabled {
+  color: var(--secondary);
+  opacity: 0.55;
+}
+:root main[data-report-surface="folio"] .data-source-row {
+  font-size: 0.8125rem;
+  color: var(--secondary);
+  margin-block: 0 var(--sm);
+}
+:root main[data-report-surface="folio"] .fabric-signin {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm);
+  margin-block: var(--xs) var(--md);
+}
+
+/* Open Analyst & MCP Rehearsal layout and booktabs transcript */
+:root main[data-report-surface="folio"] details.ap-disclosure .ap-title,
+:root main[data-report-surface="folio"] details.ap-disclosure .ap-badge {
+  display: none;
+}
+:root main[data-report-surface="folio"] .ap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xs) var(--md);
+  padding-block: var(--sm);
+}
+:root main[data-report-surface="folio"] details.ap-disclosure .ap-head {
+  padding-block: 0 var(--xs);
+}
+:root main[data-report-surface="folio"] .ap-title {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink);
+}
+:root main[data-report-surface="folio"] .ap-sub {
+  font-size: 0.8125rem;
+  color: var(--secondary);
+  margin: 2px 0 0;
+}
+:root main[data-report-surface="folio"] .ap-badge,
+:root main[data-report-surface="folio"] .ap-turn-pill {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--secondary);
+}
+:root main[data-report-surface="folio"] .ap-turn-pill.is-grounded {
+  color: var(--action);
+}
+:root main[data-report-surface="folio"] .ap-turn-pill.is-refused {
+  color: var(--comparison);
+}
+:root main[data-report-surface="folio"] .ap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xs);
+  margin-block: var(--xs) var(--sm);
+}
+:root main[data-report-surface="folio"] .ap-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm);
+  margin-block: var(--xs) var(--md);
+}
+:root main[data-report-surface="folio"] .ap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xs) var(--md);
+  margin-block: var(--xs);
+}
+:root main[data-report-surface="folio"] .ap-turn {
+  border: 0;
+  border-block-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: var(--sm) 0;
+}
+:root main[data-report-surface="folio"] .ap-turn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xs) var(--md);
+}
+:root main[data-report-surface="folio"] .ap-trace {
+  margin: var(--xs) 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--secondary);
+}
+:root main[data-report-surface="folio"] .ap-answer {
+  margin: var(--xs) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink);
+  max-width: 68ch;
+}
+:root main[data-report-surface="folio"] details.ap-payload-preview {
+  border-block-start: 1px solid var(--border-subtle);
+  margin-block-start: var(--xs);
+  padding-block-start: var(--xs);
+}
+:root main[data-report-surface="folio"] .ap-code {
+  border-radius: 0;
+  border: 0;
+  border-block-start: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--ink) 3%, var(--surface));
+  color: var(--ink);
+  padding: var(--sm) var(--md);
+  font-size: 0.75rem;
+  overflow-x: auto;
+}
+
+/* Connected 01 (.fb) and folio 15 (.rehearsal) controls and ledger alignment */
+:root main[data-report-surface="folio"] .fb {
+  padding-block: var(--sm) var(--xs);
+  gap: var(--md);
+}
+:root main[data-report-surface="folio"] .fb .fb-body:empty {
+  display: none;
+}
+:root main[data-report-surface="folio"] .fb .fb-head {
+  padding-block: var(--xs) var(--sm);
+  padding-inline: 0;
+  border-block-end: 1px solid var(--border-subtle);
+  gap: var(--sm) var(--md);
+}
+:root main[data-report-surface="folio"] #fb-month {
+  border-radius: 0;
+  border: 0;
+  border-block-end: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  padding: 4px 24px 4px 2px;
+}
+:root main[data-report-surface="folio"] .fb button.chip.fb-export-briefing:not([data-pbi-page]):not([aria-pressed="true"]),
+:root main[data-report-surface="folio"] .fb :is(.fb-refresh, .fb-export-briefing, .fb-explore) {
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: var(--action);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .fb button.chip.fb-export-briefing:not([data-pbi-page]):disabled,
+:root main[data-report-surface="folio"] .fb :is(.fb-refresh, .fb-export-briefing, .fb-explore):disabled {
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  opacity: 0.55;
+}
+:root main[data-report-surface="folio"] .fb .fb-status {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--secondary);
+  margin-block: var(--sm);
+}
+:root main[data-report-surface="folio"] .fb .fb-row {
+  border: 0;
+  border-block-end: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding-inline: 0;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .fb .fb-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 4.5%, var(--surface));
+  color: var(--ink);
+  border: 0;
+  border-block-end: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .fb .fb-chip {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--secondary);
+  padding: 6px 8px;
+  box-shadow: none;
+}
+:root main[data-report-surface="folio"] .fb .fb-chip[aria-pressed="true"] {
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+:root main[data-report-surface="folio"] .fb .fb-ledger details > .fb-facts {
+  padding-inline: 0;
+  border-block-start: 1px solid var(--border-subtle);
+}
+:root main[data-report-surface="folio"] .rehearsal .rh-panel,
+:root main[data-report-surface="folio"] .rehearsal .rh-sheet,
+:root main[data-report-surface="folio"] .rehearsal .rh-metrics > div,
+:root main[data-report-surface="folio"] .rehearsal .rh-subpanel {
+  border: 0;
+  border-block-start: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+:root main[data-report-surface="folio"] .rehearsal .rh-step {
+  border-radius: 0;
+  border: 0;
+  border-block-end: 1px solid var(--border-subtle);
+  background: transparent;
+  padding-inline: var(--xs);
+}

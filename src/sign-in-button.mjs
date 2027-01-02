@@ -6,6 +6,8 @@ export function signInButton(signIn, onSignedIn) {
   const wrap = document.createElement('span');
   const status = document.createElement('span');
   const button = document.createElement('button');
+  wrap.className = 'fabric-signin';
+  button.className = 'fabric-signin-btn';
   status.setAttribute('aria-live', 'polite');
   button.type = 'button';
   button.textContent = 'Sign in to Fabric';

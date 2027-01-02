@@ -745,7 +745,7 @@ for (const [name, re] of SKILL_KEYWORDS) {
   });
 }
 
-test('D101.6 sw.mjs fallback CACHE_NAME is fabric-demos-static-v1.15.0', () => {
+test('D101.6 sw.mjs fallback CACHE_NAME is fabric-demos-static-v1.15.1', () => {
   const src = read('src/sw.mjs');
-  assert.match(src, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.0'/);
+  assert.match(src, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.1'/);
 });

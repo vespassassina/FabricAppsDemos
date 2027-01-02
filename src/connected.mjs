@@ -344,19 +344,24 @@ export function mountConnected(root, entry, binding, options = {}) {
     if (domains[entry.id] && binding.telemetry) telemetry(streamSlot,entry.id,acquire,signal,twin);
   }
   const panel = element('details','');
-  panel.className = 'history-panel';
+  panel.className = 'history-panel iq-disclosure';
   const form = element('form','');
   const question = document.createElement('input');
   question.type = 'search';
   question.required = true;
   question.maxLength = 500;
   question.setAttribute('aria-label','Question about this model');
-  question.value = binding.prompt;
+  question.value = typeof binding?.prompt === 'string' && binding.prompt.trim()
+    ? binding.prompt
+    : (typeof entry?.question === 'string' ? entry.question : '');
   const send = element('button','Ask');
+  send.className = 'iq-ask-btn';
   const cancel = element('button','Cancel');
+  cancel.className = 'iq-cancel-btn';
   cancel.type = 'button';
   cancel.disabled = true;
   const answer = element('p','');
+  answer.className = 'iq-answer';
   answer.setAttribute('role','status');
   let history = [];
   let request;
@@ -445,7 +450,9 @@ export function mountConnected(root, entry, binding, options = {}) {
   signal.addEventListener('abort', () => {
     globalThis.document?.removeEventListener?.('fabric-iq:prefill', onIqPrefill);
   }, {once:true});
-  panel.append(element('summary',`Ask Fabric IQ · ${entry.title}`),quickRow,form,answer,
+  const askSummary = element('summary',`Ask Fabric IQ · ${entry.title}`);
+  askSummary.className = 'iq-summary';
+  panel.append(askSummary,quickRow,form,answer,
     element('small','AI output is unverified. Compare with the model, not replay or local actions.'));
   root.append(panel);
   if (focusAsk) {

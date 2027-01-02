@@ -281,7 +281,7 @@ test('D98.4: CSS shared folio grammar, 3 domain accents, zero technical targetin
   const i = stripComments(read('src/industry.css'));
   const sw = read('src/sw.mjs');
 
-  assert.match(sw, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.0'/, 'sw.mjs fallback CACHE_NAME must be v1.15.0 (D101)');
+  assert.match(sw, /CACHE_NAME\s*=\s*'fabric-demos-static-v1\.15\.1'/, 'sw.mjs fallback CACHE_NAME must be v1.15.1 (D102)');
   const folioScope = 'main:is([data-archetype="executive"], [data-archetype="commercial"], [data-archetype="institutional"])';
   assert.ok(g.includes(folioScope), 'gallery.css defines shared business folio grammar');
   assert.ok(i.includes(folioScope), 'industry.css defines shared business folio grammar');

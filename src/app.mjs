@@ -613,7 +613,7 @@ async function showData(entry, panel) {
       reload = signInButton(() => showData(entry, panel));
     }
   }
-  message.className = 'row';
+  message.className = 'row data-source-row';
   message.append(reload);
 }
 
@@ -635,6 +635,7 @@ function experience(entry, rawView) {
   }
   const view = (rawView === 'ask' || rawView === 'connections') ? 'explore' : rawView;
   main.dataset.reportSurface = isReportFolioSurface(entry.id, view) ? 'folio' : 'spatial';
+  const isFolioSurface = main.dataset.reportSurface === 'folio';
   appearance();
   const [report, detail] = pageNames[entry.id];
   const industry = view === 'report' || view === 'detail' || view === 'board';
@@ -669,7 +670,8 @@ function experience(entry, rawView) {
     main.append(askNotice);
   }
   const tools = lakeOn ? document.createElement('div') : null;
-  if (tools && view === 'explore') main.append(tools);
+  const toolsInAppendix = isFolioSurface && rawView !== 'ask';
+  if (tools && view === 'explore' && !toolsInAppendix) main.append(tools);
   if (view === 'guide') {
     main.insertAdjacentHTML('beforeend', guide(entry));
     const guidePg = main.querySelector('[data-guide-playground-slot]');
@@ -798,7 +800,7 @@ function experience(entry, rawView) {
     panel.textContent = 'Opening the finance briefing…';
     const pgHost = document.createElement('div');
     pgHost.className = 'explore-playground-host';
-    main.append(panel, pgHost);
+    main.append(panel, ...(tools && toolsInAppendix ? [tools] : []), pgHost);
     attachPlayground(pgHost, entry, { collapsible: true });
     importVersioned('./briefing.mjs').then(({ mountBriefing }) => {
       if (panel.isConnected) briefing = mountBriefing(panel);
@@ -809,6 +811,7 @@ function experience(entry, rawView) {
     return;
   }
   addScenario();
+  if (tools && toolsInAppendix) main.append(tools);
 }
 
 function saveVisit(control) {

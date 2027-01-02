@@ -1,5 +1,13 @@
 # Proposed delivery plan
 
+## D102 | `v1.15.1` Connected `01`, `Ask Fabric IQ` & Rehearsal disclosure polish on folio sheets | 2026-12-31
+
+Per owner authorization ([D102](DECISIONS.md): `f64_state=resume_active`, `next_scope=polish_connected_iq_chrome`, branch `feat/d102-folio-connected-chrome`), `D102` polishes hosted/connected report surfaces (`Connected 01` `mountBriefing`, `Ask Fabric IQ` `details.history-panel`, `01` `Analyst & MCP Rehearsal` `details.ap-disclosure`, folio `15` `Handover Rehearsal` `.rehearsal`, `signInButton`, and `.data-source-row`) so they inherit the `D101` unified white briefing sheet and `<= 2px` shared inner margin while keeping all `11` spatial 3D twins untouched. Formal tasks stay open until the independent reviewer closes them.
+
+| Task | Scope | Acceptance check | State |
+|---|---|---|---|
+| `D102` Folio connected, `Ask Fabric IQ` & Rehearsal chrome polish (`v1.15.1`) | Author `DESIGN.md` & `DECISIONS.md` `D102`; add non-breaking hooks in `src/sign-in-button.mjs`, `src/connected.mjs`, and `src/app.mjs`; move `Ask Fabric IQ` (`tools`) into the lower appendix on folio `/explore` routes (`toolsInAppendix = isFolioSurface && rawView !== 'ask'`) while keeping top placement on `#/<slug>/ask` and spatial `/explore` twins; style unboxed hairline disclosures, square underline chips/tabs, quiet `4.5%` ink wash on `.fb-row[aria-pressed="true"]` (overriding `rehearsal.css`), and crisp `--ink` primary buttons in `src/industry.css`; bump `src/sw.mjs` fallback `CACHE_NAME` to `fabric-demos-static-v1.15.1`; add `tests/d102-folio-connected-chrome.test.mjs` and pass `check.ps1` + `visual-gate.mjs` + connected headless Edge QA + `reviewer` (`CLOSE`) | `tests/d102-folio-connected-chrome.test.mjs` (`8/8`) green, `check.ps1` exit `0`, `visual-gate.mjs` `451` routes `0` findings, connected Edge QA light & dark verified, `reviewer` `CLOSE` | [x] Closed |
+
 ## D101 | `v1.15.0` Unified McKinsey briefing-sheet polish across all report surfaces & `executive-report` skill v2 | 2026-12-31
 
 Per owner authorization ([D101](DECISIONS.md): `approvals=true`, `sheet_style=unified_white_sheet`, `next_step=publish_and_deploy_all`, `f64_after_deploy=keep_active`, branch `feat/d101-mckinsey-polish`), `D101` polishes all executive and analytical report surfaces (`FOLIO_DASHBOARD_IDS`: `01, 02, 06, 07, 10, 11, 12, 13, 15, 19, 21` across all views, plus `/report`, `/detail`, and `/board` across all `22` experiences) into one unified white briefing sheet on warm ivory paper while keeping the `11` physical 3D spatial twins untouched and updating the reusable `executive-report` skill in `.github/skills/executive-report/` and `~/.copilot/skills/executive-report/`. Formal tasks stay open until the independent reviewer closes them.
